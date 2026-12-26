@@ -22,7 +22,7 @@ Pages open faster. Kairo frees up memory when it's minimized or while you're in 
 Your 2026 rank stays on your profile after the reset, with the LP you need to get it back. The LP graph starts over with the new season instead of showing a crash.
 
 ### What changes with each patch
-The Changes page, for League and TFT, sorts what was buffed, nerfed or adjusted, with the numbers before and after. For TFT, Kairo mostly shows items: the numbers of set 19 champions aren't published.
+The Changes page, for League and TFT, groups what was buffed, nerfed or adjusted, with the numbers before and after. For TFT, Kairo mostly shows items: the numbers of set 19 champions aren't published.
 
 ### TFT: the best item trios
 Pick a champion and see the 3 items that work well together on them.
