@@ -64,6 +64,8 @@ pub fn game_of(page: &str) -> Option<&'static str> {
         "r-" => Some("rivals"),
         "o-" => Some("dota"),
         "g-" => Some("rocket"),
+        "s-" => Some("spire"),
+        "p-" => Some("pubg"),
         "e-" => Some("echecs"),
         "z-" => Some("tetrio"),
         _ => None,
@@ -79,6 +81,8 @@ pub fn home(game: &str) -> Option<&'static str> {
         "rivals" => Some("r-accueil"),
         "dota" => Some("o-accueil"),
         "rocket" => Some("g-accueil"),
+        "spire" => Some("s-stats"),
+        "pubg" => Some("p-stats"),
         "echecs" => Some("e-stats"),
         "tetrio" => Some("z-stats"),
         "tft" => Some("t-accueil"),
@@ -157,6 +161,7 @@ fn sources(view: &str, id: i64, slug: &str) -> Vec<(&'static str, String, bool)>
         "g-stats" | "g-direct" => vec![],
         "t-objets" => vec![("tft", "plus:tft-objets".into(), true)],
         "t-augments" => vec![("tft", "plus:tft-augments".into(), true)],
+        "r-teamups" => vec![("duos", "plus:teamups".into(), true), ("rivals", "plus:rivals".into(), true)],
         "r-heros" => vec![("rivals", "plus:rivals".into(), true)],
         "a-legendes" => vec![("legendes", "plus:legendes".into(), true)],
         "a-armes" | "a-armes-fiche" => vec![("armes", "plus:armes".into(), true)],
@@ -293,6 +298,7 @@ fn title(view: &str) -> &'static str {
         "a-legendes-fiche" => tr!("Légende", "Legend"),
         "a-armes-fiche" => tr!("Arme", "Weapon"),
         "a-legendes" => tr!("Légendes", "Legends"),
+        "r-teamups" => "Team-ups",
         "a-armes" => tr!("Armes", "Weapons"),
         "c-caisses" => tr!("Caisses", "Cases"),
         "f-nouveautes" => tr!("Nouveautés", "What's new"),
@@ -311,7 +317,7 @@ fn num(v: &Value) -> f64 {
     v.as_f64().unwrap_or(0.0)
 }
 
-fn text<'a>(v: &'a Value) -> &'a str {
+pub fn text<'a>(v: &'a Value) -> &'a str {
     v.as_str().unwrap_or_default()
 }
 
@@ -590,18 +596,18 @@ fn motds(v: &Value) -> Vec<JeuxCard> {
     list(&v["data"]["motds"]).filter(|m| m["hidden"] != true && text(&m["title"]).len() > 2).map(|m| JeuxCard { image: ss(text(&m["image"])), title: ss(text(&m["title"])), sub: ss(text(&m["body"])), ..Default::default() }).collect()
 }
 
-fn tint(c: u32) -> slint::Color {
+pub fn tint(c: u32) -> slint::Color {
     slint::Color::from_argb_encoded(0xff00_0000 | c)
 }
 
-const ROLES: [(&str, Tr); 4] = [("", Tr("Tous", "All")), ("vanguard", Tr("Avant-garde", "Vanguard")), ("duelist", Tr("Duellistes", "Duelists")), ("strategist", Tr("Stratèges", "Strategists"))];
+pub const ROLES: [(&str, Tr); 4] = [("", Tr("Tous", "All")), ("vanguard", Tr("Avant-garde", "Vanguard")), ("duelist", Tr("Duellistes", "Duelists")), ("strategist", Tr("Stratèges", "Strategists"))];
 const RANKS: [(&str, Tr); 8] = [("all", Tr("Tous les rangs", "All ranks")), ("Bronze", Tr("Bronze", "Bronze")), ("Silver", Tr("Argent", "Silver")), ("Gold", Tr("Or", "Gold")), ("Platinum", Tr("Platine", "Platinum")), ("Diamond", Tr("Diamant", "Diamond")), ("Grandmaster", Tr("Grand maître", "Grandmaster")), ("Celestial and Above", Tr("Céleste et plus", "Celestial and above"))];
 
 fn rivals_set<'a>(v: &'a Value, rank: &str) -> &'a Value {
     list(&v["sets"]).find(|s| s["platform"] == "pc" && s["mode"] == "competitive" && s["rank"] == rank).map(|s| &s["rows"]).unwrap_or(&Value::Null)
 }
 
-fn role(key: &str) -> (&'static str, u32) {
+pub fn role(key: &str) -> (&'static str, u32) {
     match key {
         "vanguard" => (tr!("Avant-garde", "Vanguard"), 0x5fa8e0),
         "duelist" => (tr!("Duelliste", "Duelist"), 0xe05a3c),
@@ -949,6 +955,7 @@ pub fn render(a: &mut App) {
             out.news = ms(motds(&get("actus")));
             out.news_long = true;
         }
+        "r-teamups" => crate::teamups::fill(&get("duos"), &get("rivals"), &st.cat, &st.slug, &mut out),
         "r-heros" => {
             let v = get("rivals");
             let set = rivals_set(&v, &st.rank);
@@ -1267,6 +1274,8 @@ pub fn action(a: &mut App, key: &str) -> bool {
         a.jeux.sort = k;
     } else if let Some(k) = key.strip_prefix("jcat:") {
         a.jeux.cat = k.into();
+    } else if let Some(k) = key.strip_prefix("jduo:") {
+        a.jeux.slug = k.into();
     } else if let Some(k) = key.strip_prefix("jrank:") {
         a.jeux.rank = k.into();
     } else if let Some(k) = key.strip_prefix("jq:") {

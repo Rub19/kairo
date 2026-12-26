@@ -77,6 +77,15 @@ const RIVALS: Guide = Guide {
     plats: &[],
 };
 
+const PUBG: Guide = Guide {
+    title: Tr("Voir tes stats PUBG", "See your PUBG stats"),
+    text: Tr("Écris ton pseudo PUBG, c'est tout. Les stats sont les données officielles du jeu.", "Type your PUBG name, that's all. The stats are the game's official data."),
+    steps: [Tr("Écris ton pseudo exactement comme dans le jeu, avec les majuscules.", "Type your name exactly as in the game, with capital letters."), Tr("Choisis ta plateforme.", "Pick your platform."), Tr("Kairo montre ton rang, tes modes et tes dernières parties.", "Kairo shows your rank, your modes and your latest games.")],
+    link: "",
+    name: Tr("Ton pseudo PUBG", "Your PUBG name"),
+    plats: &[("steam", "Steam"), ("psn", "PlayStation"), ("xbox", "Xbox")],
+};
+
 const DOTA: Guide = Guide {
     title: Tr("Voir les stats d'un joueur Dota 2", "See a Dota 2 player's stats"),
     text: Tr("Sans rien écrire, Kairo prend le compte Steam de ce PC. Écris un pseudo pour chercher un autre joueur. Les stats viennent d'OpenDota.", "If you leave this empty, Kairo uses this PC's Steam account. Type a name to look for another player. The stats come from OpenDota."),
@@ -113,6 +122,7 @@ fn guide(game: &str) -> Option<&'static Guide> {
         "echecs" => Some(&CHESS),
         "tetrio" => Some(&TETRIO),
         "dota" => Some(&DOTA),
+        "pubg" => Some(&PUBG),
         "cs2" => Some(&STEAM),
         "fortnite" => Some(&FORTNITE),
         "apex" => Some(&APEX),
@@ -166,6 +176,7 @@ enum Job {
     Badges(i64, &'static str),
     Heroes,
     Chess(String, String),
+    Pubg(String, String),
 }
 
 struct Source {
@@ -193,6 +204,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
     let acc = account(game);
     match (game, me, &key) {
         ("echecs", _, _) if ready(game) => out.push(Source { key: "joueur", disk: format!("stats:echecs:{}:{}", acc.plat, acc.name), job: Job::Chess(acc.plat.clone(), acc.name.trim().to_string()), must: true }),
+        ("pubg", _, _) if ready(game) => out.push(Source { key: "joueur", disk: format!("stats:pubg:{}:{}", acc.plat, acc.name), job: Job::Pubg(acc.name.clone(), acc.plat.clone()), must: true }),
         ("deadlock", Some(id), _) => {
             let who = id.to_string();
             json("moi", format!("stats:dl:moi:{id}"), address(&format!("{DL}/players/steam"), &[("account_ids", who.as_str())]), None, false);
@@ -266,7 +278,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
     out
 }
 
-fn client() -> &'static reqwest::Client {
+pub fn client() -> &'static reqwest::Client {
     static WEB: OnceLock<reqwest::Client> = OnceLock::new();
     WEB.get_or_init(|| reqwest::Client::builder().user_agent("Kairo").redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(25)).build().unwrap_or_default())
 }
@@ -318,6 +330,7 @@ async fn run(job: Job) -> Result<Value, String> {
             }
             Ok(echecs::chesscom(&player, &stats, &months))
         }
+        Job::Pubg(name, plat) => crate::pubg::load(&name, &plat).await,
         Job::Heroes => crate::jeux_plus::load("rivals").await,
         Job::Json(url, head) => {
             let v: Value = serde_json::from_str(&ask(url, head).await?).map_err(|_| bad())?;
@@ -340,7 +353,9 @@ fn explain(game: &str, e: &str) -> String {
         "403" if game == "fortnite" => tr!("Tes stats Fortnite sont privées. Dans le jeu, ouvre les paramètres de confidentialité du compte et rends tes stats de carrière publiques.", "Your Fortnite stats are private. In the game, open the account privacy settings and make your career stats public.").into(),
         "403" if game == "cs2" => tr!("Steam refuse. Vérifie ta clé, et mets « Détails des jeux » en public dans la confidentialité de ton profil Steam.", "Steam refused. Check your key, and set \"Game details\" to public in your Steam profile privacy settings.").into(),
         "403" => tr!("Le site refuse ta clé. Vérifie-la, ou relie ton compte Discord au site s'il le demande.", "The site refused your key. Check it, or link your Discord account to the site if it asks for it.").into(),
+        "404" if game == "pubg" => tr!("Joueur introuvable. Écris ton pseudo avec les mêmes majuscules que dans le jeu, et vérifie ta plateforme.", "Player not found. Type your name with the same capital letters as in the game, and check your platform.").into(),
         "404" => tr!("Joueur introuvable. Vérifie ton pseudo et ta plateforme.", "Player not found. Check your name and platform.").into(),
+        "501" if game == "pubg" => tr!("PUBG n'est pas encore ouvert sur le site Kairo. Réessaie plus tard.", "PUBG isn't available on the Kairo site yet. Try again later.").into(),
         "501" => tr!("Ces stats ne sont pas encore ouvertes sur le site Kairo. Tu peux mettre ta propre clé avec le bouton Modifier.", "These stats aren't available on the Kairo site yet. You can use your own key with the Edit button.").into(),
         "429" => tr!("Trop de demandes d'un coup. Attends une minute, puis réessaie.", "Too many requests at once. Wait a minute, then try again.").into(),
         "format" => tr!("Le site a répondu quelque chose d'inattendu. Réessaie plus tard.", "The site returned something unexpected. Try again later.").into(),
@@ -473,6 +488,7 @@ fn past(game: &str, get: &dyn Fn(&str) -> Arc<Value>) -> Vec<(Past, String)> {
                 })
                 .collect()
         }
+        "pubg" => crate::pubg::past(&get("joueur")),
         "tetrio" => crate::tetrio::past(&get("joueur"), &get("parties")),
         "echecs" => {
             let v = get("joueur");
@@ -1181,7 +1197,7 @@ fn setup(out: &mut GsData, st: &StatsState, g: &Guide) {
 }
 
 pub fn banner(game: &str) -> String {
-    if game == "echecs" || game == "tetrio" {
+    if ["echecs", "tetrio", "pubg"].contains(&game) {
         return format!("hd:500:70:50:cover:{game}-fond");
     }
     crate::jeux_plus::steam_app(game).map(|app| format!("hd:500:50:30:{}", crate::jeux_plus::banner(app))).unwrap_or_else(|| format!("hd:500:50:42:{}", crate::welcome::FORTNITE))
@@ -1190,7 +1206,7 @@ pub fn banner(game: &str) -> String {
 fn build(st: &StatsState) -> GsData {
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
     let game = st.game.as_str();
-    let mut out = GsData { title: ss(tr!("Mes stats", "My stats")), banner: ss(banner(game)), error: ss(&st.err), ..Default::default() };
+    let mut out = GsData { title: ss(tr!("Mes stats", "My stats")), banner: ss(banner(game)), error: ss(if st.edit { "" } else { st.err.as_str() }), ..Default::default() };
     let steam = get("steam");
     out.name = ss(steam["name"].as_str().unwrap_or(match game {
         "fortnite" => "Fortnite",
@@ -1198,7 +1214,9 @@ fn build(st: &StatsState) -> GsData {
         "apex" => "Apex Legends",
         "rivals" => "Marvel Rivals",
         "dota" => "Dota 2",
+        "pubg" => "PUBG",
         "rocket" => "Rocket League",
+        "spire" => "Slay the Spire 2",
         "echecs" => tr!("Échecs", "Chess"),
         "tetrio" => "TETR.IO",
         _ => "Deadlock",
@@ -1210,6 +1228,8 @@ fn build(st: &StatsState) -> GsData {
         "dota" if st.data.contains_key("recherche") => dota_search(&mut out, &get("recherche")),
         "dota" => dota(&mut out, &get, st.recent, now_ms()),
         "rocket" => crate::rocket::stats(&mut out),
+        "spire" => crate::spire::stats(&mut out),
+        "pubg" => crate::pubg::stats(&mut out, &get("joueur"), st.recent),
         "tetrio" => crate::tetrio::stats(&mut out, &get),
         "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &account(game).plat),
         "apex" => apex(&mut out, &get("joueur")),
@@ -1243,11 +1263,11 @@ fn build(st: &StatsState) -> GsData {
     }
     if let Some(g) = guide(game) {
         setup(&mut out, st, g);
-    } else if game != "rocket" && crate::page_jeux::steam_id().is_none() {
+    } else if !["rocket", "spire"].contains(&game) && crate::page_jeux::steam_id().is_none() {
         out.error = ss(tr!("Ouvre Steam une première fois sur ce PC pour que Kairo trouve ton compte.", "Open Steam once on this PC so Kairo can find your account."));
     }
     let main = if game == "deadlock" { "parties" } else { "joueur" };
-    out.loading = st.busy && !st.data.contains_key(main) && !st.data.contains_key("recherche");
+    out.loading |= st.busy && !st.data.contains_key(main) && !st.data.contains_key("recherche");
     out
 }
 

@@ -532,6 +532,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 st.sort = "date".into();
             }
         }
+        "coll-reset" => (st.q, st.rarity, st.champ, st.line, st.own) = (String::new(), String::new(), 0, 0, 2),
         "coll-own" => st.own = v.parse().unwrap_or(0),
         "coll-q" => st.q = v.into(),
         "coll-rar" => st.rarity = v.into(),

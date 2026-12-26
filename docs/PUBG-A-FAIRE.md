@@ -8,7 +8,7 @@
 - [x] Clé ajoutée sur Cloudflare : secret `PUBG_KEY` du Worker `kairo`.
 - [x] Site en ligne : `https://kairo.ethone.dev/api/stats-pubg?name=chocoTaco&plat=steam` répond.
 - [x] Phrase sur la marque PUBG dans les mentions légales du site.
-- [ ] Page PUBG testée dans l'app, puis envoyée sur GitHub.
+- [x] Page PUBG testée dans l'app avec de fausses parties, puis envoyée sur GitHub.
 - [ ] Version 0.7.2 publiée avec la page PUBG.
 - [ ] Demande de hausse de limite envoyée par Rub19.
 - [ ] Réponse de PUBG reçue. Il n'y a rien à changer dans le code : la nouvelle limite s'applique à la même clé.

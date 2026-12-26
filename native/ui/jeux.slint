@@ -414,7 +414,12 @@ export component JeuxView inherits Rectangle {
                 }
             }
             if Data.jeux.spells.length > 0 && !Data.jeux.advice: Title { text: @tr("Sorts et capacités"); }
-            if Data.jeux.advice: HorizontalLayout { alignment: start; Seg { options: Data.jeux.cats; } }
+            if Data.jeux.advice: HorizontalLayout {
+                alignment: start;
+                spacing: 10px;
+                Seg { options: Data.jeux.cats; }
+                if Data.jeux.pick.length > 0: Select { options: Data.jeux.pick; label: Data.jeux.pick-label; list-width: 260px; min-width: 200px; }
+            }
             for r in ceil(Data.jeux.spells.length / 2): HorizontalLayout {
                 spacing: 12px;
                 SpellCard { s: Data.jeux.spells[r * 2]; horizontal-stretch: 1; preferred-width: 0px; min-width: 0px; }

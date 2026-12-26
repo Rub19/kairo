@@ -1949,3 +1949,30 @@ msgstr "Share of games where this is picked."
 
 msgid "Part des parties où ce choix est interdit."
 msgstr "Share of games where this is banned."
+
+msgid "Entraînement aux CS"
+msgstr "CS training"
+
+msgid "Imprimer"
+msgstr "Print"
+
+msgid "Ouvrir la fiche du champion à imprimer"
+msgstr "Open the champion's printable sheet"
+
+msgid "Voir les champions"
+msgstr "See champions"
+
+msgid "Pas encore de build"
+msgstr "No build yet"
+
+msgid "Aucun build disponible pour ce champion. Essaie un autre poste ou une autre source."
+msgstr "No build available for this champion. Try another role or another source."
+
+msgid "Voir la méta OP.GG"
+msgstr "See the OP.GG meta"
+
+msgid "Ouvrir mon profil"
+msgstr "Open my profile"
+
+msgid "Voir les decks du moment"
+msgstr "See current comps"

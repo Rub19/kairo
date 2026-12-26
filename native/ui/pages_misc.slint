@@ -862,7 +862,7 @@ export component TftProfileView inherits Rectangle {
                     spacing: 8px;
                     alignment: start;
                     horizontal-stretch: 1;
-                    if Data.tft-profile.empty: Empty { title: @tr("Aucune partie TFT"); text: @tr("Tes parties récentes s'afficheront ici."); }
+                    if Data.tft-profile.empty: Empty { title: @tr("Aucune partie TFT"); text: @tr("Tes parties récentes s'afficheront ici."); button: @tr("Voir les decks du moment"); key: "go:t-decks"; }
                     for g[i] in Data.tft-profile.games: TftGameLine {
                         g: g;
                         index: i;

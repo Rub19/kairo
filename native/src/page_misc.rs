@@ -82,6 +82,8 @@ pub fn render_games(a: &App) {
         ("fortnite", "Fortnite", tr!("Boutique, carte", "Shop, map")),
         ("dota", "Dota 2", tr!("Héros et joueurs", "Heroes and players")),
         ("rocket", "Rocket League", tr!("Parties en direct", "Live games")),
+        ("pubg", "PUBG", tr!("Rang et parties", "Rank and games")),
+        ("spire", "Slay the Spire 2", tr!("Tes parties", "Your runs")),
         ("tetrio", "TETR.IO", tr!("Rang et records", "Rank and records")),
         ("echecs", tr!("Échecs", "Chess"), tr!("Chess.com et Lichess", "Chess.com and Lichess")),
     ];
@@ -804,6 +806,7 @@ pub fn render_settings(a: &mut App) {
             setrow(tr!("Ce que Kairo lit sur ce PC", "What Kairo reads on this PC").into(), tr!("Le client League et VALORANT en local, les stats que CS2 et Rocket League envoient eux-mêmes, et ton numéro Steam. Jamais la mémoire d'un jeu. Tes données restent ici.", "The local League and VALORANT clients, the stats CS2 and Rocket League send themselves, and your Steam number. Never a game's memory. Your data stays here.").into(), tr!("Voir le code", "See the code"), "open-code", true),
             setrow(tr!("Temps de jeu", "Play time").into(), crate::temps::text(s.play_limit), &crate::temps::limit_label(s.play_limit), "play-limit", true),
             setrow(tr!("Sauvegarder mes données", "Back up my data").into(), tr!("Réglages, historique, notes et courbes dans un seul fichier, pour les retrouver sur un autre PC. Tes clés n'y sont pas.", "Settings, history, notes and graphs in a single file, to get them back on another PC. Your keys aren't included.").into(), tr!("Sauvegarder", "Back up"), "backup-save", true),
+            setrow(tr!("Un souci avec Kairo ?", "Trouble with Kairo?").into(), tr!("Copie la version, celle de Windows et la dernière erreur, à coller dans ta demande d'aide. Ni pseudo, ni clé.", "Copies the version, the Windows version and the last error, to paste in your help request. No names, no keys.").into(), tr!("Copier", "Copy"), "secours-copie", true),
             setrow(tr!("Restaurer une sauvegarde", "Restore a backup").into(), tr!("Remplace les données de ce PC par celles du fichier. Kairo garde une copie des anciennes.", "Replaces the data on this PC with the file's. Kairo keeps a copy of the old data.").into(), tr!("Restaurer", "Restore"), "clear:restore", true),
             setrow(tr!("Cache TFT", "TFT cache").into(), tr!("Noms et icônes du set en cours, rechargés une fois par jour.", "Names and icons of the current set, reloaded once a day.").into(), tr!("Vider", "Clear"), "clear:tft", true),
             setrow("Images".into(), tf!("{} d'images gardées sur ce PC pour aller plus vite.", "{} of images kept on this PC to go faster.", human(crate::images::disk_cache_size())), tr!("Vider", "Clear"), "clear:images", true),
@@ -1299,6 +1302,8 @@ pub fn action(a: &mut App, key: &str) -> bool {
     } else if let Some(k) = key.strip_prefix("tft-objet:") {
         hold(&mut a.tft.held, k);
         render_decks(a);
+    } else if key == "secours-copie" {
+        crate::page_profile::copy_text(a, &crate::secours::report(), tr!("Diagnostic", "Report"));
     } else if key == "open-code" {
         let _ = crate::net::open_url("https://github.com/Rub19/kairo");
     } else if key == "play-limit" {

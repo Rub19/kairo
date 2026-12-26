@@ -35,8 +35,8 @@ Les numéros 1, 2, 3, 6 et 11 : la saison 2027 commence le 7 janvier, et les rè
 |---|---|---|---|
 | 12 | Historique propre à l'ARAM du chaos, avec les augments pris | [OP.GG l'a ajouté en juin](https://op.gg/desktop/en/patch-notes). Sans taux de victoire des augments, interdit par Riot | M |
 | 13 | Comparer deux de tes parties côte à côte : **fait** | Voir ce qui a changé entre une victoire et une défaite sur le même champion | M |
-| 14 | Mode entraînement : objectif de CS à 5, 10 et 15 minutes en outil d'entraînement | Un exercice simple, avec une courbe de progrès | M |
-| 15 | Fiche imprimable d'un champion : combos, pics de puissance, face-à-face | À garder sur un second écran | S |
+| 14 | Mode entraînement : objectif de CS à 5, 10 et 15 minutes en outil d'entraînement : **fait** | Un exercice simple, avec une courbe de progrès | M |
+| 15 | Fiche imprimable d'un champion : combos, pics de puissance, face-à-face : **fait** | À garder sur un second écran | S |
 | 16 | Alerte « tu joues moins bien depuis trois parties » avec pause proposée : **fait** | Le conseil existe après les défaites, pas quand la note baisse | S |
 | 17 | Recherche dans l'historique : champion, adversaire, ami, date : **fait** | 1000 parties gardées, difficiles à retrouver | M |
 | 18 | Noter une partie avec tes mots, puis chercher dans tes notes : **fait** | Le carnet de duel existe, pas celui des parties | S |
@@ -76,11 +76,11 @@ Les numéros 1, 2, 3, 6 et 11 : la saison 2027 commence le 7 janvier, et les rè
 
 | N° | Idée | Pourquoi | Effort |
 |---|---|---|---|
-| 35 | PUBG | Source officielle, avec une clé gratuite à créer. Voir `JEUX.md` | L |
+| 35 | PUBG : **fait** | Source officielle, avec une seule clé cachée sur le site. Voir `PUBG-A-FAIRE.md` | L |
 | 36 | Deadlock : tendance des héros patch après patch : **fait** sur 7 jours | [deadlock-api.com publie ce genre d'analyse](https://deadlock-api.com/blog/2026-patches-meta-shift) | M |
 | 37 | Dota 2 : dernières parties avec objets et durée : **fait** | La fiche du joueur est encore courte | M |
 | 38 | Fortnite : prévenir quand un objet voulu revient en boutique : **fait** | La boutique est déjà lue chaque jour | S |
-| 39 | Marvel Rivals : tableau des team-ups | Aucun overlay pour ce jeu : [NetEase a interdit Blitz et menace les comptes](https://dotesports.com/marvel/news/marvel-rivals-bans-top-stats-tool-warning-players-against-using-cheating-software) | S |
+| 39 | Marvel Rivals : tableau des team-ups : **fait** | Aucun overlay pour ce jeu : [NetEase a interdit Blitz et menace les comptes](https://dotesports.com/marvel/news/marvel-rivals-bans-top-stats-tool-warning-players-against-using-cheating-software) | S |
 
 ## Interface
 
@@ -90,7 +90,7 @@ Les numéros 1, 2, 3, 6 et 11 : la saison 2027 commence le 7 janvier, et les rè
 | 41 | Formes en plus des couleurs dans les séries de victoires : **fait** | Même règle : un rond plein et un rond vide se lisent sans couleur | S |
 | 42 | Accueil à composer soi-même : cacher et ranger les cartes : **fait** cacher, pas encore ranger | L'accueil League est devenu long | M |
 | 43 | Mode compact pour les tableaux et l'historique : **fait** pour les tableaux, reste l'historique | Plus de parties visibles sur un petit écran | S |
-| 44 | Pages vides utiles : un exemple de ce qui s'affichera, et un bouton | Favoris et « Mes stats » sont presque vides au début | S |
+| 44 | Pages vides utiles : un exemple de ce qui s'affichera, et un bouton : **fait** | Favoris et « Mes stats » sont presque vides au début | S |
 | 45 | Bulles d'explication sur les mots techniques : **fait** dans les tableaux | KP, CS, RR, ACS : tout le monde ne les connaît pas | S |
 | 46 | Thème créé soi-même : une couleur, et Kairo règle le reste : **fait** huit couleurs au choix | Six thèmes fixes aujourd'hui | M |
 
@@ -114,8 +114,8 @@ Tirée des dernières notes d'[OP.GG](https://op.gg/desktop/en/patch-notes) et d
 | 53 | League et TFT : le patch rangé en améliorés, affaiblis et ajustés | [Vu chez OP.GG en septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A) | M |
 | 54 | TFT : faire sa propre tier list et la partager avec un code | [Vu chez OP.GG en novembre](https://op.gg/desktop/en/patch-notes/2026.11.23-v3.4.0). Marche sans serveur | M |
 | 55 | TFT : choisir un champion et voir ses meilleurs trios d'objets | Suite naturelle de l'idée 22, déjà faite | M |
-| 56 | Écran de diagnostic quand Kairo ne démarre pas | [OP.GG en a un depuis septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A). Utile pour aider un joueur à distance | S |
-| 57 | Slay the Spire 2 : cartes, reliques et parties | [Ajouté par OP.GG en octobre](https://op.gg/desktop/en/patch-notes/2026.10.28-v3.2.0). Chercher si les parties sont gardées sur le PC | L |
+| 56 | Écran de diagnostic quand Kairo ne démarre pas : **fait** | [OP.GG en a un depuis septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A). Utile pour aider un joueur à distance | S |
+| 57 | Slay the Spire 2 : cartes, reliques et parties : **fait** | [Ajouté par OP.GG en octobre](https://op.gg/desktop/en/patch-notes/2026.10.28-v3.2.0). Chercher si les parties sont gardées sur le PC | L |
 | 58 | CS2 : victoires carte par carte pour choisir quoi bannir : **fait** | [Le choix des cartes de Premier a changé](https://leetify.com/blog/) : chaque carte compte plus | S |
 | 59 | Échecs : dire après chaque coup s'il était bon, moyen ou mauvais | **Fait** sur l'échiquier de Kairo | S |
 | 60 | Échecs : revoir une partie finie coup par coup avec les meilleures cases : **fait** | Chess.com et Lichess donnent les coups des parties publiques | M |

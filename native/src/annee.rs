@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 const MOST: usize = 4000;
-pub const GAMES: [(&str, &str); 12] = [("lol", "League of Legends"), ("tft", "Teamfight Tactics"), ("valo", "VALORANT"), ("cs2", "Counter-Strike 2"), ("deadlock", "Deadlock"), ("dota", "Dota 2"), ("rivals", "Marvel Rivals"), ("fortnite", "Fortnite"), ("apex", "Apex Legends"), ("rocket", "Rocket League"), ("echecs", "Échecs"), ("tetrio", "TETR.IO")];
+pub const GAMES: [(&str, &str); 14] = [("lol", "League of Legends"), ("tft", "Teamfight Tactics"), ("valo", "VALORANT"), ("cs2", "Counter-Strike 2"), ("deadlock", "Deadlock"), ("dota", "Dota 2"), ("rivals", "Marvel Rivals"), ("fortnite", "Fortnite"), ("apex", "Apex Legends"), ("rocket", "Rocket League"), ("echecs", "Échecs"), ("tetrio", "TETR.IO"), ("spire", "Slay the Spire 2"), ("pubg", "PUBG")];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -145,6 +145,7 @@ pub fn of(a: &App, year: i32, game: &str) -> Year {
         "valo" => a.vself.clone(),
         "tft" => a.self_.as_ref().map(|s| s.puuid.clone()),
         "rocket" => Some(crate::rocket::mine()),
+        "spire" => Some(crate::spire::WHO.into()),
         g => crate::jeux_stats::owner(g),
     };
     me.and_then(|w| store::load(&key(year, game, &w)))

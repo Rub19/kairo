@@ -34,6 +34,7 @@ pub struct Fact {
     pub note: Option<i64>,
     pub lp: Option<i64>,
     pub friend: bool,
+    pub farm: Vec<f64>,
 }
 
 impl Fact {
@@ -75,6 +76,8 @@ pub fn fact(g: &Game, puuid: &str, full: Option<Arc<Game>>, frames: &[Value]) ->
         events.iter().filter(|e| e["type"] == "CHAMPION_KILL" && e["victimId"].as_i64() == Some(me.participant_id)).map(|e| e["timestamp"].as_f64().unwrap_or(0.0) / 60000.0).collect()
     });
     let at = |m| opp.as_ref().and_then(|o| lane_at(frames, m, me.participant_id, o.participant_id));
+    let mine = me.participant_id.to_string();
+    let farm = frames.iter().take(21).map_while(|x| x["participantFrames"].get(&mine)).map(|x| x["minionsKilled"].as_f64().unwrap_or(0.0) + x["jungleMinionsKilled"].as_f64().unwrap_or(0.0)).collect();
     Fact {
         id: g.game_id,
         at: g.game_creation,
@@ -93,6 +96,7 @@ pub fn fact(g: &Game, puuid: &str, full: Option<Arc<Game>>, frames: &[Value]) ->
         kp,
         lp: None,
         friend: false,
+        farm,
     }
 }
 

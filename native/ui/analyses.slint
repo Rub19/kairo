@@ -649,6 +649,19 @@ export component AnalysesView inherits Rectangle {
                         }
                     }
                 }
+                if Data.an.train.length > 0: VerticalLayout {
+                    spacing: 12px;
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Head { text: @tr("Entraînement aux CS"); vertical-alignment: center; horizontal-stretch: 1; }
+                        Seg { options: Data.an.train-opts; }
+                    }
+                    Small { text: Data.an.train-text; font-size: 14px; wrap: word-wrap; }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        for l in Data.an.train: LineCard { l: l; }
+                    }
+                }
                 if Data.an.blocks.length > 0: ColumnGrid { blocks: Data.an.blocks; }
                 VerticalLayout {
                     spacing: 12px;

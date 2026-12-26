@@ -196,6 +196,22 @@ component GameMark {
             fill: #a58bff;
             commands: "M8.5 5h7v7h-7zM1 12.5h7v7H1zM8.5 12.5h7v7h-7zM16 12.5h7v7h-7z";
         }
+        if root.game == "pubg": Path {
+            width: root.size * 0.68;
+            height: root.size * 0.68;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: #f0b03c;
+            commands: "M4 14v-2.500a8 8 0 0 1 16 0V14h1.500v2.500H20V21h-5v-3.500H9V21H4v-4.500H2.500V14ZM7.500 12v2.500h9V12Z";
+        }
+        if root.game == "spire": Path {
+            width: root.size * 0.68;
+            height: root.size * 0.68;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: #e8785a;
+            commands: "M12 1.5 14.5 7v3l2 2v4l2.5 2.5V22H5v-3.5L7.500 16v-4l2-2V7Z";
+        }
         if root.game == "echecs": Path {
             width: root.size * 0.68;
             height: root.size * 0.68;
@@ -1697,7 +1713,7 @@ export component AppWindow inherits Window {
                     if Data.view == "partie": LiveView { width: 100%; height: 100%; }
                     if Data.view == "overlays" || Data.view == "v-overlays": OverlaysView { width: 100%; height: 100%; }
                     if Data.jeu-view: JeuxView { width: 100%; height: 100%; }
-                    if Data.view == "d-stats" || Data.view == "f-stats" || Data.view == "c-stats" || Data.view == "a-stats" || Data.view == "r-stats" || Data.view == "o-stats" || Data.view == "g-stats" || Data.view == "e-stats" || Data.view == "z-stats": GameStatsView { width: 100%; height: 100%; }
+                    if Data.stats-view: GameStatsView { width: 100%; height: 100%; }
                     if Data.view == "nouveautes": NewsView { width: 100%; height: 100%; }
                     if Data.view == "reglages": SettingsView { width: 100%; height: 100%; }
                     if Data.view == "v-profil": VProfileView { width: 100%; height: 100%; }

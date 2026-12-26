@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 const RIVALS: &str = "https://www.marvelrivals.com/heroes_data/";
+const TEAMUPS: &str = "https://www.marvelrivals.com/heroes/teamup.html";
 const RIVAL: &str = "https://www.marvelrivals.com/heroes/";
 const EA: Tr = Tr("https://www.ea.com/fr/games/apex-legends/apex-legends/characters-hub", "https://www.ea.com/games/apex-legends/apex-legends/characters-hub");
 const WIKI: &str = "https://apexlegends.wiki.gg/api.php?format=json&formatversion=2&action=query&prop=imageinfo&iiprop=url&iiurlwidth=640&titles=";
@@ -18,6 +19,8 @@ pub fn steam_app(game: &str) -> Option<u32> {
         "rivals" => Some(2_767_030),
         "dota" => Some(570),
         "rocket" => Some(252_950),
+        "spire" => Some(2_868_840),
+        "pubg" => Some(578_080),
         _ => None,
     }
 }
@@ -37,6 +40,7 @@ pub async fn load(what: &str) -> Result<Value, String> {
     }
     match what {
         "rivals" => cached(&key, rivals()).await,
+        "teamups" => cached(&key, async { crate::teamups::parse(&page(TEAMUPS.into()).await?, plain, title_case).ok_or_else(|| tr!("page des team-ups changée", "team-ups page changed").into()) }).await,
         "tft-objets" => {
             let (r, d) = (crate::opgg::call("tft_list_item_combinations", json!({"lang": crate::lang::riot()})).await?, crate::tft_api::tft_data().await?);
             Ok(r["data"].as_array().into_iter().flatten().map(|x| json!({"name": x["name"], "kind": x["category"], "desc": x["desc"], "parts": x["composition"], "image": x["apiName"].as_str().and_then(|k| d.items.get(k)).map(|i| i.icon.clone())})).collect())

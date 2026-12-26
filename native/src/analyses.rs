@@ -569,6 +569,7 @@ fn progression(c: &Ctx, own: bool, out: &mut AnData) {
         }
     }
     out.tables = ms(tables);
+    crate::entrainement::fill(&c.f, out);
     let month: Vec<&Fact> = all.iter().filter(|x| now_ms() - x.at < 30 * DAY).copied().collect();
     if !month.is_empty() {
         out.tiles = ms(vec![
@@ -813,7 +814,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
     } else if let Some(k) = key.strip_prefix("an-open:") {
         let k = bilan::patterns(&a.an.facts).iter().map(|p| p.key).find(|x| *x == k);
         a.an.open = if a.an.open == k { None } else { k };
-    } else {
+    } else if !crate::entrainement::action(key) {
         return false;
     }
     render(a);

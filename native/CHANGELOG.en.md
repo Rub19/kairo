@@ -27,6 +27,24 @@ In game, the build order is now shown by default. It shows the most played build
 ### Hidden names stay hidden
 During a League game, Kairo only shows the names the game shows. A player in streamer mode keeps their name hidden, and their profile doesn't open.
 
+### PUBG
+Type your name: Kairo shows your rank, your solo, duo and squad stats, and your last 12 games.
+
+### Slay the Spire 2
+The new game in Kairo. Your runs are read on your PC, with no account or key: wins by hero, what beats you, your best relics and your best cards.
+
+### CS training
+In Analysis, Progress: pick a level and see if you hit it at 5, 10 and 15 minutes. Kairo tells you when you lose the most.
+
+### A sheet to print
+On a champion's page, the Print button opens a sheet with runes, items and skill order. Handy on a second screen.
+
+### Marvel Rivals team-ups
+Pick your hero and see who to play with, and what each duo unlocks.
+
+### If Kairo doesn't start
+Kairo now explains what's wrong and offers to go back to the original settings. Your games are kept. In Settings, Data, you can also copy a report to ask for help.
+
 ### Rocket League
 A new game: the live score, then your goals, assists, saves, wins and records, game after game. The game itself sends these numbers to your PC, using its official method. Click "Link the game" to start.
 

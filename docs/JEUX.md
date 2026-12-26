@@ -4,7 +4,7 @@
 
 **Recommandation : Dota 2.** C'est le deuxième jeu de Steam, sa source s'utilise sans clé, et elle donne les héros, les winrates et les stats d'un joueur. Il est codé dans cette branche.
 
-Rocket League en direct est codé aussi, depuis le 25 décembre 2026 (`native/src/rocket.rs`). Ensuite : PUBG, si tu acceptes de créer une clé gratuite.
+Rocket League en direct est codé aussi, depuis le 25 décembre 2026 (`native/src/rocket.rs`). PUBG et Slay the Spire 2 sont codés depuis le 26 décembre 2026 (`native/src/pubg.rs`, `site/pubg.js`, `native/src/spire.rs`).
 
 ## Combien de joueurs
 

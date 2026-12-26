@@ -947,6 +947,8 @@ export component FavsView inherits Rectangle {
             if Data.favs.empty: Empty {
                 title: @tr("Aucun favori");
                 text: @tr("Clique sur l'étoile en haut d'une page de champion, d'un matchup ou d'une partie pour la retrouver ici. Les champions en favori dans la méta et les joueurs épinglés y sont aussi.");
+                button: @tr("Voir les champions");
+                key: "go:champions";
             }
             for s in Data.favs.sections: Card {
                 VerticalLayout {
@@ -1023,6 +1025,8 @@ export component MatchupsView inherits Rectangle {
         if Data.matchups.error != "": Empty {
             title: @tr("Matchups indisponibles");
             text: Data.matchups.error;
+            button: @tr("Réessayer");
+            key: "retry";
         }
         if Data.matchups.loading && Data.matchups.error == "": Skeleton { rows: 7; }
         if !Data.matchups.loading && Data.matchups.error == "": body := VerticalLayout {
@@ -2672,6 +2676,11 @@ export component BuildsBody inherits Rectangle {
             if !root.two-rows && Data.builds.ranks.length > 0: Seg { options: Data.builds.ranks; fsize: 13px; pad: 7px; }
             Rectangle { horizontal-stretch: 1; }
             if !root.two-rows && Data.builds.saved-opts.length > 0: Select { options: Data.builds.saved-opts; label: Data.builds.saved-label; list-width: 250px; }
+            if !Data.builds.compact && Data.builds.can-apply: Ghost {
+                label: @tr("Imprimer");
+                a11y: @tr("Ouvrir la fiche du champion à imprimer");
+                clicked => { Act.act("fiche-champion"); }
+            }
             if Data.builds.can-save: Ghost {
                 label: @tr("Enregistrer");
                 a11y: @tr("Enregistrer dans Mes builds");
@@ -2727,7 +2736,7 @@ export component BuildsBody inherits Rectangle {
             }
         }
         if root.show-build && Data.builds.loading: Skeleton { rows: 2; row-height: 220px; }
-        if root.show-build && !Data.builds.loading && Data.builds.none: Empty { text: @tr("Aucun build disponible pour ce champion."); }
+        if root.show-build && !Data.builds.loading && Data.builds.none: Empty { title: @tr("Pas encore de build"); text: @tr("Aucun build disponible pour ce champion. Essaie un autre poste ou une autre source."); button: @tr("Voir la méta OP.GG"); key: "bsrc:opgg"; }
         if root.show-build && !Data.builds.loading && !Data.builds.none: body := VerticalLayout {
             property <int> step;
             spacing: 16px;
@@ -2972,7 +2981,7 @@ export component BuildsBody inherits Rectangle {
             }
             if Data.builds.cnote != "": Small { text: Data.builds.cnote; font-size: 12.5px; }
             if Data.builds.cloading: Skeleton { rows: 6; row-height: 56px; }
-            if !Data.builds.cloading && Data.builds.cempty != "": Empty { text: Data.builds.cempty; }
+            if !Data.builds.cloading && Data.builds.cempty != "": Empty { text: Data.builds.cempty; button: Data.builds.ctab == "mine" ? @tr("Ouvrir mon profil") : ""; key: "go:profil"; }
             if Data.builds.skin-opts.length > 0: HorizontalLayout {
                 alignment: start;
                 Seg { options: Data.builds.skin-opts; }
@@ -3846,6 +3855,8 @@ export component CollectionView inherits Rectangle {
                 if Data.coll.empty: Empty {
                     title: @tr("Rien ici");
                     text: @tr("Aucun élément ne correspond à ces filtres.");
+                    button: @tr("Tout afficher");
+                    key: "coll-reset";
                 }
                 if Data.coll.recent.length > 0: VerticalLayout {
                     spacing: 12px;

@@ -23,7 +23,7 @@ export struct AnData {
     title: string, text: string, tiles: [Stat], strip: [bool], cards: [AnCard], blocks: [AnBlock], lines: [AnLine], more-title: string, more-text: string, more: [AnCard], tables: [AnTable],
     ask-box: bool, share: bool, asks: [AnCard], asks-title: string,
     note: string, letter: string, note-tone: int, arc: string, style: string, style-text: string, grid: string, shape: string, usual: string, axes: [RadarAxis],
-    fixes: [AnHabit], wins: [AnHabit], last: AnLast, picks: [AnCard], records: [AnCard],
+    train: [AnLine], train-opts: [Opt], train-text: string, fixes: [AnHabit], wins: [AnHabit], last: AnLast, picks: [AnCard], records: [AnCard],
 }
 export struct HomePlus {
     rush-title: string, rush-text: string, rush: [AnCard],
@@ -360,6 +360,7 @@ export global Data {
     in property <[NewsPage]> news;
     in property <JeuxData> jeux;
     in property <bool> jeu-view;
+    in property <bool> stats-view;
     in-out property <string> jeux-q;
     in property <GsData> gs;
     in-out property <string> gs-key;

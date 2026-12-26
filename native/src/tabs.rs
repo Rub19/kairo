@@ -218,7 +218,7 @@ fn label(a: &App, route: &str) -> (String, String, String) {
             let sub = crate::SETTINGS_NAV.iter().find(|x| Some(&x.0) == parts.get(1)).filter(|x| x.0 != "general");
             (sub.map(|x| x.1.get()).unwrap_or(tr!("Paramètres", "Settings")).into(), String::new(), sub.map(|x| x.2).unwrap_or(GEAR).into())
         }
-        _ => ["lol", "valo", "tft", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "echecs", "tetrio"]
+        _ => ["lol", "valo", "tft", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "echecs", "tetrio", "spire", "pubg"]
             .iter()
             .flat_map(|g| nav(g).iter())
             .find(|x| x.0 == page)

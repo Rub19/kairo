@@ -3,6 +3,12 @@
 #[macro_use]
 mod lang;
 mod analyses;
+mod entrainement;
+mod imprimer;
+mod secours;
+mod spire;
+mod pubg;
+mod teamups;
 mod bande;
 mod neuf;
 mod otp;
@@ -170,6 +176,8 @@ pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
     match game {
         "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-conseils", Tr("Conseils", "Tips"), STAR), ("e-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART), ("s-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE), ("g-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "tft" => &[("t-accueil", Tr("Accueil", "Home"), HOME), ("t-profil", Tr("Profil", "Profile"), PROFIL), ("", Tr("", ""), ""), ("t-decks", Tr("Decks méta", "Meta comps"), DECKS), ("t-objets", Tr("Objets", "Items"), CROWN), ("t-augments", Tr("Augments", "Augments"), STAR)],
         "valo" => &[("v-accueil", Tr("Accueil", "Home"), HOME), ("v-profil", Tr("Profil", "Profile"), PROFIL), ("v-partie", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("v-boutique", Tr("Mon compte", "My account"), SHOP), ("v-collection", Tr("Collection", "Collection"), CROWN), ("", Tr("", ""), ""), ("v-agents", Tr("Méta", "Meta"), META), ("v-cartes", Tr("Cartes", "Maps"), MAP), ("v-armes", Tr("Armes", "Weapons"), AIM), ("v-sensi", Tr("Sensi et viseur", "Sens and crosshair"), MOUSE), ("v-fiches", Tr("Mes fiches", "My sheets"), DECKS), ("", Tr("", ""), ""), ("v-overlays", Tr("Overlays", "Overlays"), LAYERS)],
@@ -178,7 +186,7 @@ pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
         "cs2" => &[("c-accueil", Tr("Accueil", "Home"), HOME), ("c-stats", Tr("Mes stats", "My stats"), CHART),("c-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("c-skins", Tr("Skins", "Skins"), AIM), ("c-caisses", Tr("Caisses", "Cases"), DECKS), ("c-fiches", Tr("Mes fiches", "My sheets"), MAP), ("c-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "apex" => &[("a-accueil", Tr("Accueil", "Home"), HOME), ("a-stats", Tr("Mes stats", "My stats"), CHART),("", Tr("", ""), ""), ("a-legendes", Tr("Légendes", "Legends"), CHAMPS), ("a-armes", Tr("Armes", "Weapons"), AIM), ("a-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "dota" => &[("o-accueil", Tr("Accueil", "Home"), HOME), ("o-stats", Tr("Mes stats", "My stats"), CHART), ("", Tr("", ""), ""), ("o-heros", Tr("Héros", "Heroes"), CHAMPS), ("o-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "rivals" => &[("r-accueil", Tr("Accueil", "Home"), HOME), ("r-stats", Tr("Mes stats", "My stats"), CHART),("", Tr("", ""), ""), ("r-heros", Tr("Héros", "Heroes"), CHAMPS), ("r-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "rivals" => &[("r-accueil", Tr("Accueil", "Home"), HOME), ("r-stats", Tr("Mes stats", "My stats"), CHART),("", Tr("", ""), ""), ("r-heros", Tr("Héros", "Heroes"), CHAMPS), ("r-teamups", Tr("Team-ups", "Team-ups"), GROUP), ("r-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         _ => &[("accueil", Tr("Accueil", "Home"), HOME), ("profil", Tr("Profil", "Profile"), PROFIL), ("analyses", Tr("Analyses", "Analysis"), CHART), ("partie", Tr("Partie en direct", "Live game"), LIVE), ("collection", Tr("Collection", "Collection"), CROWN), ("", Tr("", ""), ""), ("tierlist", Tr("Méta", "Meta"), META), ("champions", Tr("Champions", "Champions"), CHAMPS), ("matchups", Tr("Matchups", "Matchups"), VERSUS), ("favoris", Tr("Favoris", "Favorites"), STAR), ("clips", Tr("Clips", "Clips"), CLIP), ("", Tr("", ""), ""), ("overlays", Tr("Overlays", "Overlays"), LAYERS)],
     }
 }
@@ -326,10 +334,12 @@ impl App {
             let d = self.data();
             d.set_view(ss(""));
             d.set_jeu_view(false);
+            d.set_stats_view(false);
             let v = view.clone();
             slint::Timer::single_shot(Duration::from_millis(0), move || {
                 with_app(|a| {
                     a.data().set_view(ss(&v));
+                    a.data().set_stats_view(page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
                     a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !["e-echiquier", "e-revue"].contains(&v.as_str()));
                 });
             });
@@ -368,6 +378,10 @@ impl App {
                     rocket::choose(&id);
                 }
                 jeux_stats::open(self, "rocket", None)
+            }
+            "s-stats" => {
+                spire::refresh();
+                jeux_stats::open(self, "spire", None)
             }
             v if v.ends_with("-stats") => jeux_stats::open(self, page_jeux::game_of(v).unwrap_or_default(), arg(1).and_then(|x| x.parse().ok())),
             "e-echiquier" => echiquier::open(self),
@@ -767,7 +781,7 @@ fn dispatch(a: &mut App, key: &str) {
                 page_matchups::refresh(a);
                 return;
             }
-            let _ = saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
+            let _ = imprimer::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
         }
     }
 }
@@ -946,6 +960,8 @@ fn main() {
     if riot_web::child() || video::child() {
         return;
     }
+    secours::watch();
+    secours::check();
     RT.set(tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build().unwrap()).ok();
     slint::BackendSelector::new()
         .with_winit_window_attributes_hook(|attrs| {
@@ -1158,7 +1174,9 @@ fn main() {
     if !offscreen() {
         tray::start();
     }
+    slint::Timer::single_shot(Duration::from_secs(8), secours::started);
     slint::run_event_loop_until_quit().unwrap();
+    secours::started();
     tray::close();
     store::flush();
 }

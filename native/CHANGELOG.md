@@ -27,6 +27,24 @@ En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le build le p
 ### Les noms cachés restent cachés
 Pendant une partie de League, Kairo montre seulement les noms que le jeu affiche. Un joueur en mode streamer garde son nom caché, et son profil ne s'ouvre pas.
 
+### PUBG
+Écris ton pseudo : Kairo montre ton rang, tes stats en solo, duo et squad, et tes 12 dernières parties.
+
+### Slay the Spire 2
+Le nouveau jeu dans Kairo. Tes parties sont lues sur ton PC, sans compte ni clé : victoires par héros, ce qui te bat, tes meilleures reliques et tes meilleures cartes.
+
+### Entraînement aux CS
+Dans Analyses, Progression : choisis un palier et vois si tu le tiens à 5, 10 et 15 minutes. Kairo te dit à quel moment tu en perds le plus.
+
+### Une fiche à imprimer
+Sur la page d'un champion, le bouton Imprimer ouvre une fiche avec les runes, les objets et l'ordre des sorts. Pratique sur un second écran.
+
+### Team-ups de Marvel Rivals
+Choisis ton héros et vois avec qui jouer, et ce que chaque duo débloque.
+
+### Si Kairo ne démarre pas
+Kairo explique maintenant ce qui bloque et propose de repartir avec les réglages d'origine. Tes parties sont gardées. Dans Paramètres, Données, tu peux aussi copier un diagnostic pour demander de l'aide.
+
 ### Rocket League
 Un nouveau jeu : le score en direct, puis tes buts, passes, arrêts, victoires et records, partie après partie. C'est le jeu lui-même qui envoie ces chiffres à ton PC, par sa méthode officielle. Clique sur « Relier le jeu » pour commencer.
 

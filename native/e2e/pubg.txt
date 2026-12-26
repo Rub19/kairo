@@ -1,0 +1,34 @@
+# PUBG, avec un faux serveur : tools/faux_pubg.py 8791 et KAIRO_PUBG_HOST
+wait 2500
+act game:pubg
+wait 1500
+expect Voir tes stats PUBG
+absent Ta clé
+snap pubg-pseudo
+type Ton pseudo en jeu|Inconnu
+click Voir mes stats
+waitfor Joueur introuvable|10000
+click Modifier
+wait 600
+type Ton pseudo en jeu|Testeur
+click Voir mes stats
+waitfor Dégâts par partie|15000
+expect Or 3
+expect RP en classé
+snap pubg
+scroll Dégâts par partie|-700
+wait 600
+expect Kill le plus loin
+expect Erangel
+snap pubg-bas
+scroll Erangel|2000
+wait 400
+click Cette saison
+wait 1200
+snap pubg-saison
+click Passer en anglais
+wait 1500
+anglais
+wait 1500
+expect Damage per game
+snap pubg-en

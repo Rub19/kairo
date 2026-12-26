@@ -1,0 +1,45 @@
+# Team-ups Rivals, entraînement aux CS, fiche champion à imprimer, diagnostic
+wait 3000
+key Ctrl+1
+waitfor Testeur|20000
+go r-teamups
+waitfor Les pouvoirs que deux héros débloquent ensemble|20000
+wait 2500
+snap teamups
+act jduo:Hulk
+wait 800
+expect Hulk + Captain America
+absent Storm + Thor
+snap teamups-hulk
+act jcat:strategist
+wait 800
+snap teamups-hulk-strateges
+act jduo:
+act jcat:
+go analyses/progression
+wait 6000
+snap progression
+scrollto Entraînement aux CS|700,600
+wait 600
+snap entrainement
+go champion/103/mid
+wait 6000
+expect Imprimer
+snap champion
+act fiche-champion
+wait 800
+expect Fiche ouverte dans ton navigateur
+go reglages/donnees
+wait 1200
+expect Un souci avec Kairo
+snap donnees
+go favoris
+wait 1500
+snap favoris
+act game:lol
+click Passer en anglais
+waitfor Home|10000
+go r-teamups
+wait 2500
+expect The powers two heroes unlock together
+snap teamups-en
