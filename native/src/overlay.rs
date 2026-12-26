@@ -219,7 +219,6 @@ pub fn buy_view(d: &DD, path: &[i64], owned: &[i64], gold: i64) -> Option<OvBuy>
     let left = left_to_pay(d, next, &mut owned.to_vec());
     let mut bag = owned.to_vec();
     let mut purse = gold;
-    let mut total = 0;
     let parts = it
         .from
         .iter()
@@ -228,7 +227,6 @@ pub fn buy_view(d: &DD, path: &[i64], owned: &[i64], gold: i64) -> Option<OvBuy>
             let can = cost > 0 && cost <= purse;
             if can {
                 purse -= cost;
-                total += cost;
             }
             OvPart { icon: ss(img_item(d, *id)), text: ss(if cost == 0 { String::new() } else { fr(cost) }), state: if cost == 0 { 2 } else { i32::from(can) } }
         })
@@ -241,7 +239,6 @@ pub fn buy_view(d: &DD, path: &[i64], owned: &[i64], gold: i64) -> Option<OvBuy>
         note: ss(if left <= gold { tr!("Tu peux l'acheter", "You can buy it").to_string() } else { tf!("encore {} or", "{} gold to go", fr(left - gold)) }),
         ready: left <= gold,
         bar: if left > 0 { (gold as f32 / left as f32).min(1.0) } else { 1.0 },
-        total: ss(if total > 0 { fr(if left <= gold { left } else { total }) } else { String::new() }),
         parts: ms(parts),
         path: ms(path.iter().take(7).map(|id| OvPart { icon: ss(img_item(d, *id)), text: ss(""), state: if has(id) { 2 } else if *id == next { 1 } else { 0 } }).collect()),
     })
@@ -427,7 +424,7 @@ pub fn trends(f: &Frame) -> Vec<slint::SharedString> {
                     l.remove(0);
                 }
             }
-            ss(crate::page_profile::spark(l, 34.0, 14.0))
+            ss(crate::page_profile::spark(l, 24.0, 12.0))
         })
         .collect()
 }

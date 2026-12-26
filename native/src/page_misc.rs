@@ -380,7 +380,7 @@ fn ov_rows(sel: &str, s: &Settings) -> Vec<crate::OvRow> {
 
 fn demo_perf(n: usize) -> Vec<slint::SharedString> {
     let wave = [[3.0, 4.0, 3.5, 5.0, 5.5, 6.5], [6.0, 5.0, 5.5, 4.0, 4.5, 3.5], [2.0, 2.5, 4.0, 4.2, 5.8, 6.0]];
-    (0..n).map(|i| ss(crate::page_profile::spark(&wave[i % 3], 34.0, 14.0))).collect()
+    (0..n).map(|i| ss(crate::page_profile::spark(&wave[i % 3], 24.0, 12.0))).collect()
 }
 
 pub fn render_overlays(a: &mut App) {

@@ -24,6 +24,9 @@ Your 2026 rank stays on your profile after the reset, with the LP you need to ge
 ### A tip against your enemies
 In game, the build order is now shown by default. It shows the most played build, then adds one or two useful items against the enemy team below, like "Health against Darius". You can keep the build alone, or turn the block off, in Overlays.
 
+### Much smaller League overlays
+Every in-game block has been redrawn: smaller, more discreet, and readable on light and dark backgrounds. The loading screen is more compact too. Your settings and positions stay the same.
+
 ### Hidden names stay hidden
 During a League game, Kairo only shows the names the game shows. A player in streamer mode keeps their name hidden, and their profile doesn't open.
 

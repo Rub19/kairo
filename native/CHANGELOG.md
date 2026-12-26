@@ -24,6 +24,9 @@ Ton rang 2026 reste sur ton profil après la remise à zéro, avec les LP qu'il 
 ### Un conseil contre tes ennemis
 En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le build le plus joué, puis ajoute dessous un ou deux objets utiles contre l'équipe en face, comme « Vie contre Darius ». Tu peux garder le build seul, ou couper le bloc, dans Overlays.
 
+### Overlays League bien plus petits
+Tous les blocs affichés en jeu ont été redessinés : plus petits, plus discrets, et lisibles sur fond clair comme sur fond sombre. L'écran de chargement est plus compact aussi. Tes réglages et tes positions restent les mêmes.
+
 ### Les noms cachés restent cachés
 Pendant une partie de League, Kairo montre seulement les noms que le jeu affiche. Un joueur en mode streamer garde son nom caché, et son profil ne s'ouvre pas.
 

@@ -1728,9 +1728,6 @@ msgstr "wins out of 20"
 msgid "« Auto » prend la méta OP.GG, sinon tes parties, sinon la recommandation Riot."
 msgstr "“Auto” uses the OP.GG meta, then your games, then Riot's recommendation."
 
-msgid "À ACHETER"
-msgstr "TO BUY"
-
 msgid "À la fin de chaque chapitre"
 msgstr "At the end of each chapter"
 

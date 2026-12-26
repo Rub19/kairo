@@ -90,7 +90,7 @@ pub fn goal_view(goal: &Goal, g: &Value, ward: bool) -> Option<OvGoal> {
         "pink" => if ward { (tr!("Achetée", "Bought").into(), (1.0, 1)) } else { (tr!("Pas encore", "Not yet").into(), (0.0, 0)) },
         _ => return None,
     };
-    Some(OvGoal { head: ss(tr!("ton objectif", "your goal")), title: ss(goal.title()), value: ss(value), bar: bar.clamp(0.0, 1.0) as f32, tone })
+    Some(OvGoal { title: ss(goal.title()), value: ss(value), bar: bar.clamp(0.0, 1.0) as f32, tone })
 }
 
 pub fn rivals(g: &Value, d: &DD) -> Option<(i64, i64)> {
@@ -116,10 +116,10 @@ pub fn duel_view(duel: &Duel, d: &DD) -> Option<OvDuel> {
         facts.push(tf!("{} V - {} D", "{}W - {}L", duel.wins, duel.games - duel.wins));
         facts.push(tf!("{} morts en moyenne", "{} deaths on average", d1(duel.deaths)));
     }
-    facts.extend(duel.feel.and_then(|i| FEELS.get(i)).map(|f| f.to_string()));
+    let feel = duel.feel.and_then(|i| FEELS.get(i)).map(|f| f.to_string()).unwrap_or_default();
     let short = if note.chars().count() > NOTE_SHOWN { format!("{}…", note.chars().take(NOTE_SHOWN - 1).collect::<String>().trim_end()) } else { note.to_string() };
     let foe = d.champs.get(&duel.foe).map(|c| c.name.as_str()).unwrap_or(tr!("ton adversaire", "your opponent"));
-    Some(OvDuel { art: ss(img_champ(d, duel.foe)), title: ss(tf!("contre {foe}", "vs {foe}")), facts: ss(facts.join(" · ")), note: ss(short) })
+    Some(OvDuel { art: ss(img_champ(d, duel.foe)), title: ss(tf!("contre {foe}", "vs {foe}")), feel: ss(feel), facts: ss(facts.join(" · ")), note: ss(short) })
 }
 
 pub fn demo_goal() -> Goal {
@@ -202,7 +202,7 @@ mod tests {
         assert!(duel_view(&empty, &d).is_none());
         let v = duel_view(&Duel { games: 3, wins: 2, deaths: 4.0, notes: vec![(1, "é".repeat(300))], ..empty.clone() }, &d).unwrap();
         assert_eq!((v.title.as_str(), v.facts.as_str(), v.note.chars().count()), ("contre Yasuo", "2 V - 1 D · 4,0 morts en moyenne", NOTE_SHOWN));
-        assert_eq!(duel_view(&Duel { feel: Some(2), ..empty }, &d).unwrap().facts.as_str(), "Difficile");
+        assert_eq!(duel_view(&Duel { feel: Some(2), ..empty }, &d).unwrap().feel.as_str(), "Difficile");
     }
 
     #[test]

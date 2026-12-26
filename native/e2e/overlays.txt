@@ -1,0 +1,195 @@
+# Chaque overlay League, en français puis en anglais (None)
+wait 3000
+act game:lol
+waitfor Testeur|20000
+go overlays
+wait 1500
+act ov:ovTarget
+act ov:ovDuel
+act ov:ovDeaths
+act ov:ovSkill
+act ov:ovTab
+act ov:ovRunes
+act ov:ovDraft
+act ovsel:top
+wait 1500
+snap fr-top
+scroll Taille|-400
+wait 300
+snap zoom-top
+scroll Taille|900
+wait 200
+act ovsel:perf
+wait 1500
+snap fr-perf
+scroll Taille|-400
+wait 300
+snap zoom-perf
+scroll Taille|900
+wait 200
+act ovsel:buy
+wait 1500
+snap fr-buy
+scroll Taille|-400
+wait 300
+snap zoom-buy
+scroll Taille|900
+wait 200
+act ovsel:skill
+wait 1500
+snap fr-skill
+scroll Taille|-400
+wait 300
+snap zoom-skill
+scroll Taille|900
+wait 200
+act ovsel:map
+wait 1500
+snap fr-map
+act ovsel:goal
+wait 1500
+snap fr-goal
+scroll Taille|-400
+wait 300
+snap zoom-goal
+scroll Taille|900
+wait 200
+act ovsel:duel
+wait 1500
+snap fr-duel
+scroll Taille|-400
+wait 300
+snap zoom-duel
+scroll Taille|900
+wait 200
+act ovsel:scout
+wait 1500
+snap fr-scout
+act ovsel:jungle
+wait 1500
+snap fr-jungle
+scroll Taille|-400
+wait 300
+snap zoom-jungle
+scroll Taille|900
+wait 200
+act ovsel:gold
+wait 1500
+snap fr-gold
+act ovsel:tab
+wait 1500
+snap fr-tab
+scroll Stats affichées|-400
+wait 300
+snap zoom-tab
+scroll Stats affichées|900
+wait 200
+act ovsel:loading
+wait 1500
+snap fr-loading
+act ovsel:runes
+wait 1500
+snap fr-runes
+scroll Taille|-400
+wait 300
+snap zoom-runes
+scroll Taille|900
+wait 200
+act ovsel:draft
+wait 1500
+snap fr-draft
+scroll Taille|-400
+wait 300
+snap zoom-draft
+scroll Taille|900
+wait 200
+act ovsel:aram
+wait 1500
+snap fr-aram
+act ovsel:relics
+wait 1500
+snap fr-relics
+act ovset:strips:1
+act ovsel:loading
+wait 1200
+snap fr-bandeaux
+scroll Stats affichées|-400
+wait 300
+snap zoom-bandeaux
+scroll Stats affichées|900
+wait 200
+act ovset:strips:0
+act game:valo
+wait 1500
+go v-overlays
+wait 2500
+snap fr-valo
+act game:lol
+click Passer en anglais
+wait 2500
+go overlays
+wait 1500
+act ovsel:top
+wait 1000
+anglais
+snap en-top
+act ovsel:perf
+wait 1000
+anglais
+snap en-perf
+act ovsel:buy
+wait 1000
+anglais
+snap en-buy
+act ovsel:skill
+wait 1000
+anglais
+snap en-skill
+act ovsel:map
+wait 1000
+anglais
+snap en-map
+act ovsel:goal
+wait 1000
+anglais
+snap en-goal
+act ovsel:duel
+wait 1000
+anglais
+snap en-duel
+act ovsel:scout
+wait 1000
+anglais
+snap en-scout
+act ovsel:jungle
+wait 1000
+anglais
+snap en-jungle
+act ovsel:gold
+wait 1000
+anglais
+snap en-gold
+act ovsel:tab
+wait 1000
+anglais
+snap en-tab
+act ovsel:loading
+wait 1000
+anglais
+snap en-loading
+act ovsel:runes
+wait 1000
+anglais
+snap en-runes
+act ovsel:draft
+wait 1000
+anglais
+snap en-draft
+act ovsel:aram
+wait 1000
+anglais
+snap en-aram
+act ovsel:relics
+wait 1000
+anglais
+snap en-relics
