@@ -859,7 +859,7 @@ fn clear_data(a: &mut App, what: &str) {
             a.toast(tr!("Joueurs croisés oubliés", "Players met forgotten"));
         }
         "tft" => {
-            store::remove(&["rw-tft".to_string()]);
+            store::remove(&CACHE.map(String::from));
             a.toast(tr!("Cache TFT vidé, il sera rechargé", "TFT cache cleared, it will be reloaded"));
         }
         "images" => {
@@ -888,7 +888,7 @@ fn clear_data(a: &mut App, what: &str) {
     render_settings(a);
 }
 
-fn tft_color(cost: i64) -> Color {
+pub fn tft_color(cost: i64) -> Color {
     Color::from_argb_encoded(
         0xff000000
             | match cost {
@@ -897,6 +897,7 @@ fn tft_color(cost: i64) -> Color {
                 3 => 0x3d8bff,
                 4 => 0xc158ff,
                 5 => 0xf6c867,
+                7 => 0xff7a59,
                 _ => 0x262d44,
             },
     )
@@ -974,7 +975,7 @@ pub fn deck_view(k: &Value, t: &TftData) -> TftDeckV {
             "a" => 3,
             _ => 0,
         },
-        name: ss(k["name"][crate::lang::riot()].as_str().or(k["name"]["en_US"].as_str()).unwrap_or_default()),
+        name: ss(deck_name(k)),
         tags: ms(tags),
         stats: ms(vec![stat(d2(f("avgPlacement")), tr!("Place moyenne", "Average place"), 0), stat(pct1(f("top4Rate")), "Top 4", good(f("top4Rate") >= 0.5)), stat(pct1(f("winRate")), tr!("1re place", "1st place"), 0), stat(pct1(f("pickRate")), tr!("Popularité", "Pick rate"), 0)]),
         units: ms(uv.chunks(9).map(|c| ms(c.to_vec())).collect()),

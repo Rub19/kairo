@@ -212,6 +212,7 @@ fn label(a: &App, route: &str) -> (String, String, String) {
         "a-legendes-fiche" => (tr!("Légende", "Legend").into(), String::new(), crate::CHAMPS.into()),
         "a-armes-fiche" => (tr!("Arme", "Weapon").into(), String::new(), crate::AIM.into()),
         "v-fiches-fiche" | "c-fiches-fiche" => (tr!("Fiche", "Sheet").into(), String::new(), crate::MAP.into()),
+        "t-trios" if parts.len() > 1 => a.tft.data.as_ref().and_then(|d| d.units.get(parts[1])).map(|u| (u.name.clone(), u.icon.clone(), String::new())).unwrap_or((tr!("Trios d'objets", "Item trios").into(), String::new(), crate::LAYERS.into())),
         "nouveautes" => (tr!("Nouveautés", "What's new").into(), String::new(), crate::STAR.into()),
         "match" | "v-match" => (tr!("Partie", "Game").into(), String::new(), crate::LIVE.into()),
         "reglages" => {

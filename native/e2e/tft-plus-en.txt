@@ -1,0 +1,35 @@
+# TFT en anglais : patch, trios, tier list, compos
+wait 3000
+act setlang:en
+wait 2500
+act game:lol
+go patch
+waitfor Nerfed|40000
+wait 2500
+anglais
+snap 01-patch-lol
+act game:tft
+go t-patch
+waitfor Official notes|60000
+wait 2500
+anglais
+snap 02-patch-tft
+act go:t-trios/DA_Jinx19
+waitfor Average place|40000
+wait 2500
+anglais
+snap 03-trios
+go t-liste
+waitfor Elise|40000
+wait 1500
+click Elise
+wait 1000
+anglais
+snap 04-liste
+go t-plateau
+waitfor Front row|40000
+act tb-champion:DA_Mel19
+act tb-champion:DA_Jinx19
+wait 2000
+anglais
+snap 05-plateau

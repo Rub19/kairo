@@ -23,6 +23,7 @@ enum Look {
     Wide { ratio: u32, x: u32, y: u32 },
     Small(u32),
     Trim,
+    Hex(u32),
 }
 
 enum Decoded {
@@ -113,6 +114,18 @@ fn rounded(bytes: &[u8], [w, h, r]: [u32; 3]) -> Option<SharedPixelBuffer<Rgba8P
     Some(SharedPixelBuffer::clone_from_slice(out.as_raw(), out.width(), out.height()))
 }
 
+fn hexagon(im: image::DynamicImage, w: u32) -> image::RgbaImage {
+    let h = (w as f32 * 1.1547).round() as u32;
+    let mut out = im.resize_to_fill(w, h, image::imageops::FilterType::Triangle).into_rgba8();
+    let (cx, cy) = (w as f32 / 2.0, h as f32 / 2.0);
+    for (x, y, p) in out.enumerate_pixels_mut() {
+        let (dx, dy) = ((x as f32 + 0.5 - cx).abs(), (y as f32 + 0.5 - cy).abs());
+        let edge = dx.max(dx * 0.5 + dy * 0.866);
+        p.0[3] = (p.0[3] as f32 * (cx - edge + 0.5).clamp(0.0, 1.0)) as u8;
+    }
+    out
+}
+
 fn parse_look(url: &str) -> (Look, &str) {
     let numbers = |rest: &str, n: usize| -> Option<Vec<u32>> { rest.splitn(n + 1, ':').take(n).map(|x| x.parse().ok()).collect() };
     if let Some((d, u)) = parse_round(url) {
@@ -120,6 +133,11 @@ fn parse_look(url: &str) -> (Look, &str) {
     }
     if let Some(u) = url.strip_prefix("logo:") {
         return (Look::Trim, u);
+    }
+    if let Some(rest) = url.strip_prefix("hexa:") {
+        if let (Some(n), Some(u)) = (numbers(rest, 1), rest.splitn(2, ':').nth(1)) {
+            return (Look::Hex(n[0].clamp(16, 256)), u);
+        }
     }
     if let Some(rest) = url.strip_prefix("s:") {
         if let (Some(n), Some(u)) = (numbers(rest, 1), rest.splitn(2, ':').nth(1)) {
@@ -204,6 +222,7 @@ fn styled(bytes: &[u8], look: Look) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
             }
         }
         Look::Small(h) => fit(image::load_from_memory(bytes).ok()?.into_rgba8(), MAX_DIM, h),
+        Look::Hex(w) => hexagon(image::load_from_memory(bytes).ok()?, w * 2),
         Look::Trim => {
             let im = image::load_from_memory(bytes).ok()?.into_rgba8();
             let area = solid_box(&im);
@@ -459,6 +478,9 @@ mod tests {
     fn looks_are_read() {
         assert_eq!(parse_look("hd:178:100:0:https://a/b.jpg"), (Look::Wide { ratio: 178, x: 100, y: 0 }, "https://a/b.jpg"));
         assert_eq!(parse_look("s:300:https://a/b.png"), (Look::Small(300), "https://a/b.png"));
+        assert_eq!(parse_look("hexa:60:https://a/b.png"), (Look::Hex(60), "https://a/b.png"));
+        let h = hexagon(image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(50, 50, image::Rgba([9, 9, 9, 255]))), 60);
+        assert_eq!((h.dimensions(), h.get_pixel(0, 0).0[3], h.get_pixel(30, 34).0[3], h.get_pixel(0, 34).0[3] > 100), ((60, 69), 0, 255, true));
         assert_eq!(parse_look("logo:https://a/b.png"), (Look::Trim, "https://a/b.png"));
         assert_eq!(parse_look("r:32:32:8:u"), (Look::Round([32, 32, 8]), "u"));
         assert_eq!(parse_look("https://a/b.png"), (Look::Plain, "https://a/b.png"));

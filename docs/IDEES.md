@@ -46,10 +46,10 @@ Les numéros 1, 2, 3, 6 et 11 : la saison 2027 commence le 7 janvier, et les rè
 | N° | Idée | Pourquoi | Effort |
 |---|---|---|---|
 | 19 | Calculateur de chances en boutique selon le niveau et l'or | [MetaBot le propose](https://metabot.gg/en/download/teamfight-tactics). Un calcul, sans donnée de la partie | M |
-| 20 | Créer sa composition sur un plateau et l'enregistrer | [Mobalytics et MetaBot l'ont](https://mobalytics.gg/tft/glp/plus) | L |
+| 20 | Créer sa composition sur un plateau et l'enregistrer : **fait** | [Mobalytics et MetaBot l'ont](https://mobalytics.gg/tft/glp/plus) | L |
 | 21 | Deck choisi avant la partie, affiché en jeu | Même idée que l'overlay de build de League. Lire d'abord les règles TFT | M |
 | 22 | « J'ai ces deux objets » : les decks qui s'en servent : **fait** | Une question que tout joueur se pose au premier carrousel | S |
-| 23 | Noms des decks en français | Encore en anglais, vus pendant la relecture | S |
+| 23 | Noms des decks en français : **fait** | Encore en anglais, vus pendant la relecture | S |
 
 ## VALORANT
 
@@ -111,9 +111,9 @@ Tirée des dernières notes d'[OP.GG](https://op.gg/desktop/en/patch-notes) et d
 |---|---|---|---|
 | 51 | League : build de ceux qui jouent beaucoup ce champion, à côté du build le plus joué | [Ajouté par OP.GG en novembre](https://op.gg/desktop/en/patch-notes/2026.11.23-v3.4.0). Il faut une source qui sépare ces joueurs | M |
 | 52 | League : prévenir quand il ne reste plus de page de runes libre, sans jamais en effacer une | [OP.GG a corrigé des pages effacées par erreur](https://op.gg/desktop/en/patch-notes/2026.11.23-v3.4.0). **Existait déjà** : Kairo ne remplace que sa propre page et prévient quand tout est pris | S |
-| 53 | League et TFT : le patch rangé en améliorés, affaiblis et ajustés | [Vu chez OP.GG en septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A) | M |
-| 54 | TFT : faire sa propre tier list et la partager avec un code | [Vu chez OP.GG en novembre](https://op.gg/desktop/en/patch-notes/2026.11.23-v3.4.0). Marche sans serveur | M |
-| 55 | TFT : choisir un champion et voir ses meilleurs trios d'objets | Suite naturelle de l'idée 22, déjà faite | M |
+| 53 | League et TFT : le patch rangé en améliorés, affaiblis et ajustés : **fait** (TFT : objets, coûts et nouveautés seulement, les chiffres des champions du set 19 ne sont pas publiés) | [Vu chez OP.GG en septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A) | M |
+| 54 | TFT : faire sa propre tier list et la partager avec un code : **fait** | [Vu chez OP.GG en novembre](https://op.gg/desktop/en/patch-notes/2026.11.23-v3.4.0). Marche sans serveur | M |
+| 55 | TFT : choisir un champion et voir ses meilleurs trios d'objets : **fait** | Suite naturelle de l'idée 22, déjà faite | M |
 | 56 | Écran de diagnostic quand Kairo ne démarre pas : **fait** | [OP.GG en a un depuis septembre](https://op.gg/desktop/en/patch-notes/2026.09.14-v3.1.4_A). Utile pour aider un joueur à distance | S |
 | 57 | Slay the Spire 2 : cartes, reliques et parties : **fait** | [Ajouté par OP.GG en octobre](https://op.gg/desktop/en/patch-notes/2026.10.28-v3.2.0). Chercher si les parties sont gardées sur le PC | L |
 | 58 | CS2 : victoires carte par carte pour choisir quoi bannir : **fait** | [Le choix des cartes de Premier a changé](https://leetify.com/blog/) : chaque carte compte plus | S |

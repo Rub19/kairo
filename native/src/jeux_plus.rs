@@ -66,11 +66,10 @@ fn tft_home(decks: &[Value], d: &crate::tft_api::TftData) -> Value {
     let n = |k: &Value, x: &str| k["stat"]["label"][x].as_f64().unwrap_or(0.0);
     let mut best: Vec<&Value> = decks.iter().filter(|k| n(k, "pickRate") >= 0.005).collect();
     best.sort_by(|x, y| n(y, "top4Rate").total_cmp(&n(x, "top4Rate")));
-    let carry = |k: &Value| k["units"].as_array().into_iter().flatten().filter(|u| u["isCore"] == true).max_by_key(|u| u["items"].as_array().map_or(0, Vec::len)).and_then(|u| d.units.get(u["key"].as_str()?)).map(|u| u.icon.clone());
     let cards: Vec<Value> = best
         .iter()
         .take(12)
-        .map(|k| json!({"icon": carry(k), "name": k["name"][crate::lang::riot()].as_str().or(k["name"]["en_US"].as_str()), "sub": tf!("Moyenne {}", "Average {}", crate::text::d2(n(k, "avgPlacement"))), "value": crate::text::pct0(n(k, "top4Rate"))}))
+        .map(|k| json!({"icon": crate::tft_api::carry(k, d), "name": crate::tft_api::deck_name(k), "sub": tf!("Moyenne {}", "Average {}", crate::text::d2(n(k, "avgPlacement"))), "value": crate::text::pct0(n(k, "top4Rate"))}))
         .collect();
     let mut seen: HashMap<&str, i64> = HashMap::new();
     for i in decks.iter().flat_map(|k| k["units"].as_array().into_iter().flatten()).filter(|u| u["isCore"] == true).flat_map(|u| u["items"].as_array().into_iter().flatten()).filter_map(Value::as_str) {

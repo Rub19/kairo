@@ -1973,3 +1973,81 @@ msgstr "Open my profile"
 
 msgid "Voir les decks du moment"
 msgstr "See current comps"
+
+msgid "Patch indisponible"
+msgstr "Patch unavailable"
+
+msgid "Notes officielles"
+msgstr "Official notes"
+
+msgid "Aucun changement trouvé"
+msgstr "No changes found"
+
+msgid "Les chiffres que Kairo peut lire n'ont pas bougé avec ce patch."
+msgstr "The numbers Kairo can read didn't change in this patch."
+
+msgid "Trios d'objets"
+msgstr "Item trios"
+
+msgid "Choisis un champion pour voir les 3 objets qui vont bien ensemble sur lui."
+msgstr "Pick a champion to see the 3 items that work well together on them."
+
+msgid "Aucun résultat. Essaie un autre mot."
+msgstr "No results. Try another word."
+
+msgid "Ses trios d'objets en classé, d'après OP.GG"
+msgstr "Their item trios in ranked, from OP.GG"
+
+msgid "Changer de champion"
+msgstr "Change champion"
+
+msgid "Pas encore assez de parties"
+msgstr "Not enough games yet"
+
+msgid "Ce champion n'a pas de trio assez joué avec ces filtres."
+msgstr "This champion has no trio played enough with these filters."
+
+msgid "Ma tier list"
+msgstr "My tier list"
+
+msgid "Range à ta façon, puis partage avec un code. Tout reste sur ce PC."
+msgstr "Rank things your way, then share with a code. Everything stays on this PC."
+
+msgid "Coller un code"
+msgstr "Paste a code"
+
+msgid "Tout enlever"
+msgstr "Clear all"
+
+msgid "Ranger en {}"
+msgstr "Rank in {}"
+
+msgid "Mes compos"
+msgstr "My comps"
+
+msgid "Clique sur un champion pour le poser, puis sur un objet pour l'équiper. Tout est enregistré sur ce PC."
+msgstr "Click a champion to place it, then an item to equip it. Everything is saved on this PC."
+
+msgid "Nom de la compo"
+msgstr "Comp name"
+
+msgid "Nouvelle compo"
+msgstr "New comp"
+
+msgid "Traits"
+msgstr "Traits"
+
+msgid "Première ligne"
+msgstr "Front row"
+
+msgid "Clique sur un champion du plateau pour changer ses étoiles et ses objets, ou sur une autre case pour le déplacer."
+msgstr "Click a champion on the board to change its stars and items, or then another hex to move it."
+
+msgid "Aucun objet"
+msgstr "No items"
+
+msgid "Clique sur un objet pour l'enlever."
+msgstr "Click an item to remove it."
+
+msgid "Enlever du plateau"
+msgstr "Remove from the board"

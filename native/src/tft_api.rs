@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::Mutex;
 
+pub const CACHE: [&str; 2] = ["rw-tft3", "rw-tft3-en"];
 const CD: &str = "https://raw.communitydragon.org/latest/";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -59,7 +60,7 @@ pub fn parse_tft(j: &Value) -> Option<TftData> {
     Some(d)
 }
 
-pub fn add_dragon(d: &mut TftData, v: &str, champs: &Value, traits: &Value) {
+pub fn add_dragon(d: &mut TftData, v: &str, champs: &Value, traits: &Value, items: &Value) {
     let img = |x: &Value, kind: &str| {
         let f = x["image"]["icon"].as_str().or(x["image"]["full"].as_str()).unwrap_or_default();
         format!("https://ddragon.leagueoflegends.com/cdn/{v}/img/{kind}/{f}")
@@ -73,6 +74,12 @@ pub fn add_dragon(d: &mut TftData, v: &str, champs: &Value, traits: &Value) {
     for (id, x) in traits["data"].as_object().into_iter().flatten() {
         d.traits.entry(id.clone()).or_insert_with(|| Asset { name: x["name"].as_str().unwrap_or_default().into(), icon: img(x, "tft-trait"), cost: 0 });
     }
+    for (id, x) in items["data"].as_object().into_iter().flatten() {
+        let i = d.items.entry(id.clone()).or_default();
+        if i.icon.is_empty() {
+            *i = Asset { name: x["name"].as_str().unwrap_or_default().into(), icon: img(x, "tft-item"), cost: 0 };
+        }
+    }
     d.set = set.to_string();
 }
 
@@ -84,7 +91,7 @@ struct Cached {
 
 pub async fn tft_data() -> Result<Arc<TftData>, String> {
     static CELL: [Mutex<Option<Arc<TftData>>>; 2] = [const { Mutex::const_new(None) }; 2];
-    let key = crate::lang::pick("rw-tft2", "rw-tft2-en");
+    let key = crate::lang::pick(CACHE[0], CACHE[1]);
     let mut slot = CELL[crate::lang::en() as usize].lock().await;
     if let Some(d) = slot.as_ref() {
         return Ok(d.clone());
@@ -100,9 +107,9 @@ pub async fn tft_data() -> Result<Arc<TftData>, String> {
     let mut d = parse_tft(&j).ok_or(tr!("données TFT illisibles", "TFT data unreadable"))?;
     let v = crate::lol::ddragon().await?.v.clone();
     let url = |f: &str| format!("https://ddragon.leagueoflegends.com/cdn/{v}/data/{}/{f}.json", crate::lang::riot());
-    let (cu, tu) = (url("tft-champion"), url("tft-trait"));
-    let (c, t) = tokio::try_join!(json_url(&cu), json_url(&tu))?;
-    add_dragon(&mut d, &v, &c, &t);
+    let (cu, tu, iu) = (url("tft-champion"), url("tft-trait"), url("tft-item"));
+    let (c, t, i) = tokio::try_join!(json_url(&cu), json_url(&tu), json_url(&iu))?;
+    add_dragon(&mut d, &v, &c, &t, &i);
     store::save(key, &Cached { t: now_ms(), data: d.clone() });
     let d = Arc::new(d);
     *slot = Some(d.clone());
@@ -116,10 +123,22 @@ pub struct TftDecks {
 }
 
 pub async fn tft_decks() -> Result<TftDecks, String> {
-    let r = call("tft_list_meta_decks", json!({})).await?;
+    let r = call("tft_list_meta_decks", json!({"lang": crate::lang::riot()})).await?;
     let decks = r["data"].as_array().cloned().unwrap_or_default();
     let games = decks.iter().filter_map(|k| k["stat"]["label"]["compsCount"].as_i64()).sum();
     Ok(TftDecks { decks, games, at: r["metadata"]["gameStatDateTime"].as_str().unwrap_or_default().to_string() })
+}
+
+pub fn deck_name(k: &Value) -> String {
+    let names = &k["name"];
+    names[crate::lang::riot()].as_str().or(names["en_US"].as_str()).or_else(|| names.as_object()?.values().find_map(Value::as_str)).unwrap_or_default().into()
+}
+
+pub fn carry(k: &Value, d: &TftData) -> Option<String> {
+    let title = deck_name(k);
+    let units = || k["units"].as_array().into_iter().flatten().filter_map(|u| Some((u, d.units.get(u["key"].as_str()?)?)));
+    let named = units().find(|(_, x)| !x.name.is_empty() && title.contains(&x.name));
+    named.or_else(|| units().filter(|(u, _)| u["isCore"] == true).max_by_key(|(u, _)| u["items"].as_array().map_or(0, Vec::len))).map(|(_, x)| x.icon.clone())
 }
 
 #[cfg(test)]
@@ -141,7 +160,13 @@ mod tests {
         let mut d = TftData { set: "18".into(), ..Default::default() };
         let c = json!({"data": {"DA_Ashe19": {"name": "Ashe", "cost": 2, "image": {"full": "S.png", "icon": "I.png"}}}});
         let t = json!({"data": {"DA_Jazz19": {"name": "Jazz", "image": {"full": "J.png"}}}});
-        add_dragon(&mut d, "16.24.1", &c, &t);
+        let i = json!({"data": {"DA_Jazz19_Emblem": {"name": "Emblème de Jazz", "image": {"full": "E.png"}}}});
+        add_dragon(&mut d, "16.24.1", &c, &t, &i);
+        assert!(d.items["DA_Jazz19_Emblem"].icon.ends_with("/img/tft-item/E.png"));
+        assert_eq!(deck_name(&json!({"name": {"fr_FR": "Jazz Jinx"}})), "Jazz Jinx");
+        let two = TftData { units: [("J", "Jinx"), ("M", "Mel")].map(|(k, n)| (k.to_string(), Asset { name: n.into(), icon: k.into(), cost: 1 })).into(), ..Default::default() };
+        let deck = |n: &str| json!({"name": {"en_US": n}, "units": [{"key": "J"}, {"key": "M", "isCore": true, "items": ["a"]}]});
+        assert_eq!((carry(&deck("Jazz Jinx"), &two).unwrap(), carry(&deck("Jazz"), &two).unwrap()), ("J".into(), "M".into()));
         assert_eq!(d.set, "19");
         assert!(d.units["DA_Ashe19"].icon.ends_with("/16.24.1/img/tft-champion/I.png"));
         assert!(d.traits["DA_Jazz19"].icon.ends_with("/img/tft-trait/J.png"));

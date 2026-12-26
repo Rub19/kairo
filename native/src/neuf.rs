@@ -1,5 +1,6 @@
 use crate::lang::Tr;
 use crate::lol::{img_champ, CDN, DD};
+use crate::patch::{sense, Change};
 use crate::{ss, store, AnCard};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -67,11 +68,11 @@ fn step(old: Option<Seen>, version: &str, before: &str, now: i64) -> Seen {
     Seen { from: if keep { s.from } else { s.version }, version, since: now, last: now, back: pause || (keep && s.back) }
 }
 
-fn champ_diff(a: &Value, b: &Value) -> Vec<String> {
+pub fn changes(a: &Value, b: &Value) -> Vec<Change> {
     let mut out = vec![];
-    let mut add = |label: String, x: String, y: String, unit: &str| {
+    let mut add = |label: String, x: String, y: String, unit: &str, lower: bool| {
         if x != y {
-            out.push(tf!("{label} : {} → {}{unit}", "{label}: {} → {}{unit}", crate::lang::dec(x), crate::lang::dec(y)));
+            out.push(Change { label, sense: sense(&x, &y, lower), old: crate::lang::dec(x), new: crate::lang::dec(y) + unit });
         }
     };
     let res = b["partype"].as_str().filter(|p| !p.is_empty() && *p != "Aucune" && *p != "None");
@@ -80,7 +81,7 @@ fn champ_diff(a: &Value, b: &Value) -> Vec<String> {
         if label.contains("{}") && res.is_none() {
             continue;
         }
-        add(label.replace("{}", res.unwrap_or_default()), x.to_string(), y.to_string(), "");
+        add(label.replace("{}", res.unwrap_or_default()), x.to_string(), y.to_string(), "", false);
     }
     let spells = |c: &Value| c["spells"].as_array().cloned().unwrap_or_default();
     for ((x, y), key) in spells(a).iter().zip(&spells(b)).zip(["A", "Z", "E", "R"]) {
@@ -93,11 +94,15 @@ fn champ_diff(a: &Value, b: &Value) -> Vec<String> {
                 _ => true,
             };
             if real(x, p) && real(y, q) {
-                add(format!("{key} ({name}), {label}"), p.into(), q.into(), unit);
+                add(format!("{key} ({name}), {label}"), p.into(), q.into(), unit, field != "rangeBurn");
             }
         }
     }
     out
+}
+
+fn champ_diff(a: &Value, b: &Value) -> Vec<String> {
+    changes(a, b).into_iter().map(|c| tf!("{} : {} → {}", "{}: {} → {}", c.label, c.old, c.new)).collect()
 }
 
 pub fn compare(old: &Value, new: &Value, champs: &[i64]) -> Vec<(i64, Vec<String>)> {
