@@ -1,3 +1,4 @@
+import { reserve } from "./reserve.js";
 import { count, mesure } from "./mesure.js";
 import { NAME as PUBG_NAME, PLATS, pubg } from "./pubg.js";
 
@@ -197,31 +198,36 @@ const API = {
   }],
 };
 
+const PERSONAL = /^(player|leaders|stats-.+)$/;
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const own = mesure(req, env, ctx);
     if (own) return own;
-    const hit = API[url.pathname.replace("/api/", "")];
+    const wanted = url.pathname.replace("/api/", "");
+    const hit = Object.hasOwn(API, wanted) ? API[wanted] : null;
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (!hit || req.method !== "GET") return Response.json({ erreur: "inconnu" }, { status: 404 });
-    url.searchParams.sort();
-    const key = new Request(url.toString());
-    const old = await caches.default.match(key);
-    if (old) return old;
-    if (url.pathname.startsWith("/api/stats-") && env.LIMIT && !(await env.LIMIT.limit({ key: req.headers.get("cf-connecting-ip") || "" })).success) return Response.json({ erreur: "Trop de demandes" }, { status: 429 });
     const name = url.pathname.slice(5);
-    try {
-      const data = await hit[1](url.searchParams, env, url);
-      count(env, ctx, [["source", name]]);
-      const r = Response.json(data, { headers: { "cache-control": `public, max-age=${hit[0]}` } });
-      ctx.waitUntil(caches.default.put(key, r.clone()));
-      return r;
-    } catch (e) {
-      const bad = e instanceof Bad;
-      if (!bad && ![403, 404].includes(e.status)) count(env, ctx, [["erreur", name]]);
-      if (e instanceof Up) return Response.json({ erreur: "Donnée introuvable" }, { status: e.status });
-      return Response.json({ erreur: bad ? "Demande invalide" : "Donnée introuvable" }, { status: bad ? 400 : 502 });
-    }
+    const personal = PERSONAL.test(name);
+    return reserve({
+      url, ctx, personal, ttl: hit[0],
+      allow: async () => !personal || !env.LIMIT || (await env.LIMIT.limit({ key: req.headers.get("cf-connecting-ip") || "" })).success,
+      make: async () => {
+        try {
+          const data = await hit[1](url.searchParams, env, url);
+          count(env, ctx, [["source", name]]);
+          return data;
+        } catch (e) {
+          if (!(e instanceof Bad) && ![403, 404].includes(e.status)) count(env, ctx, [["erreur", name]]);
+          throw e;
+        }
+      },
+      refuse: (e) => {
+        if (e instanceof Bad) return Response.json({ erreur: "Demande invalide" }, { status: 400 });
+        return Response.json({ erreur: e.status === 429 ? "Trop de demandes" : "Donnée introuvable" }, { status: e.status || 502 });
+      },
+    });
   },
 };

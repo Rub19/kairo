@@ -1,7 +1,7 @@
 # Handoff : Kairo natif (Rust + Slint)
 
 Branche `claude/rust-natif-2addd3`, code dans `native/`. Rien n'est publié, `main` n'a pas bougé.
-Règles : réponses en français simple, zéro commentaire dans le code, commits avec `git -c user.name=Rub19 -c user.email=rub19.mailpro@gmail.com commit`, sans co-auteur IA, `git add` avec chemins précis.
+Règles : réponses en français simple, zéro commentaire dans le code, commits avec `git -c user.name=Rub19 -c user.email=… commit` (l'adresse déjà dans `git log`), sans co-auteur IA, `git add` avec chemins précis.
 
 ## Fait
 

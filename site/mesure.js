@@ -10,11 +10,29 @@ const refuse = (erreur, status) => Response.json({ erreur }, { status, headers: 
 const same = (req) => req.headers.get("origin") === new URL(req.url).origin;
 const ip = (req) => req.headers.get("cf-connecting-ip") || "";
 
+const GROUP = 1000;
+const waiting = new Map();
+let flushing = false;
+async function flush(env) {
+  flushing = false;
+  const list = [...waiting];
+  waiting.clear();
+  const q = env.STATS.prepare("INSERT INTO compteurs (jour, type, nom, n) VALUES (?1, ?2, ?3, ?4) ON CONFLICT (jour, type, nom) DO UPDATE SET n = n + excluded.n");
+  await env.STATS.batch(list.map(([k, n]) => q.bind(...JSON.parse(k), n))).catch((e) => console.log("compteurs", e.message));
+}
+
 let swept = "";
 export function count(env, ctx, list) {
   if (!env.STATS || !list.length) return;
-  const q = env.STATS.prepare("INSERT INTO compteurs (jour, type, nom, n) VALUES (?1, ?2, ?3, 1) ON CONFLICT (jour, type, nom) DO UPDATE SET n = n + 1");
-  ctx.waitUntil(env.STATS.batch(list.map(([type, name]) => q.bind(day(), type, name))).catch((e) => console.log("compteurs", e.message)));
+  const today = day();
+  for (const [type, name] of list) {
+    const k = JSON.stringify([today, type, name]);
+    waiting.set(k, (waiting.get(k) || 0) + 1);
+  }
+  if (!flushing) {
+    flushing = true;
+    ctx.waitUntil(new Promise((r) => setTimeout(r, GROUP)).then(() => flush(env)));
+  }
   if (swept === day()) return;
   swept = day();
   ctx.waitUntil(clean(env).catch((e) => console.log("nettoyage", e.message)));
