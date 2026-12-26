@@ -1179,6 +1179,9 @@ fn main() {
     bench::start(&ui);
     #[cfg(feature = "e2e")]
     e2e::start(&ui, "KAIRO", std::rc::Rc::new(|ui: &AppWindow, name: &str| {
+        if let (Ok(dir), true) = (std::env::var("KAIRO_E2E_SNAP"), name.starts_with("jeu-")) {
+            return overlay::snapshot_overlay(&format!("{dir}/{name}.png"));
+        }
         if let (Ok(dir), Ok(shot)) = (std::env::var("KAIRO_E2E_SNAP"), ui.window().take_snapshot()) {
             let _ = image::save_buffer(format!("{dir}/{name}.png"), shot.as_bytes(), shot.width(), shot.height(), image::ColorType::Rgba8);
         }

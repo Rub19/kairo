@@ -59,6 +59,8 @@ export global OvG {
     in property <[OvPart]> draft;
     in property <string> draft-title;
     in property <VLiveData> valo;
+    in property <[OvStat]> rocket;
+    in property <OvPos> pos-rocket;
     in property <bool> valo-open;
     in property <bool> pointer;
     in property <bool> grab;
@@ -361,6 +363,22 @@ component OvGoalView inherits OvBoxed {
         OvLine12 { text: g.value; font-size: 13px; font-weight: 700; color: Ov.tone(g.tone); overflow: clip; }
     }
     OvBar { x: 7px; y: parent.height - 6px; width: parent.width - 14px; part: g.bar; ink: g.tone == 0 ? Ov.label : Ov.tone(g.tone); }
+}
+
+component OvRocketView inherits OvBoxed {
+    width: rl.preferred-width;
+    height: 28px;
+    rl := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 14px;
+        for s in OvG.rocket: HorizontalLayout {
+            spacing: 5px;
+            OvLine12 { text: s.label; color: Ov.label; overflow: clip; }
+            OvLine12 { text: s.value; font-size: 13px; font-weight: 700; color: Ov.tone(s.tone); overflow: clip; }
+            if s.goal != "": OvLine12 { text: s.goal; color: Ov.faint; overflow: clip; }
+        }
+    }
 }
 
 component OvDuelView inherits OvBoxed {
@@ -991,6 +1009,7 @@ export component OvScene inherits Rectangle {
     out property <length> free-h: root.height - pv.height;
     out property <bool> grip-over: pv.visible && (OvG.valo-open || OvG.pointer) && OvG.mx >= pv.x && OvG.mx <= pv.x + pv.width && OvG.my >= pv.y && OvG.my <= pv.y + 34px * OvG.pos-valo.size;
     pv := OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-valo; iw: vv.width; ih: vv.height; visible: OvG.mode == "valo" && OvG.front && !OvG.hidden && (OvG.valo-open || OvG.tab); vv := OvValo { x: 0; y: 0; grip: OvG.grab || root.grip-over; } }
+    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-rocket; iw: ll.width; ih: ll.height; visible: OvG.mode == "rocket" && OvG.front && !OvG.hidden && OvG.rocket.length > 0; ll := OvRocketView { x: 0; y: 0; } }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && !OvG.strips: OvLoading { }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && OvG.strips: OvStrips { }
     OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-top; iw: tt.width; ih: tt.height; visible: root.game && OvG.vis(OvG.pos-top) && (OvG.objs.length > 0 || OvG.dead.length > 0); tt := OvTop { x: 0; y: 0; } }

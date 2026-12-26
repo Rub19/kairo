@@ -1260,6 +1260,8 @@ pub fn render(a: &mut App) {
     if old.cards.row_count() == out.cards.row_count() && old.cards.iter().eq(out.cards.iter()) {
         out.cards = old.cards;
     }
+    out.actions = crate::refill(old.actions, out.actions.iter().collect());
+    out.corners = crate::refill(old.corners, out.corners.iter().collect());
     a.data().set_jeux(out);
 }
 

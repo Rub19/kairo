@@ -64,7 +64,7 @@ Pick your hero and see who to play with, and what each duo unlocks.
 Kairo now explains what's wrong and offers to go back to the original settings. Your games are kept. In Settings, Data, you can also copy a report to ask for help.
 
 ### Rocket League
-A new game: the live score, then your goals, assists, saves, wins and records, game after game. The game itself sends these numbers to your PC, using its official method. Click "Link the game" to start.
+A new game: the live score, then your goals, assists, saves, wins and records, game after game. The game itself sends these numbers to your PC, using its official method. Click "Link the game" to start. In game, one small line compares your score to your average and counts your session's wins. Pick its corner, or hide it.
 
 ### Your year, game by game
 Wrapped now exists for every game, with an overall recap of all your games: games, hours, favorite characters, best games and play hours. It shows from December 1 to January 14. All year long, Kairo keeps a small summary of your games on your PC to prepare the next one.

@@ -64,7 +64,7 @@ Choisis ton héros et vois avec qui jouer, et ce que chaque duo débloque.
 Kairo explique maintenant ce qui bloque et propose de repartir avec les réglages d'origine. Tes parties sont gardées. Dans Paramètres, Données, tu peux aussi copier un diagnostic pour demander de l'aide.
 
 ### Rocket League
-Un nouveau jeu : le score en direct, puis tes buts, passes, arrêts, victoires et records, partie après partie. C'est le jeu lui-même qui envoie ces chiffres à ton PC, par sa méthode officielle. Clique sur « Relier le jeu » pour commencer.
+Un nouveau jeu : le score en direct, puis tes buts, passes, arrêts, victoires et records, partie après partie. C'est le jeu lui-même qui envoie ces chiffres à ton PC, par sa méthode officielle. Clique sur « Relier le jeu » pour commencer. En partie, une petite ligne compare ton score à ta moyenne et compte les victoires de ta session. Tu choisis son coin, ou tu la caches.
 
 ### Ton année, jeu par jeu
 Le Wrapped existe maintenant pour chaque jeu, avec un récap global de tous tes jeux : parties, heures, personnages préférés, meilleures parties et heures de jeu. Il apparaît du 1er décembre au 14 janvier. Toute l'année, Kairo garde sur ton PC un petit résumé de tes parties pour préparer le suivant.

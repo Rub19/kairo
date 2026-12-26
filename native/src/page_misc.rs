@@ -586,6 +586,7 @@ fn flag<'a>(s: &'a mut Settings, key: &str) -> Option<&'a mut bool> {
         "ovRunes" => &mut s.ov_runes,
         "ovDraft" => &mut s.ov_draft,
         "ovValo" => &mut s.ov_valo,
+        "ovRocket" => &mut s.ov_rocket,
         "ovHead" => &mut s.ov_head,
         "ovSnap" => &mut s.ov_snap,
         "ovYield" => &mut s.ov_yield,

@@ -18,8 +18,45 @@ wait 1500
 absent C'est toi ?
 expect Alix (toi)
 snap 5-direct-moi
+expect Petit overlay : affiché
+wait 1500
+snap jeu-rocket
+click En haut à droite
+wait 1500
+snap jeu-coin
+click Petit overlay : affiché
+waitfor Petit overlay : caché|3000
+absent En haut à droite
+wait 1500
+snap jeu-cache
+click Petit overlay : caché
+waitfor En bas à gauche|3000
+click Petit overlay : affiché
+waitfor Petit overlay : caché|3000
+wait 370
+click Petit overlay : caché
+waitfor Petit overlay : affiché|3000
+wait 310
+click Petit overlay : affiché
+waitfor Petit overlay : caché|3000
+wait 370
+click Petit overlay : caché
+waitfor Petit overlay : affiché|3000
+wait 310
+click Petit overlay : affiché
+waitfor Petit overlay : caché|3000
+wait 370
+click Petit overlay : caché
+waitfor Petit overlay : affiché|3000
+wait 310
+click Petit overlay : affiché
+waitfor Petit overlay : caché|3000
+wait 370
+click Petit overlay : caché
+waitfor Petit overlay : affiché|3000
+wait 310
 go g-stats
 waitfor Tes records|8000
 expect 3 parties gardées
-expect Mannfield
+expect Champions Field
 snap 6-stats

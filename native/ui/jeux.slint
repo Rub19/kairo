@@ -440,6 +440,7 @@ export component JeuxView inherits Rectangle {
                 for o in Data.jeux.actions: Ghost { label: o.label; armed: o.on; clicked => { Act.act(o.key); } }
                 if !Data.jeux.rename: Rectangle { horizontal-stretch: 1; }
             }
+            if Data.jeux.corners.length > 0: HorizontalLayout { alignment: start; Seg { options: Data.jeux.corners; } }
             if Data.jeux.search: HorizontalLayout {
                 spacing: 10px;
                 alignment: start;

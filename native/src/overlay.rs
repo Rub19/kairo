@@ -533,19 +533,28 @@ async fn read_scale() {
 type Place = (i32, i32, u32, u32);
 static PLACE: std::sync::Mutex<Option<Place>> = std::sync::Mutex::new(None);
 
-fn game_screen() -> Option<Place> {
+fn screen_of(h: windows_sys::Win32::Foundation::HWND) -> Option<Place> {
     use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromWindow, MONITORINFO, MONITOR_DEFAULTTOPRIMARY};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, IsIconic};
-    let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    [("RiotWindowClass", None), ("VALORANTUnrealWindow", None), ("RCLIENT", Some("League of Legends"))].into_iter().find_map(|(class, title)| unsafe {
-        let (class, title) = (wide(class), title.map(wide));
-        let h = FindWindowW(class.as_ptr(), title.as_ref().map_or(std::ptr::null(), |t| t.as_ptr()));
+    use windows_sys::Win32::UI::WindowsAndMessaging::IsIconic;
+    unsafe {
         if h.is_null() || IsIconic(h) != 0 {
             return None;
         }
         let mut m = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..std::mem::zeroed() };
         let r = (GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY), &mut m) != 0).then_some(m.rcMonitor)?;
         Some((r.left, r.top, (r.right - r.left) as u32, (r.bottom - r.top) as u32))
+    }
+}
+
+fn game_screen() -> Option<Place> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowW, GetForegroundWindow};
+    if in_rocket() {
+        return screen_of(unsafe { GetForegroundWindow() }).filter(|_| crate::ov_extra::rocket_front());
+    }
+    let wide = |t: &str| t.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    [("RiotWindowClass", None), ("VALORANTUnrealWindow", None), ("RCLIENT", Some("League of Legends"))].into_iter().find_map(|(class, title)| {
+        let (class, title) = (wide(class), title.map(wide));
+        screen_of(unsafe { FindWindowW(class.as_ptr(), title.as_ref().map_or(std::ptr::null(), |t| t.as_ptr())) })
     })
 }
 
@@ -860,6 +869,33 @@ pub fn show_valo(v: Option<crate::VLiveData>, open: bool) {
     });
 }
 
+pub fn in_rocket() -> bool {
+    let mut on = false;
+    with_win(|_, o| on = o.get_mode() == "rocket");
+    on
+}
+
+pub fn show_rocket(facts: Vec<OvStat>) {
+    let s = settings();
+    if facts.is_empty() || !s.ov_enabled || !s.ov_rocket {
+        if in_rocket() {
+            close_window();
+        }
+        return;
+    }
+    let mut busy = false;
+    with_win(|_, o| busy = !["", "rocket"].contains(&o.get_mode().as_str()));
+    if busy {
+        return;
+    }
+    ensure_window();
+    with_win(|_, o| {
+        apply_pos(o);
+        set_mode(o, "rocket");
+        sync(o.get_rocket(), facts, |m| o.set_rocket(m));
+    });
+}
+
 pub fn end_select() {
     let mut on = false;
     with_win(|_, o| on = o.get_mode() == "select");
@@ -899,6 +935,7 @@ pub fn apply_pos(o: &OvG) {
         _ => slint::Color::from_rgb_u8(0xff, 0x8a, 0x3d),
     });
     o.set_pos_valo(p("valo"));
+    o.set_pos_rocket(p("rocket"));
     o.set_pos_runes(p("runes"));
     o.set_pos_draft(p("draft"));
     o.set_pos_top(p("top"));
@@ -1074,7 +1111,7 @@ pub fn start() {
                 tick = 0;
                 if idle == 2 {
                     let _ = slint::invoke_from_event_loop(|| {
-                        if !in_valo() {
+                        if !in_valo() && !in_rocket() {
                             close_window();
                         }
                     });

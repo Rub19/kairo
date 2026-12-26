@@ -1,7 +1,7 @@
 use crate::lang::Tr;
 use crate::page_profile::{col, row, toned, txt};
 use crate::text::{ago, d1, fr, now_ms, pct0, pct1};
-use crate::{good, ms, on_ui, ss, stat, store, App, Cell, GsData, GsGame, GsLine, GsList, GsMode, JeuxCard, JeuxData};
+use crate::{good, ms, on_ui, opt, ss, stat, store, App, Cell, GsData, GsGame, GsLine, GsList, GsMode, JeuxCard, JeuxData, OvStat};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -21,6 +21,7 @@ const RANK: &str = "rw-rocket-rang";
 const MAX: usize = 1 << 20;
 const BLUE: u32 = 0x3f8fe0;
 const ORANGE: u32 = 0xe0823c;
+const SESSION: i64 = 5_400_000;
 
 static NOW: Mutex<Option<(Instant, Match)>> = Mutex::new(None);
 
@@ -298,6 +299,7 @@ pub fn listen() {
         if let Ok(mut n) = NOW.lock() {
             *n = None;
         }
+        on_ui(|_| crate::overlay::show_rocket(vec![]));
         std::thread::sleep(Duration::from_secs(5));
     });
 }
@@ -329,12 +331,51 @@ fn follow(port: u16) -> std::io::Result<()> {
         }
         if saved || drawn.is_none_or(|t| t.elapsed() >= Duration::from_millis(900)) {
             drawn = Some(Instant::now());
-            on_ui(move |a| match a.page().as_str() {
-                "g-direct" => crate::page_jeux::render(a),
-                "g-stats" if saved => crate::jeux_stats::render(a),
-                _ => {}
+            let facts = slot.as_ref().map(|m| facts(m, &games(), &me(Some(m)), now_ms())).unwrap_or_default();
+            on_ui(move |a| {
+                crate::overlay::show_rocket(facts);
+                match a.page().as_str() {
+                    "g-direct" => crate::page_jeux::render(a),
+                    "g-stats" if saved => crate::jeux_stats::render(a),
+                    _ => {}
+                }
             });
         }
+    }
+}
+
+fn facts(m: &Match, past: &[Match], me: &str, now: i64) -> Vec<OvStat> {
+    let Some(p) = m.find(me) else { return vec![] };
+    let fact = |label: &str, value: String, goal: String, tone: i32| OvStat { label: ss(label), value: ss(value), goal: ss(goal), tone };
+    let own: Vec<(&Match, &Player)> = past.iter().filter(|o| o.guid != m.guid).filter_map(|o| Some((o, o.find(me)?))).collect();
+    let same: Vec<i64> = own.iter().filter(|x| x.0.side() == m.side()).map(|x| x.1.score).collect();
+    let mean = (same.len() >= 3).then(|| same.iter().sum::<i64>() / same.len() as i64);
+    let mut out = vec![fact("Score", p.score.to_string(), mean.map(|x| tf!("moy. {x}", "avg {x}")).unwrap_or_default(), i32::from(mean.is_some_and(|x| p.score >= x)))];
+    if p.shots > 0 {
+        out.push(fact(tr!("Tirs", "Shots"), p.shots.to_string(), pct0(p.goals as f64 / p.shots as f64), 0));
+    }
+    let (mut wins, mut losses, mut after) = (0, 0, now);
+    for (o, q) in own.iter().rev() {
+        if after - o.end > SESSION {
+            break;
+        }
+        after = o.start;
+        if o.won(q) { wins += 1 } else { losses += 1 }
+    }
+    if wins + losses > 0 {
+        out.push(fact(tr!("Session", "Session"), tf!("{wins} V, {losses} D", "{wins} W, {losses} L"), String::new(), good(wins >= losses)));
+    }
+    out
+}
+
+const CORNERS: [(&str, Tr, f32, f32); 4] = [("bg", Tr("En bas à gauche", "Bottom left"), 0.018, 0.982), ("bd", Tr("En bas à droite", "Bottom right"), 0.982, 0.982), ("hg", Tr("En haut à gauche", "Top left"), 0.018, 0.018), ("hd", Tr("En haut à droite", "Top right"), 0.982, 0.018)];
+
+fn choices(out: &mut JeuxData) {
+    let on = store::settings().ov_rocket;
+    let at = crate::ov_extra::pos("rocket");
+    out.actions = ms(vec![opt("rl-ov", if on { tr!("Petit overlay : affiché", "Small overlay: shown") } else { tr!("Petit overlay : caché", "Small overlay: hidden") }, false)]);
+    if on {
+        out.corners = ms(CORNERS.iter().map(|c| opt(format!("rl-coin:{}", c.0), c.1.get(), (c.2 - at.0).abs() + (c.3 - at.1).abs() < 0.03)).collect());
     }
 }
 
@@ -394,6 +435,7 @@ pub fn show(out: &mut JeuxData) {
     if !is_linked() {
         return ask(out, LINK_TITLE.get(), tr!("Kairo active un réglage du jeu prévu pour ça, « Stats API ». Le jeu envoie alors le score à ce PC, et rien ne part sur internet. Ferme Rocket League avant, puis relance-le.", "Kairo turns on a game setting made for this, \"Stats API\". The game then sends the score to this PC, and nothing goes online. Close Rocket League first, then start it again."), tr!("Relier le jeu", "Link the game"), "rl-link");
     }
+    choices(out);
     let live = NOW.lock().ok().and_then(|n| n.clone()).filter(|n| n.0.elapsed() < Duration::from_secs(60)).map(|n| n.1);
     match live {
         Some(m) => fill(out, &m, &me(Some(&m))),
@@ -587,6 +629,23 @@ pub fn action(a: &mut App, key: &str) -> bool {
         refresh(a);
         return true;
     }
+    if key == "rl-ov" {
+        let mut s = store::settings();
+        s.ov_rocket = !s.ov_rocket;
+        s.ov_enabled |= s.ov_rocket;
+        store::save_settings(&s);
+        if !s.ov_rocket {
+            crate::overlay::show_rocket(vec![]);
+        }
+        refresh(a);
+        return true;
+    }
+    if let Some(c) = key.strip_prefix("rl-coin:").and_then(|k| CORNERS.iter().find(|c| c.0 == k)) {
+        crate::ov_extra::set_pos("rocket", c.2, c.3);
+        crate::overlay::refresh_pos();
+        refresh(a);
+        return true;
+    }
     if key != "rl-link" {
         return false;
     }
@@ -668,6 +727,19 @@ mod tests {
         assert_eq!((live.rows.row_count(), live.cards.row_count(), live.stats.row_count()), (2, 2, 0));
         read(&mut slot, &json!({"Event": "MatchDestroyed", "Data": {}}), 40);
         assert!(slot.is_none());
+    }
+
+    #[test]
+    fn the_overlay_stays_short() {
+        let me = "Steam|76561197960265733|0";
+        let game = |guid: &str, score: i64, winner: Option<i64>, at: i64| Match { guid: guid.into(), start: at, end: at + 300_000, winner, players: vec![Player { id: me.into(), team: 1, score, goals: 1, shots: 4, ..Default::default() }, Player { id: "x".into(), ..Default::default() }], ..Default::default() };
+        let live = game("g", 380, None, 10_000_000);
+        assert!(facts(&live, &[], "", 0).is_empty());
+        let first = facts(&live, &[], me, 10_000_000);
+        assert_eq!((first.len(), first[0].value.as_str(), first[0].goal.as_str(), first[1].goal.as_str()), (2, "380", "", "25%"));
+        let past = [game("a", 100, Some(1), 0), game("b", 300, Some(1), 8_000_000), game("c", 500, Some(0), 9_000_000)];
+        let all = facts(&live, &past, me, 10_100_000);
+        assert_eq!((all.len(), all[0].goal.as_str(), all[0].tone, all[2].value.as_str(), all[2].tone), (3, "moy. 300", 1, "1 V, 1 D", 1));
     }
 
     #[test]
