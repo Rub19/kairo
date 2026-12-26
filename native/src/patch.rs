@@ -139,15 +139,16 @@ fn item_diff(x: &Value, y: &Value) -> Vec<Change> {
     }
     let read = |v: &Value| item_stats(v["description"].as_str().unwrap_or_default());
     let ((sa, ta), (sb, tb)) = (read(x), read(y));
-    let find = |l: &[(String, String)], k: &str| l.iter().find(|s| s.0 == k).map(|s| s.1.clone());
+    let find = |l: &[(String, String)], k: &(String, String)| l.iter().find(|s| s.0 == k.0 && s.1.ends_with('%') == k.1.ends_with('%')).map(|s| s.1.clone());
     let zero = |v: &str| if v.ends_with('%') { "0%".to_string() } else { "0".to_string() };
-    for (label, new) in &sb {
-        let old = find(&sa, label).unwrap_or_else(|| zero(new));
+    for stat in &sb {
+        let (label, new) = stat;
+        let old = find(&sa, stat).unwrap_or_else(|| zero(new));
         if old != *new {
             out.push(Change { label: capital(label), sense: sense(&old, new, false), old, new: new.clone() });
         }
     }
-    for (label, old) in sa.iter().filter(|s| find(&sb, &s.0).is_none()) {
+    for (label, old) in sa.iter().filter(|s| find(&sb, s).is_none()) {
         out.push(Change { label: capital(label), sense: sense(old, &zero(old), false), old: old.clone(), new: zero(old) });
     }
     let ((na, fa), (nb, fb)) = (numbers(&ta), numbers(&tb));
@@ -575,6 +576,10 @@ mod tests {
         assert_eq!((l.len(), verdict(&l), l[1].label.as_str(), l[1].old.as_str(), l[1].new.as_str()), (2, 1, "Accélération de compétence", "15", "20"));
         let l = of(base.clone(), item(2900, "+15", "inflige 45,5 dégâts."));
         assert_eq!((l[0].old.as_str(), l[0].new.as_str(), verdict(&l)), ("40", "45,5", 0));
+        let twice = |pct: &str| item(1, &format!("20</attention> pénétration magique<br><attention>{pct}</attention> pénétration magique<br><attention>1"), "");
+        assert!(of(twice("8%"), twice("8%")).is_empty());
+        let l = of(twice("8%"), twice("7%"));
+        assert_eq!((l.len(), l[0].old.as_str(), l[0].new.as_str(), l[0].sense), (1, "8%", "7%", -1));
         let l = of(base, item(2900, "+15", "soigne de 10 PV."));
         assert_eq!((l.len(), l[0].old.as_str()), (1, ""));
     }

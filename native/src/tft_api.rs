@@ -135,8 +135,10 @@ pub fn deck_name(k: &Value) -> String {
 }
 
 pub fn carry(k: &Value, d: &TftData) -> Option<String> {
-    let core = k["units"].as_array()?.iter().filter(|u| u["isCore"] == true).max_by_key(|u| u["items"].as_array().map_or(0, Vec::len))?;
-    d.units.get(core["key"].as_str()?).map(|u| u.icon.clone())
+    let title = deck_name(k);
+    let units = || k["units"].as_array().into_iter().flatten().filter_map(|u| Some((u, d.units.get(u["key"].as_str()?)?)));
+    let named = units().find(|(_, x)| !x.name.is_empty() && title.contains(&x.name));
+    named.or_else(|| units().filter(|(u, _)| u["isCore"] == true).max_by_key(|(u, _)| u["items"].as_array().map_or(0, Vec::len))).map(|(_, x)| x.icon.clone())
 }
 
 #[cfg(test)]
@@ -162,6 +164,9 @@ mod tests {
         add_dragon(&mut d, "16.24.1", &c, &t, &i);
         assert!(d.items["DA_Jazz19_Emblem"].icon.ends_with("/img/tft-item/E.png"));
         assert_eq!(deck_name(&json!({"name": {"fr_FR": "Jazz Jinx"}})), "Jazz Jinx");
+        let two = TftData { units: [("J", "Jinx"), ("M", "Mel")].map(|(k, n)| (k.to_string(), Asset { name: n.into(), icon: k.into(), cost: 1 })).into(), ..Default::default() };
+        let deck = |n: &str| json!({"name": {"en_US": n}, "units": [{"key": "J"}, {"key": "M", "isCore": true, "items": ["a"]}]});
+        assert_eq!((carry(&deck("Jazz Jinx"), &two).unwrap(), carry(&deck("Jazz"), &two).unwrap()), ("J".into(), "M".into()));
         assert_eq!(d.set, "19");
         assert!(d.units["DA_Ashe19"].icon.ends_with("/16.24.1/img/tft-champion/I.png"));
         assert!(d.traits["DA_Jazz19"].icon.ends_with("/img/tft-trait/J.png"));

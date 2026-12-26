@@ -150,7 +150,7 @@ fn traits(c: &Comp, k: &Kit) -> Vec<TpTrait> {
         .into_iter()
         .map(|t| {
             let info = k.d.traits.get(&t.id).cloned().unwrap_or_default();
-            let steps = if t.steps.len() > 1 || t.steps.first().is_some_and(|s| *s > 1) { t.steps.iter().map(i64::to_string).collect::<Vec<_>>().join(" / ") } else { String::new() };
+            let steps = if t.steps.len() > 1 || t.steps.first().is_some_and(|s| *s > 1) { t.steps.iter().map(i64::to_string).collect::<Vec<_>>().join("/") } else { String::new() };
             TpTrait { icon: ss(info.icon), name: ss(info.name), n: ss(t.count.to_string()), on: t.on(), steps: ss(steps) }
         })
         .collect()
