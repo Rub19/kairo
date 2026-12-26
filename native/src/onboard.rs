@@ -46,7 +46,7 @@ pub fn render(a: &mut App) {
     d.overlays = ms(vec![
         o("ovEnabled", tr!("Activer les overlays", "Turn on overlays"), tr!("Ctrl Maj O les montre ou les cache, même en jeu.", "Ctrl Shift O shows or hides them, even in game."), s.ov_enabled),
         o("ovLoading", tr!("Écran de chargement", "Loading screen"), tr!("League : les 10 joueurs en grand, avec leur rang.", "League: all 10 players in large, with their rank."), s.ov_loading),
-        o("ovTimers", tr!("Timers des objectifs", "Objective timers"), tr!("League : dragon, Nashor et inhibiteurs.", "League: dragon, Baron and inhibitors."), s.ov_timers),
+        o("ovTimers", tr!("Timers des objectifs", "Objective timers"), tr!("League : dragon, larves, Héraut et Nashor.", "League: dragon, grubs, Herald and Baron."), s.ov_timers),
         o("ovValo", tr!("Joueurs de la partie", "Players in the game"), tr!("VALORANT : rang, winrate et forme de chacun.", "VALORANT: everyone's rank, win rate and form."), s.ov_valo),
     ]);
     let (installed, on) = crate::clips::status();

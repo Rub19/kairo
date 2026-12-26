@@ -189,7 +189,7 @@ pub fn pick(list: &mut Vec<String>, key: &str, max: usize) {
         }
         return;
     }
-    if list.len() >= max {
+    while list.len() >= max {
         list.remove(0);
     }
     list.push(key.to_string());

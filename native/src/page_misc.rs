@@ -259,10 +259,10 @@ const OVERLAYS: [(Tr, &[OvDef]); 6] = [
     ]),
     (Tr("Écran de chargement", "Loading screen"), &[ov("loading", Tr("Analyse au chargement", "Loading screen scouting"), Tr("Les 10 joueurs : nom, rang et tes stats choisies.", "All 10 players: name, rank and the stats you chose."), "ovLoading", true)]),
     (Tr("En jeu", "In game"), &[
-        ov("top", Tr("Objectifs", "Objectives"), Tr("Dragon, larves, Héraut, Nashor, dragons pris et ennemis morts.", "Dragon, grubs, Herald, Baron, dragons taken and dead enemies."), "ovTimers", false),
+        ov("top", Tr("Objectifs", "Objectives"), Tr("Dragon, larves, Héraut et Nashor, quand ils arrivent ou sont en vie.", "Dragon, grubs, Herald and Baron, when they are coming or alive."), "ovTimers", false),
         ov("perf", Tr("Performances", "Performance"), Tr("Tes stats en direct, comparées à ton adversaire ou à ta moyenne.", "Your live stats, compared with your opponent or your average."), "ovBench", false),
-        ov("buy", Tr("Ordre d'achat", "Build order"), Tr("Le build le plus joué, l'or qu'il te manque, puis un conseil contre tes ennemis.", "The most played build, the gold you still need, then a tip against your enemies."), "ovItem", false),
-        ov("skill", Tr("Prochain sort", "Next ability"), Tr("La case à monter, selon le build de ton champion.", "The slot to level up, based on your champion's build."), "ovSkill", true),
+        ov("buy", Tr("Ordre d'achat", "Build order"), Tr("Le prochain objet du build le plus joué, l'or qu'il te manque et un conseil contre tes ennemis.", "The next item of the most played build, the gold you still need and a tip against your enemies."), "ovItem", false),
+        ov("skill", Tr("Prochain sort", "Next ability"), Tr("Une flèche sur le sort à monter, quand tu as un point à placer.", "An arrow over the ability to level up, when you have a point to spend."), "ovSkill", true),
         ov("map", Tr("Timers de la minicarte", "Minimap timers"), Tr("Le retour de chaque inhibiteur, à sa place.", "When each inhibitor respawns, right on its spot."), "ovMinimap", true),
         ov("goal", Tr("Ton objectif", "Your goal"), Tr("L'objectif choisi sur l'accueil, et où tu en es. Sans objectif, rien ne s'affiche.", "The goal you picked on the home page, and where you stand. Without a goal, nothing shows."), "ovTarget", false),
         ov("duel", Tr("Carnet de duel", "Matchup notebook"), Tr("Ta note et ton bilan contre le champion en face. Seulement tes données.", "Your note and your record against the champion you face. Only your own data."), "ovDuel", false),
@@ -447,7 +447,7 @@ pub fn render_overlays(a: &mut App) {
     let live = demo_live();
     if mode == "game" && !tab {
         let skills = crate::overlay::Skills { key: String::new(), order: vec![1, 3, 2, 1, 1, 4, 1, 3, 1, 3, 4, 3, 2], items: vec![3118, 3020, 4645, 3089, 3157], pool: vec![3165, 3135, 3102], ..Default::default() };
-        let cfg = Settings { ov_enabled: true, ov_timers: s.ov_timers && !aram, ov_minimap: s.ov_minimap && !aram, ov_soon: false, ..s.clone() };
+        let cfg = Settings { ov_enabled: true, ov_timers: s.ov_timers && !aram, ov_minimap: s.ov_minimap && !aram, ..s.clone() };
         let cfg = crate::overlay::in_map(cfg, if aram { 12 } else { 11 });
         frame = crate::overlay::build_frame(&live, d.as_deref(), Some(&skills), &list[2].info.as_ref().map(|i| i.games.clone()).unwrap_or_default(), &cfg).unwrap_or_default();
         if s.ov_target && !aram {
@@ -1529,9 +1529,9 @@ mod tests {
 
     #[test]
     fn overlay_reset_keeps_the_rest() {
-        let s = Settings { ov_bg: 85, ov_scout: false, theme: "light".into(), ..Default::default() };
+        let s = Settings { ov_bg: 85, ov_scout: true, theme: "light".into(), ..Default::default() };
         let r = reset_overlays(&s);
-        assert_eq!((r.ov_bg, r.ov_scout, r.theme.as_str()), (50, true, "light"));
+        assert_eq!((r.ov_bg, r.ov_scout, r.theme.as_str()), (50, false, "light"));
     }
 
     #[test]

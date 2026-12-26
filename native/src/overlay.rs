@@ -97,7 +97,8 @@ fn period(l: &str) -> f64 {
 }
 
 pub const PERF_STATS: [(&str, Tr); 9] = [("csm", Tr("CS/min", "CS/min")), ("cs", Tr("CS", "CS")), ("gpm", Tr("Or/min", "Gold/min")), ("worth", Tr("Objets", "Items")), ("kp", Tr("Particip.", "KP")), ("kda", Tr("KDA", "KDA")), ("lvl", Tr("Niveau", "Level")), ("vis", Tr("Vision", "Vision")), ("diff", Tr("Écart équipe", "Team gap"))];
-pub const PERF_MAX: usize = 9;
+const PERF_START: f64 = 120.0;
+pub const PERF_MAX: usize = 3;
 
 #[derive(Default)]
 pub struct Frame {
@@ -234,13 +235,11 @@ pub fn buy_view(d: &DD, path: &[i64], owned: &[i64], gold: i64) -> Option<OvBuy>
     Some(OvBuy {
         icon: ss(img_item(d, next)),
         name: ss(&it.name),
-        why: ss(""),
         tips: Default::default(),
         note: ss(if left <= gold { tr!("Tu peux l'acheter", "You can buy it").to_string() } else { tf!("encore {} or", "{} gold to go", fr(left - gold)) }),
         ready: left <= gold,
         bar: if left > 0 { (gold as f32 / left as f32).min(1.0) } else { 1.0 },
         parts: ms(parts),
-        path: ms(path.iter().take(7).map(|id| OvPart { icon: ss(img_item(d, *id)), text: ss(""), state: if has(id) { 2 } else if *id == next { 1 } else { 0 } }).collect()),
     })
 }
 
@@ -303,13 +302,15 @@ pub fn build_frame(g: &Value, d: Option<&DD>, skills: Option<&Skills>, mine: &[c
         crate::voix::objectives(&timers, t, cfg.ov_alert_sec as f64);
     }
     if cfg.ov_timers {
-        out.drakes = [my_team, enemy_team].map(|x| drakes(g, x).iter().map(|k| drake_icon(k)).collect());
+        if !cfg.ov_soon {
+            out.drakes = [my_team, enemy_team].map(|x| drakes(g, x).iter().map(|k| drake_icon(k)).collect());
+        }
         if cfg.ov_next_first {
             timers.sort_by(|a, b| a.1.total_cmp(&b.1));
         }
         out.objs = timers
             .iter()
-            .filter(|x| !cfg.ov_soon || (-15.0..=cfg.ov_alert_sec as f64).contains(&(x.1 - t)))
+            .filter(|x| !cfg.ov_soon || x.1 - t <= cfg.ov_alert_sec as f64)
             .map(|x| {
                 let left = x.1 - t;
                 let soon = cfg.ov_alerts && left > 0.0 && left <= cfg.ov_alert_sec as f64 && !x.0.starts_with("Inhib");
@@ -345,15 +346,12 @@ pub fn build_frame(g: &Value, d: Option<&DD>, skills: Option<&Skills>, mine: &[c
             let more: Vec<i64> = k.items.iter().chain(k.pool.iter().filter(|x| !k.items.contains(x))).copied().collect();
             let mut b = buy_view(d, &k.items, &owned, gold).or_else(|| buy_view(d, &more, &owned, gold))?;
             if !cfg.ov_fixed {
-                b.tips = ms(crate::build_live::tips(g, d, &k.items, &k.pool, &owned).iter().filter_map(|t| Some(crate::OvAug { icon: ss(img_item(d, t.item)), name: ss(&d.items.get(&t.item)?.name), letter: ss(&t.text), tone: 0 })).collect());
-            }
-            if let Some(q) = crate::otp::quest(&owned, d) {
-                b.why = ss(q);
+                b.tips = ms(crate::build_live::tips(g, d, &k.items, &k.pool, &owned).iter().take(1).filter_map(|t| Some(crate::OvAug { icon: ss(img_item(d, t.item)), name: ss(&d.items.get(&t.item)?.name), letter: ss(&t.text), tone: 0 })).collect());
             }
             Some(b)
         });
     }
-    if cfg.ov_bench {
+    if cfg.ov_bench && t >= PERF_START {
         let kills = |team: &str| players.iter().filter(|p| p["team"] == team).map(|p| p["scores"]["kills"].as_f64().unwrap_or(0.0)).sum::<f64>();
         let a = Side { p: me, kills: kills(my_team), t };
         let foe = (cfg.ov_goal == "lane" && !position.is_empty()).then(|| players.iter().find(|p| p["team"] == enemy_team && p["position"] == position)).flatten();
@@ -376,7 +374,7 @@ pub fn build_frame(g: &Value, d: Option<&DD>, skills: Option<&Skills>, mine: &[c
                 let own = crate::ov_extra::avg(mine, k).map(|x| if k == "vis" { x * t / 60.0 } else { x }).or_else(|| (k == "cs").then(|| crate::ov_extra::avg(mine, "csm").map(|x| x * t / 60.0)).flatten());
                 raw.push(v);
                 let goal = b.as_ref().and_then(|b| live_value(d, b, k)).or(own.filter(|_| b.is_none()));
-                Some(OvStat { label: ss(label), value: ss(perf_text(k, v)), goal: ss(goal.map(|x| perf_text(k, x)).unwrap_or_default()), tone: goal.map(|x| if v >= x { 1 } else { 2 }).unwrap_or(0) })
+                Some(OvStat { label: ss(label), value: ss(perf_text(k, v)), goal: ss(goal.map(|x| perf_text(k, x)).unwrap_or_default()), tone: goal.filter(|x| perf_text(k, *x) != perf_text(k, v)).map(|x| if v >= x { 1 } else { 2 }).unwrap_or(0) })
             })
             .collect();
         out.raw = raw;
@@ -466,12 +464,11 @@ pub fn fill(o: &OvG, f: Frame) {
     if let Some(b) = f.buy {
         let old = o.get_buy();
         sync(old.parts.clone(), b.parts.iter().collect(), |_| {});
-        sync(old.path.clone(), b.path.iter().collect(), |_| {});
         sync(old.tips.clone(), b.tips.iter().collect(), |_| {});
         let tips = if old.tips.row_count() == b.tips.row_count() { old.tips.clone() } else { b.tips.clone() };
         let b = OvBuy { tips, ..b };
-        let keep = old.parts.row_count() == b.parts.row_count() && old.path.row_count() == b.path.row_count();
-        o.set_buy(if keep { OvBuy { parts: old.parts, path: old.path, ..b } } else { b });
+        let keep = old.parts.row_count() == b.parts.row_count();
+        o.set_buy(if keep { OvBuy { parts: old.parts, ..b } } else { b });
     }
 }
 
@@ -1269,7 +1266,23 @@ mod tests {
         assert_eq!(f.perf.iter().find(|x| x.label == "Niveau").map(|x| (x.value.to_string(), x.goal.to_string(), x.tone)), Some(("4".into(), "3".into(), 1)));
         assert!(build_frame(&json!({"allPlayers": []}), Some(&d), None, &[], &cfg).is_none());
         let fixed = |on: bool| build_frame(&game(280.0, json!([])), Some(&d), Some(&s), &[], &Settings { ov_item: true, ov_fixed: on, ..Default::default() }).unwrap().buy.unwrap();
-        assert_eq!((fixed(true).name.as_str(), fixed(true).why.as_str(), fixed(false).name.as_str()), ("Rabadon", "", "Rabadon"));
+        assert_eq!((fixed(true).name.as_str(), fixed(false).name.as_str()), ("Rabadon", "Rabadon"));
+    }
+
+    #[test]
+    fn only_what_helps_now() {
+        let d = dd();
+        let see = |t: f64, events: Value| build_frame(&game(t, events), Some(&d), None, &[], &Settings::default()).unwrap();
+        let names = |f: &Frame| f.objs.iter().map(|o| (o.name.to_string(), o.state)).collect::<Vec<_>>();
+        let start = see(60.0, json!([]));
+        assert!(start.objs.is_empty() && start.perf.is_empty() && start.buy.is_none() && start.skill == 0 && start.dead.is_empty() && start.camps.is_empty());
+        assert_eq!(names(&see(250.0, json!([]))), [("Dragon".to_string(), 1)]);
+        assert_eq!(names(&see(800.0, json!([]))), [("Dragon".to_string(), 3), ("Larves".to_string(), 3)]);
+        let taken = json!([{"EventName": "DragonKill", "EventTime": 780.0, "KillerName": "x", "DragonType": "Fire"}, {"EventName": "HordeKill", "EventTime": 400.0}, {"EventName": "HordeKill", "EventTime": 401.0}, {"EventName": "HordeKill", "EventTime": 402.0}]);
+        let quiet = see(800.0, taken);
+        assert!(quiet.objs.is_empty() && quiet.drakes.iter().all(|x| x.is_empty()));
+        assert_eq!(quiet.perf.iter().map(|x| x.label.to_string()).collect::<Vec<_>>(), ["CS/min", "KDA", "Vision"]);
+        assert_eq!((quiet.perf[2].value.as_str(), quiet.perf[2].tone), ("0", 0));
     }
 
     #[test]
@@ -1285,7 +1298,7 @@ mod tests {
     fn aram_keeps_only_its_own_overlays() {
         let on = in_map(Settings::default(), 11);
         assert!(on.ov_timers && on.ov_bench && on.ov_item);
-        let s = in_map(Settings::default(), 12);
+        let s = in_map(Settings { ov_aram: true, ov_relics: true, ..Default::default() }, 12);
         assert!(s.ov_aram && s.ov_relics && !(s.ov_timers || s.ov_deaths || s.ov_item || s.ov_bench || s.ov_skill || s.ov_jungle || s.ov_minimap));
         assert!(in_map(Settings { ov_aram_only: false, ..Default::default() }, 12).ov_bench);
     }

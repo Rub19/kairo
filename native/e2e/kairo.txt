@@ -102,6 +102,7 @@ click Bandeaux
 snap 04c-overlays-chargement
 click Or du tableau des scores
 wait 800
+scrollto Tableau des scores du jeu|1000,300
 expect Tableau des scores du jeu
 snap 04c-overlays-tab
 click Analyse d'un joueur
@@ -112,15 +113,16 @@ snap 04c-overlays-joueur
 scrollto Runes et build|1000,600
 click Runes et build
 wait 800
+scrollto Client League of Legends|1000,300
 expect Client League of Legends
 snap 04c-overlays-select
+scrollto Tier des augments|1000,600
 click Tier des augments
 scrollto Liste des augments à gauche|1000,600
 click Liste des augments à gauche
 waitfor Prismatique|15000
 snap 04d-overlays-aram
-scroll Soins de l'ARAM|-400
-wait 400
+scrollto Tous les overlays|1000,600
 click Tous les overlays
 scrollto Magnétisme au déplacement|1000,600
 expect Magnétisme au déplacement

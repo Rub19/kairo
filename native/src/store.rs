@@ -397,36 +397,36 @@ impl Default for Settings {
             ov_enabled: true,
             ov_alerts: true,
             ov_bench: true,
-            ov_skill: false,
+            ov_skill: true,
             ov_deaths: false,
             ov_item: true,
             ov_fixed: false,
             ov_target: false,
             ov_duel: false,
             ov_duel_long: false,
-            ov_jungle: true,
+            ov_jungle: false,
             ov_loading: true,
             ov_tab: false,
-            ov_aram: true,
+            ov_aram: false,
             ov_aram_list: false,
             ov_rev: 3,
-            ov_relics: true,
+            ov_relics: false,
             ov_aram_only: true,
             ov_cards_back: false,
             ov_clock_back: false,
-            ov_worth: true,
+            ov_worth: false,
             ov_alert_sec: 60,
-            ov_minimap: true,
+            ov_minimap: false,
             ov_map_epic: false,
-            ov_scout: true,
+            ov_scout: false,
             ov_runes: false,
             ov_draft: false,
             ov_valo: true,
             ov_soon: true,
             ov_next_first: false,
             ov_real_sides: false,
-            ov_arrows: false,
-            ov_head: true,
+            ov_arrows: true,
+            ov_head: false,
             ov_strips: false,
             ov_snap: true,
             ov_yield: true,
@@ -441,7 +441,7 @@ impl Default for Settings {
             focus_lock: true,
             auto_update: true,
             ov_load_stats: ["wr", "champ", "kda", "mastery"].map(String::from).to_vec(),
-            ov_perf: ["csm", "gpm", "kda"].map(String::from).to_vec(),
+            ov_perf: ["csm", "kda", "vis"].map(String::from).to_vec(),
             ov_goal: "lane".into(),
             rank_filter: "emerald_plus".into(),
             jungle_route: "red".into(),
@@ -484,7 +484,7 @@ pub fn lean(s: Settings) -> Settings {
     if s.ov_rev > 0 {
         return Settings { ov_rev: d.ov_rev, ..s };
     }
-    Settings { ov_rev: d.ov_rev, ov_skill: d.ov_skill, ov_deaths: d.ov_deaths, ov_item: d.ov_item, ov_tab: d.ov_tab, ov_runes: d.ov_runes, ov_draft: d.ov_draft, ov_soon: d.ov_soon, ov_bg: d.ov_bg, ov_perf: d.ov_perf, ..s }
+    Settings { ov_rev: d.ov_rev, ov_deaths: d.ov_deaths, ov_item: d.ov_item, ov_tab: d.ov_tab, ov_runes: d.ov_runes, ov_draft: d.ov_draft, ov_soon: d.ov_soon, ov_bg: d.ov_bg, ov_perf: d.ov_perf, ..s }
 }
 
 pub fn save_settings(s: &Settings) {
@@ -508,7 +508,7 @@ mod tests {
     fn old_overlays_become_lean_once() {
         let old: Settings = serde_json::from_str(r#"{"ovItem":true,"ovSkill":true,"theme":"light"}"#).unwrap();
         let s = lean(old);
-        assert!(s.ov_item && !s.ov_skill && s.ov_soon && s.theme == "light");
+        assert!(s.ov_item && s.ov_skill && s.ov_soon && s.theme == "light");
         assert!(s.auto_accept);
         assert!(!lean(Settings { auto_accept: false, ..s.clone() }).auto_accept);
         let kept = lean(Settings { ov_rev: 1, ov_item: false, auto_accept: false, ..s.clone() });
@@ -516,6 +516,17 @@ mod tests {
         let kept = lean(Settings { ov_rev: 2, auto_accept: false, ov_item: false, ..s.clone() });
         assert!(!kept.auto_accept && kept.ov_item);
         assert!(!lean(Settings { ov_item: false, ..s }).ov_item);
+    }
+
+    #[test]
+    fn four_blocks_by_default_and_choices_stay() {
+        let d = Settings::default();
+        assert!(d.ov_timers && d.ov_soon && d.ov_bench && d.ov_item && !d.ov_fixed && d.ov_skill);
+        assert!(!(d.ov_minimap || d.ov_jungle || d.ov_target || d.ov_duel || d.ov_scout || d.ov_worth || d.ov_tab || d.ov_aram || d.ov_relics || d.ov_deaths));
+        assert_eq!(d.ov_perf, ["csm", "kda", "vis"]);
+        let mine: Settings = serde_json::from_str(r#"{"ovRev":3,"ovSkill":false,"ovMinimap":true,"ovJungle":true,"ovPerf":["cs","gpm","kp","lvl"],"ovItem":false}"#).unwrap();
+        let mine = lean(mine);
+        assert!(!mine.ov_skill && mine.ov_minimap && mine.ov_jungle && !mine.ov_item && mine.ov_perf.len() == 4);
     }
 
     #[test]

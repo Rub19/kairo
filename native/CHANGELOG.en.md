@@ -22,10 +22,10 @@ Pages open faster. Kairo frees up memory when it's minimized or while you're in 
 Your 2026 rank stays on your profile after the reset, with the LP you need to get it back. The LP graph starts over with the new season instead of showing a crash.
 
 ### A tip against your enemies
-In game, the build order is now shown by default. It shows the most played build, then adds one or two useful items against the enemy team below, like "Health against Darius". You can keep the build alone, or turn the block off, in Overlays.
+In game, the build order is now shown by default. It shows the next item of the most played build, then a tip against the enemy team, like "Health against Darius". You can turn off the tip, or the block, in Overlays.
 
-### Much smaller League overlays
-Every in-game block has been redrawn: smaller, more discreet, and readable on light and dark backgrounds. The loading screen is more compact too. Your settings and positions stay the same.
+### Smaller League overlays, just the essentials
+In-game blocks have been redrawn, much smaller. Four are on by default: objectives, performance, build order and next ability. Each one hides when it has nothing useful to say. You can turn the others back on in Overlays. Your saved settings don't change: "Reset all" applies the new ones.
 
 ### Hidden names stay hidden
 During a League game, Kairo only shows the names the game shows. A player in streamer mode keeps their name hidden, and their profile doesn't open.
