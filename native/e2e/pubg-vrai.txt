@@ -1,0 +1,17 @@
+# PUBG avec un vrai joueur connu, par le vrai site
+wait 2500
+act game:pubg
+wait 1500
+type Ton pseudo en jeu|chocoTaco
+click Voir mes stats
+waitfor Dégâts par partie|25000
+waitfor Parties récentes|15000
+snap vrai
+scroll Dégâts par partie|-800
+wait 1500
+snap vrai-bas
+scroll Kill le plus loin|2000
+wait 400
+click Cette saison
+wait 2500
+snap vrai-saison

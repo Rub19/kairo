@@ -31,11 +31,12 @@ def player(name):
 
 class Web(BaseHTTPRequestHandler):
     def do_GET(self):
+        strict = self.headers.get("Accept") in ("application/vnd.api+json", "application/json")
         if self.path.startswith("/api/stats-pubg"):
             body = None if "Inconnu" in self.path else player("Testeur")
         else:
             body = match(int(self.path.rsplit("-", 1)[1]))
-        self.send_response(200 if body else 404)
+        self.send_response(415 if not strict else 200 if body else 404)
         self.end_headers()
         self.wfile.write(json.dumps(body or {}).encode())
 

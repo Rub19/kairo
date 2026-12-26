@@ -20,6 +20,7 @@ scroll Dégâts par partie|-700
 wait 600
 expect Kill le plus loin
 expect Erangel
+expect dégâts
 snap pubg-bas
 scroll Erangel|2000
 wait 400

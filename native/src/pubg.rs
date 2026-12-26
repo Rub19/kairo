@@ -1,5 +1,5 @@
 use crate::annee::Past;
-use crate::text::{ago, d1, d2, fr, mmss, pct1};
+use crate::text::{ago, d1, d2, fr, pct1};
 use crate::{good, ms, opt, ss, stat, GsData, GsGame, GsLine, GsList, GsMode};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -51,7 +51,7 @@ fn fake() -> Option<String> {
 async fn ask(base: &str, query: &[(&str, &str)]) -> Result<Value, String> {
     let bad = || "format".to_string();
     let url = if query.is_empty() { reqwest::Url::parse(base) } else { reqwest::Url::parse_with_params(base, query) }.map_err(|_| bad())?;
-    let res = crate::jeux_stats::client().get(url).header("accept", "application/vnd.api+json, application/json").send().await.map_err(|_| "réseau".to_string())?;
+    let res = crate::jeux_stats::client().get(url).header("accept", "application/vnd.api+json").send().await.map_err(|_| "réseau".to_string())?;
     if !res.status().is_success() {
         return Err(res.status().as_u16().to_string());
     }
@@ -92,7 +92,9 @@ pub async fn load(name: &str, plat: &str) -> Result<Value, String> {
     let mut games = set.join_all().await;
     games.sort_by_key(|g| g.0);
     v["games"] = games.into_iter().filter_map(|g| g.1).collect();
-    KEPT.lock().unwrap().get_or_insert_with(HashMap::new).insert(slot, (Instant::now(), v.clone()));
+    if v["games"] != json!([]) || v["matches"].as_array().is_none_or(Vec::is_empty) {
+        KEPT.lock().unwrap().get_or_insert_with(HashMap::new).insert(slot, (Instant::now(), v.clone()));
+    }
     Ok(v)
 }
 
@@ -191,8 +193,8 @@ pub fn stats(out: &mut GsData, v: &Value, recent: bool) {
             GsGame {
                 title: ss(map(text(&g["map"]))),
                 sub: ss(format!("{}{kind}, {}", mode(text(&g["mode"])), ago(when(&g["at"])))),
-                kda: ss(tf!("{} kills, {} dégâts", "{} kills, {} damage", num(&g["kills"]), fr(num(&g["damage"]).round() as i64))),
-                kd: ss(tf!("en vie {}", "alive {}", mmss(num(&g["alive"])))),
+                kda: ss(if num(&g["kills"]) >= 2.0 { format!("{} kills", num(&g["kills"])) } else { format!("{} kill", num(&g["kills"])) }),
+                kd: ss(tf!("{} dégâts", "{} damage", fr(num(&g["damage"]).round() as i64))),
                 score: ss(if teams > 0 { format!("{place} / {teams}") } else { place.to_string() }),
                 result: if place == 1 { 1 } else if place <= 10 { 0 } else { 2 },
                 result_text: ss(if place == 1 { tr!("Victoire", "Victory") } else if place <= 10 { "Top 10" } else { tr!("Éliminé", "Eliminated") }),
