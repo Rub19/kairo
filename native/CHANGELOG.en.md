@@ -21,6 +21,21 @@ Pages open faster. Kairo frees up memory when it's minimized or while you're in 
 ### Ready for the 2027 League season
 Your 2026 rank stays on your profile after the reset, with the LP you need to get it back. The LP graph starts over with the new season instead of showing a crash.
 
+### What changes with each patch
+The Changes page, for League and TFT, sorts what was buffed, nerfed or adjusted, with the numbers before and after. For TFT, Kairo mostly shows items: the numbers of set 19 champions aren't published.
+
+### TFT: the best item trios
+Pick a champion and see the 3 items that work well together on them.
+
+### TFT: your tier list
+Rank champions, traits or comps from S to D, then share your list with a code to copy.
+
+### TFT: your comps
+Place your champions and their items on a board. Kairo counts the traits, keeps several comps and shares them with a code.
+
+### TFT: comp names
+Comp names now follow Kairo's language.
+
 ### A tip against your enemies
 In game, the build order is now shown by default. It shows the most played build, then adds one or two useful items against the enemy team below, like "Health against Darius". You can keep the build alone, or turn the block off, in Overlays.
 

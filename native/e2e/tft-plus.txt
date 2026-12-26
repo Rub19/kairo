@@ -1,0 +1,82 @@
+# TFT : patch, trios, tier list, compos
+wait 3000
+act game:lol
+go patch
+waitfor Affaiblis|40000
+wait 2500
+snap 01-patch-lol
+act game:tft
+go t-patch
+waitfor Notes officielles|60000
+wait 2500
+snap 02-patch-tft
+go t-trios
+waitfor Jinx|40000
+wait 2500
+snap 03-trios-choix
+act go:t-trios/DA_Jinx19
+waitfor Place moyenne|40000
+wait 2500
+snap 04-trios
+act tp-tri:place
+wait 1500
+snap 05-trios-place
+go t-liste
+waitfor Elise|40000
+wait 1500
+click Elise
+click Gnar
+click Ranger en B
+click Katarina
+wait 1000
+snap 06-liste
+click Copier le code
+wait 500
+click Tout enlever
+click Confirmer
+wait 500
+click Coller un code
+wait 1500
+expect Tier list ajoutée
+snap 07-liste-collee
+act tl-type:decks
+wait 2500
+snap 08-liste-decks
+act tl-type:traits
+wait 1500
+snap 09-liste-traits
+go t-plateau
+waitfor Première ligne|40000
+wait 1500
+snap 10-plateau-vide
+act tb-champion:DA_Mordekaiser19
+act tb-champion:DA_Yorick19
+act tb-champion:DA_Mel19
+act tb-champion:DA_Garen19
+act tb-champion:DA_Karthus19
+act tb-champion:DA_Olaf19
+act tb-case:24
+act tb-champion:DA_Jinx19
+act tb-etoiles:3
+act tb-objet:DA_InfinityEdge
+act tb-objet:DA_LastWhisper
+act tb-type:core
+wait 2500
+snap 11-plateau
+click Copier le code
+wait 500
+click Nouvelle compo
+wait 500
+click Coller un code
+wait 1500
+act tb-type:units
+wait 1500
+click Jinx, case
+wait 800
+snap 12-plateau-colle
+act tb-type:emblem
+wait 2000
+snap 13-emblemes
+go t-decks
+wait 5000
+snap 14-decks

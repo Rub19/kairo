@@ -21,6 +21,21 @@ Les pages s'ouvrent plus vite. Kairo libère de la mémoire quand il est réduit
 ### Prêt pour la saison 2027 de League
 Ton rang 2026 reste sur ton profil après la remise à zéro, avec les LP qu'il te manque pour le retrouver. La courbe de LP repart avec la nouvelle saison, au lieu de montrer une chute.
 
+### Ce qui change à chaque patch
+La page Changements, pour League et TFT, range ce qui est amélioré, affaibli ou ajusté, avec les chiffres avant et après. Pour TFT, Kairo montre surtout les objets : les chiffres des champions du set 19 ne sont pas publiés.
+
+### TFT : les meilleurs trios d'objets
+Choisis un champion et vois les 3 objets qui vont bien ensemble sur lui.
+
+### TFT : ta tier list
+Range les champions, les traits ou les decks de S à D, puis partage ta liste avec un code à copier.
+
+### TFT : tes compos
+Pose tes champions et leurs objets sur un plateau. Kairo compte les traits, garde plusieurs compos et les partage avec un code.
+
+### TFT : les decks en français
+Les noms des decks suivent maintenant la langue de Kairo.
+
 ### Un conseil contre tes ennemis
 En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le build le plus joué, puis ajoute dessous un ou deux objets utiles contre l'équipe en face, comme « Vie contre Darius ». Tu peux garder le build seul, ou couper le bloc, dans Overlays.
 

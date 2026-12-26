@@ -1,0 +1,377 @@
+import { Theme, Motion, Act, Press, Pic, Card, CardTitle, Stars, T, Small, Num, Opt, Stat, Seg, Select, Ghost, Primary, SearchBox, StatBox, Skeleton, Empty, PageHead, Page } from "theme.slint";
+
+export struct TpTile { id: string, name: string, icon: string, color: color }
+export struct TpTrio { names: string, icons: [string], stats: [Stat] }
+export struct TpTrios { loading: bool, error: string, pick: bool, tiles: [TpTile], name: string, icon: string, color: color, sorts: [Opt], kinds: [Opt], rows: [TpTrio] }
+export struct TpRank { letter: string, key: string, on: bool, color: color, tiles: [TpTile] }
+export struct TpList { loading: bool, error: string, kinds: [Opt], wide: bool, ranks: [TpRank], hint: string, none: string, left: [TpTile], some: bool, armed: bool }
+export struct TpCell { label: string, name: string, icon: string, color: color, stars: int, items: [string], on: bool, full: bool }
+export struct TpTrait { icon: string, name: string, n: string, on: bool, steps: string }
+export struct TpBoard { loading: bool, error: string, cells: [TpCell], count: string, note: string, traits: [TpTrait], comps: [Opt], name: string, picked: bool, picked-name: string, picked-stars: [Opt], picked-items: [TpTile], kinds: [Opt], wide: bool, none: string, pool: [TpTile], some: bool, armed: bool }
+
+export global Tp {
+    in property <TpTrios> trios;
+    in property <TpList> list;
+    in property <TpBoard> board;
+    in-out property <string> q;
+    in-out property <string> name;
+}
+
+component Tile inherits Rectangle {
+    in property <TpTile> t;
+    in property <bool> wide;
+    accessible-role: button;
+    accessible-label: root.t.name;
+    accessible-action-default => { Act.act(root.t.id); }
+    border-radius: 10px;
+    background: p.hover ? Theme.panel2 : transparent;
+    if !root.wide: VerticalLayout {
+        padding-top: 4px;
+        spacing: 3px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 56px;
+                height: 56px;
+                border-radius: 10px;
+                background: Theme.panel2;
+                Pic { url: root.t.icon; x: 2px; y: 2px; width: 52px; height: 52px; radius: 8px; }
+                Rectangle { border-radius: 10px; border-width: 2px; border-color: root.t.color; }
+            }
+        }
+        Small { text: root.t.name; font-size: 11.5px; horizontal-alignment: center; color: p.hover ? Theme.text : Theme.muted; }
+    }
+    if root.wide: Rectangle {
+        x: 2px;
+        y: 2px;
+        width: parent.width - 4px;
+        height: parent.height - 4px;
+        border-radius: 9px;
+        border-width: 1px;
+        border-color: p.hover ? Theme.accent : Theme.line-soft;
+        background: Theme.panel2;
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 9px;
+            if root.t.icon != "": VerticalLayout {
+                alignment: center;
+                Pic { url: root.t.icon; width: 30px; height: 30px; radius: 6px; fit: contain; }
+            }
+            T { text: root.t.name; font-size: 13px; }
+        }
+    }
+    p := Press { ring-radius: 10px; clicked => { Act.act(root.t.id); } }
+}
+
+component Tiles inherits Rectangle {
+    in property <[TpTile]> tiles;
+    in property <bool> wide;
+    in property <length> least: 0px;
+    property <length> want: root.wide ? 220px : 72px;
+    property <length> th: root.wide ? 46px : 82px;
+    property <int> cols: max(1, floor(self.width / root.want));
+    property <length> tw: root.wide ? self.width / root.cols : root.want;
+    height: max(root.least, ceil(root.tiles.length / root.cols) * root.th);
+    for t[i] in root.tiles: Tile {
+        property <bool> near: self.absolute-position.y > -300px && self.absolute-position.y < Theme.win-h + 300px;
+        x: mod(i, root.cols) * root.tw;
+        y: floor(i / root.cols) * root.th;
+        width: root.tw;
+        height: root.th;
+        visible: self.near;
+        t: t;
+        wide: root.wide;
+    }
+}
+
+export component TriosView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        if Tp.trios.pick || Tp.trios.name == "": PageHead { title: @tr("Trios d'objets"); text: @tr("Choisis un champion pour voir les 3 objets qui vont bien ensemble sur lui."); }
+        if Tp.trios.error != "": Empty { title: @tr("Données TFT indisponibles"); text: Tp.trios.error; button: @tr("Réessayer"); key: "retry"; }
+        if Tp.trios.pick: VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout { alignment: start; SearchBox { width: 260px; placeholder: @tr("Rechercher un champion"); key: "tp-q:"; value <=> Tp.q; } }
+            Card {
+                VerticalLayout {
+                    padding: 14px;
+                    if Tp.trios.tiles.length > 0: Tiles { tiles: Tp.trios.tiles; }
+                    if Tp.trios.tiles.length == 0: Small { text: @tr("Aucun résultat. Essaie un autre mot."); font-size: 14px; }
+                }
+            }
+        }
+        if Tp.trios.error == "" && !Tp.trios.pick && Tp.trios.name != "": HorizontalLayout {
+            padding-bottom: 16px;
+            spacing: 14px;
+            Rectangle {
+                width: 64px;
+                height: 64px;
+                border-radius: 14px;
+                background: Theme.panel2;
+                Pic { url: Tp.trios.icon; x: 2px; y: 2px; width: 60px; height: 60px; radius: 12px; }
+                Rectangle { border-radius: 14px; border-width: 2px; border-color: Tp.trios.color; }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: Tp.trios.name; font-family: Theme.num; font-weight: 700; font-size: 26px; color: Theme.text; }
+                Small { text: @tr("Ses trios d'objets en classé, d'après OP.GG"); font-size: 13.5px; }
+            }
+            VerticalLayout { alignment: center; Ghost { label: @tr("Changer de champion"); clicked => { Act.act("go:t-trios"); } } }
+        }
+        if Tp.trios.sorts.length > 0: HorizontalLayout {
+            alignment: start;
+            spacing: 10px;
+            padding-bottom: 14px;
+            Seg { options: Tp.trios.sorts; }
+            Seg { options: Tp.trios.kinds; }
+        }
+        if Tp.trios.loading: Skeleton { rows: 6; row-height: 72px; }
+        if !Tp.trios.loading && Tp.trios.sorts.length > 0 && Tp.trios.rows.length == 0: Empty { title: @tr("Pas encore assez de parties"); text: @tr("Ce champion n'a pas de trio assez joué avec ces filtres."); }
+        if Tp.trios.rows.length > 0: Card {
+            VerticalLayout {
+                padding: 6px;
+                padding-left: 20px;
+                padding-right: 20px;
+                for r[i] in Tp.trios.rows: Rectangle {
+                    height: 72px;
+                    if i > 0: Rectangle { y: 0px; height: 1px; background: Theme.line-soft; }
+                    HorizontalLayout {
+                        spacing: 16px;
+                        Num { text: i + 1; font-size: 16px; width: 22px; color: Theme.muted; }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            for u in r.icons: VerticalLayout { alignment: center; Pic { url: u; width: 42px; height: 42px; radius: 8px; back: Theme.panel2; } }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 1;
+                            Text { text: r.names; color: Theme.text; font-size: 13.5px; wrap: word-wrap; preferred-width: 1px; }
+                        }
+                        for s in r.stats: VerticalLayout { alignment: center; width: 104px; StatBox { s: s; size: 18px; align: center; } }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component RankingView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        PageHead { title: @tr("Ma tier list"); text: @tr("Range à ta façon, puis partage avec un code. Tout reste sur ce PC."); }
+        if Tp.list.error != "": Empty { title: @tr("Données TFT indisponibles"); text: Tp.list.error; button: @tr("Réessayer"); key: "retry"; }
+        if Tp.list.loading: Skeleton { rows: 5; row-height: 88px; }
+        if !Tp.list.loading && Tp.list.error == "": VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                Seg { options: Tp.list.kinds; }
+                Rectangle { horizontal-stretch: 1; }
+                Ghost { label: @tr("Copier le code"); enabled: Tp.list.some; clicked => { Act.act("tl-copier"); } }
+                Ghost { label: @tr("Coller un code"); clicked => { Act.act("tl-coller"); } }
+                Ghost { label: Tp.list.armed ? @tr("Confirmer") : @tr("Tout enlever"); armed: Tp.list.armed; enabled: Tp.list.some; clicked => { Act.act("tl-vider"); } }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                for r in Tp.list.ranks: Rectangle {
+                    border-radius: 14px;
+                    border-width: 1px;
+                    border-color: r.on ? r.color : Theme.line-soft;
+                    background: Theme.panel;
+                    HorizontalLayout {
+                        padding: 6px;
+                        spacing: 10px;
+                        Rectangle {
+                            width: 58px;
+                            border-radius: 10px;
+                            background: r.on ? r.color : r.color.with-alpha(lp.hover ? 0.35 : 0.2);
+                            accessible-role: button;
+                            accessible-label: @tr("Ranger en {}", r.letter);
+                            accessible-action-default => { Act.act(r.key); }
+                            Text { text: r.letter; font-family: Theme.num; font-size: 26px; font-weight: 700; color: r.on ? #170c12 : Theme.legible(r.color); }
+                            lp := Press { ring-radius: 10px; clicked => { Act.act(r.key); } }
+                        }
+                        Tiles { horizontal-stretch: 1; tiles: r.tiles; wide: Tp.list.wide; least: 50px; }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                T { text: Tp.list.hint; font-size: 14px; horizontal-stretch: 1; }
+                SearchBox { width: 240px; placeholder: @tr("Rechercher"); key: "tp-q:"; value <=> Tp.q; }
+            }
+            Card {
+                VerticalLayout {
+                    padding: 14px;
+                    if Tp.list.left.length > 0: Tiles { tiles: Tp.list.left; wide: Tp.list.wide; }
+                    if Tp.list.none != "": Small { text: Tp.list.none; font-size: 14px; }
+                }
+            }
+        }
+    }
+}
+
+component Hex inherits Rectangle {
+    in property <TpCell> c;
+    in property <int> cell;
+    in property <length> w;
+    property <length> h: root.w * 1.1547;
+    width: root.w;
+    height: root.h;
+    accessible-role: button;
+    accessible-label: root.c.label;
+    accessible-action-default => { Act.act("tb-case:" + root.cell); }
+    Path {
+        width: root.w;
+        height: root.h;
+        viewbox-width: 100;
+        viewbox-height: 115.47;
+        commands: "M50 1.5 98.7 29.6v56.3L50 114 1.3 85.9V29.6z";
+        fill: root.c.full ? root.c.color : ta.has-hover ? Theme.panel2 : Theme.panel;
+        stroke: root.c.on ? Theme.accent : root.c.full ? root.c.color : Theme.line;
+        stroke-width: root.c.on ? 3px : 1.5px;
+    }
+    if root.c.full: Pic {
+        x: 4px;
+        y: 4.6px;
+        width: root.w - 8px;
+        height: root.h - 9.2px;
+        url: root.c.icon != "" ? "hexa:80:" + root.c.icon : "";
+        fit: fill;
+    }
+    if root.c.full: Rectangle {
+        y: 0px;
+        width: 48px;
+        height: 16px;
+        border-radius: 8px;
+        background: #0d0c10cc;
+        Stars { width: parent.width; height: 100%; count: root.c.stars; size: 12px; color: #f6c867; }
+    }
+    if root.c.items.length > 0: Rectangle {
+        y: root.h - 24px;
+        height: 22px;
+        width: root.c.items.length * 23px;
+        for u[i] in root.c.items: Pic { x: i * 23px; width: 22px; height: 22px; radius: 5px; back: #0d0c10; url: u; }
+    }
+    ta := TouchArea { mouse-cursor: pointer; clicked => { Act.act("tb-case:" + root.cell); } }
+}
+
+component TraitLine inherits Rectangle {
+    in property <TpTrait> t;
+    height: 38px;
+    border-radius: 9px;
+    background: root.t.on ? Theme.accent.transparentize(0.86) : transparent;
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 9px;
+        if root.t.icon != "": VerticalLayout {
+            alignment: center;
+            Pic { url: root.t.icon; width: 22px; height: 22px; fit: contain; tint: Theme.light ? Theme.text : transparent; dim: root.t.on ? 1 : 0.5; }
+        }
+        Num { text: root.t.n; font-size: 15px; color: root.t.on ? Theme.accent : Theme.muted; }
+        T { text: root.t.name; font-size: 13.5px; color: root.t.on ? Theme.text : Theme.muted; horizontal-stretch: 1; }
+        Small { text: root.t.steps; font-size: 12px; overflow: clip; }
+    }
+}
+
+export component BoardView inherits Rectangle {
+    property <length> hw: max(54px, min(88px, (root.width - 58px - 28px - 460px - 32px) / 7.5 - 5px));
+    Page {
+        width: 100%;
+        height: 100%;
+        PageHead { title: @tr("Mes compos"); text: @tr("Clique sur un champion pour le poser, puis sur un objet pour l'équiper. Tout est enregistré sur ce PC."); }
+        if Tp.board.error != "": Empty { title: @tr("Données TFT indisponibles"); text: Tp.board.error; button: @tr("Réessayer"); key: "retry"; }
+        if Tp.board.loading: Skeleton { rows: 4; row-height: 110px; }
+        if !Tp.board.loading && Tp.board.error == "": VerticalLayout {
+            spacing: 14px;
+            HorizontalLayout {
+                spacing: 10px;
+                Select { options: Tp.board.comps; label: Tp.board.name; min-width: 200px; }
+                SearchBox { width: 220px; placeholder: @tr("Nom de la compo"); key: "tb-nom:"; value <=> Tp.name; }
+                Rectangle { horizontal-stretch: 1; }
+                Ghost { label: @tr("Nouvelle compo"); clicked => { Act.act("tb-nouvelle"); } }
+                Ghost { label: @tr("Copier le code"); enabled: Tp.board.some; clicked => { Act.act("tb-copier"); } }
+                Ghost { label: @tr("Coller un code"); clicked => { Act.act("tb-coller"); } }
+                Ghost { label: Tp.board.armed ? @tr("Confirmer") : @tr("Supprimer"); armed: Tp.board.armed; clicked => { Act.act("tb-supprimer"); } }
+            }
+            HorizontalLayout {
+                spacing: 14px;
+                Card {
+                    width: 230px;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 3px;
+                        alignment: start;
+                        HorizontalLayout {
+                            padding-left: 8px;
+                            padding-bottom: 6px;
+                            CardTitle { text: @tr("Traits"); }
+                            Small { text: Tp.board.count; font-size: 13px; }
+                        }
+                        if Tp.board.note != "": HorizontalLayout { padding-left: 8px; Text { text: Tp.board.note; font-size: 13.5px; color: Theme.muted; wrap: word-wrap; } }
+                        for t in Tp.board.traits: TraitLine { t: t; }
+                    }
+                }
+                Card {
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        alignment: start;
+                        Small { text: @tr("Première ligne"); horizontal-alignment: center; font-size: 12.5px; }
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 7.5 * (root.hw + 5px);
+                                height: 3 * (root.hw * 0.866 + 5px) + root.hw * 1.1547;
+                                for c[i] in Tp.board.cells: Hex {
+                                    w: root.hw;
+                                    x: (mod(i, 7) + (mod(floor(i / 7), 2) == 1 ? 0.5 : 0)) * (root.hw + 5px);
+                                    y: floor(i / 7) * (root.hw * 0.866 + 5px);
+                                    c: c;
+                                    cell: i;
+                                }
+                            }
+                        }
+                    }
+                }
+                Card {
+                    width: 230px;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        alignment: start;
+                        if !Tp.board.picked: Text { text: @tr("Clique sur un champion du plateau pour changer ses étoiles et ses objets, ou sur une autre case pour le déplacer."); font-size: 13.5px; color: Theme.muted; wrap: word-wrap; }
+                        if Tp.board.picked: CardTitle { text: Tp.board.picked-name; font-size: 17px; }
+                        if Tp.board.picked: HorizontalLayout { alignment: start; Seg { options: Tp.board.picked-stars; } }
+                        if Tp.board.picked && Tp.board.picked-items.length == 0: Small { text: @tr("Aucun objet"); font-size: 13.5px; }
+                        if Tp.board.picked: VerticalLayout {
+                            for t in Tp.board.picked-items: Tile { height: 46px; wide: true; t: t; }
+                        }
+                        if Tp.board.picked && Tp.board.picked-items.length > 0: Text { text: @tr("Clique sur un objet pour l'enlever."); font-size: 12.5px; color: Theme.muted; wrap: word-wrap; }
+                        if Tp.board.picked: HorizontalLayout { alignment: start; Ghost { label: @tr("Enlever du plateau"); clicked => { Act.act("tb-enlever"); } } }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Seg { options: Tp.board.kinds; }
+                Rectangle { horizontal-stretch: 1; }
+                SearchBox { width: 240px; placeholder: @tr("Rechercher"); key: "tp-q:"; value <=> Tp.q; }
+            }
+            Card {
+                VerticalLayout {
+                    padding: 14px;
+                    if Tp.board.pool.length > 0: Tiles { tiles: Tp.board.pool; wide: Tp.board.wide; }
+                    if Tp.board.none != "": Small { text: Tp.board.none; font-size: 14px; }
+                }
+            }
+        }
+    }
+}

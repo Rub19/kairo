@@ -16,6 +16,9 @@ import { OvG, OvScene, OverlaysView } from "overlay.slint";
 import { JeuxView } from "jeux.slint";
 import { GameStatsView } from "jeux_stats.slint";
 import { AnalysesView } from "analyses.slint";
+import { Pg, PatchView } from "patch.slint";
+import { Tp, TriosView, RankingView, BoardView } from "tft_plus.slint";
+export { Pg, Tp }
 import { NewsView, SettingsView, TftDecksView, TftProfileView } from "pages_misc.slint";
 
 export { Api, Act, Motion, Theme, Data, OvG }
@@ -1722,6 +1725,10 @@ export component AppWindow inherits Window {
                     if Data.view == "v-collection": VCollView { width: 100%; height: 100%; }
                     if Data.view == "t-profil": TftProfileView { width: 100%; height: 100%; }
                     if Data.view == "t-decks": TftDecksView { width: 100%; height: 100%; }
+                    if Data.view == "patch" || Data.view == "t-patch": PatchView { width: 100%; height: 100%; }
+                    if Data.view == "t-trios": TriosView { width: 100%; height: 100%; }
+                    if Data.view == "t-liste": RankingView { width: 100%; height: 100%; }
+                    if Data.view == "t-plateau": BoardView { width: 100%; height: 100%; }
                 }
             }
         }

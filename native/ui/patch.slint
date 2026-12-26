@@ -1,0 +1,111 @@
+import { Theme, Act, Press, Pic, Card, T, Small, Num, Ghost, Skeleton, Empty, PageHead, Page } from "theme.slint";
+
+export struct PgLine { label: string, old: string, new: string, tone: int }
+export struct PgEntry { name: string, icon: string, route: string, lines: [PgLine] }
+export struct PgGroup { title: string, count: string, tone: int, slim: bool, entries: [PgEntry] }
+export struct PgView { title: string, sub: string, text: string, blind: string, link: string, loading: bool, error: string, empty: bool, groups: [PgGroup] }
+
+export global Pg {
+    in property <PgView> view;
+}
+
+component Face inherits Rectangle {
+    in property <PgEntry> e;
+    in property <length> size: 40px;
+    HorizontalLayout {
+        spacing: 12px;
+        if root.e.icon != "": VerticalLayout {
+            alignment: start;
+            Pic { url: root.e.icon; width: root.size; height: root.size; radius: 8px; back: Theme.panel2; }
+        }
+        VerticalLayout {
+            alignment: start;
+            T { text: root.e.name; height: root.size; font-size: 14.5px; font-weight: 600; color: p.hover && root.e.route != "" ? Theme.accent : Theme.text; }
+        }
+    }
+    p := Press { enabled: root.e.route != ""; clicked => { Act.act(root.e.route); } }
+}
+
+component Group inherits Card {
+    in property <PgGroup> g;
+    property <color> ink: root.g.tone == 3 ? Theme.accent : Theme.tone(root.g.tone);
+    VerticalLayout {
+        padding: 20px;
+        padding-top: 16px;
+        padding-bottom: 14px;
+        spacing: 10px;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 10px;
+            Rectangle { width: 4px; border-radius: 2px; background: root.ink; }
+            T { text: root.g.title; font-size: 17px; font-weight: 700; color: root.ink; }
+            Num { text: root.g.count; font-size: 17px; color: Theme.muted; }
+        }
+        if root.g.slim: grid := Rectangle {
+            property <int> cols: max(1, floor(self.width / 260px));
+            height: ceil(root.g.entries.length / self.cols) * 50px;
+            for e[i] in root.g.entries: Face {
+                x: mod(i, grid.cols) * (grid.width / grid.cols);
+                y: floor(i / grid.cols) * 50px + 5px;
+                width: grid.width / grid.cols - 10px;
+                height: 40px;
+                e: e;
+            }
+        }
+        if !root.g.slim: VerticalLayout {
+            for e in root.g.entries: Rectangle {
+                Rectangle { y: 0px; height: 1px; background: Theme.line-soft; }
+                HorizontalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 12px;
+                    spacing: 20px;
+                    Face { e: e; width: 260px; }
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        horizontal-stretch: 1;
+                        for l in e.lines: HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Small { text: l.label; font-size: 13.5px; width: 330px; }
+                            if l.old != "" || l.new != "": Num { text: l.old; font-size: 15px; color: Theme.muted; }
+                            if l.old != "" || l.new != "": Small { text: "→"; font-size: 13.5px; }
+                            if l.old != "" || l.new != "": Num { text: l.new; font-size: 15px; color: Theme.tone(l.tone); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component PatchView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        PageHead { title: Pg.view.title; sub: Pg.view.sub; text: Pg.view.text; }
+        if Pg.view.error != "": Empty { title: @tr("Patch indisponible"); text: Pg.view.error; button: @tr("Réessayer"); key: "retry"; }
+        if Pg.view.loading: Skeleton { rows: 5; row-height: 110px; }
+        if !Pg.view.loading && Pg.view.error == "": VerticalLayout {
+            spacing: 16px;
+            Card {
+                HorizontalLayout {
+                    padding: 16px;
+                    padding-left: 20px;
+                    spacing: 20px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Text { text: Pg.view.blind; color: Theme.muted; font-size: 13.5px; wrap: word-wrap; }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Ghost { label: @tr("Notes officielles"); clicked => { Act.act(Pg.view.link); } }
+                    }
+                }
+            }
+            if Pg.view.empty: Empty { title: @tr("Aucun changement trouvé"); text: @tr("Les chiffres que Kairo peut lire n'ont pas bougé avec ce patch."); }
+            for g in Pg.view.groups: Group { g: g; }
+        }
+    }
+}
