@@ -1,6 +1,6 @@
 # Reprise de Kairo
 
-État du 25 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. Aucune version n'est publiée et le site en ligne n'est pas à jour.
+État du 26 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`, avec PUBG, TFT et les petits overlays League. Les 303 tests passent. La version 0.7.2 n'est pas publiée : il manque la signature. Le site est en ligne.
 
 Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE.md` du dépôt Rub19/kairo, branche `refonte-lol`, et branche tout ».
 
