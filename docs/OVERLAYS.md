@@ -56,8 +56,8 @@ Oui : trouvé. ? : pas vérifié. — : non cité par la source.
 | Trajet de jungle | Oui, premier tour | Oui | Oui, minicarte | — | — | ? |
 | Stats en direct comparées | Oui, adversaire ou moyenne | Oui | Oui, moyenne du rang | Oui | — | ? |
 | Écart d'or ou d'objets | Oui, avec Tab | Oui | Oui | Oui | Oui | ? |
-| Objet suivant et or manquant | Oui, coupé de base | — | Oui, build | — | Oui | ? |
-| Compétence à monter | Oui, coupé de base | Oui | Oui | — | — | ? |
+| Objet suivant et or manquant | Oui, activé de base | — | Oui, build | — | Oui | ? |
+| Compétence à monter | Oui, activé de base | Oui | Oui | — | — | ? |
 | Analyse au chargement | Oui | Oui | Oui | Oui, avant la partie | — | ? |
 | Niveau des augments ARAM | Oui, S / A / B | Oui | Oui | — | — | ? |
 | Soins de l'ARAM | Oui | Oui | Oui | — | — | ? |
@@ -116,11 +116,11 @@ Lecture du code et des règles, pas un avis juridique. Seul Riot peut trancher. 
 
 ### Zone grise
 
-4. **Ordre d'achat (activé de base, choix de Rub19).** Le build le plus joué reste tel quel. `build_live.rs` ajoute dessous un ou deux objets contre un ennemi nommé, par exemple « Vie contre Darius ». C'est un conseil tiré de la partie en cours, donc Riot pourrait le refuser. Le réglage « Conseils : Aucun » garde le build seul. La page Partie en direct montre la même chose.
-5. **Analyse au chargement et fiche d'un joueur (activées de base).** Les règles LoL citent les statistiques du joueur lui-même comme usage accepté, et refusent une information de partie qu'il ne connaîtrait pas. Les pseudos et rangs adverses, et surtout les groupes devinés avec les anciennes parties, sont donc discutables. Les concurrents le font aussi, ce qui n'est pas une autorisation.
-6. **Niveau des augments (activé de base).** Kairo n'affiche aucun taux de victoire, seulement S, A ou B. Le texte vise les taux de victoire. Mais la lettre est posée sur les cartes proposées, lues à l'écran : c'est un conseil lié à la partie.
-7. **Timers sur la minicarte (activés de base).** Le retour des inhibiteurs vient des événements officiels. L'interdiction de couvrir la carte est écrite pour VALORANT, pas pour LoL. En revanche, cela contredit la règle du projet « jamais sur la minicarte ».
-8. **Compétence à monter (coupée de base).** Donnée fixe, mais un seul choix est montré, et il est posé sur la barre des sorts. Contredit la règle du projet « jamais sur les sorts ».
+4. **Ordre d'achat (activé de base, choix de Rub19).** Le bloc montre le prochain objet du build le plus joué, l'or qui manque et ses composants. `build_live.rs` ajoute dessous un seul conseil contre un ennemi nommé, par exemple « Vie contre Darius ». C'est un conseil tiré de la partie en cours, donc Riot pourrait le refuser. Le réglage « Conseils : Aucun » garde le build seul. La page Partie en direct montre la même chose.
+5. **Analyse au chargement (activée de base) et fiche d'un joueur (coupée de base).** Les règles LoL citent les statistiques du joueur lui-même comme usage accepté, et refusent une information de partie qu'il ne connaîtrait pas. Les pseudos et rangs adverses, et surtout les groupes devinés avec les anciennes parties, sont donc discutables. Les concurrents le font aussi, ce qui n'est pas une autorisation.
+6. **Niveau des augments (coupé de base).** Kairo n'affiche aucun taux de victoire, seulement S, A ou B. Le texte vise les taux de victoire. Mais la lettre est posée sur les cartes proposées, lues à l'écran : c'est un conseil lié à la partie.
+7. **Timers sur la minicarte (coupés de base).** Le retour des inhibiteurs vient des événements officiels. L'interdiction de couvrir la carte est écrite pour VALORANT, pas pour LoL. En revanche, cela contredit la règle du projet « jamais sur la minicarte ».
+8. **Compétence à monter (activée de base).** Donnée fixe, mais un seul choix est montré. Une petite flèche se pose au-dessus de la barre des sorts, seulement quand un point est à placer.
 9. **Enregistrement du produit.** Le dépôt ne dit pas si Kairo est enregistré sur le portail développeur. Les règles générales le demandent.
 
 ### Pas de problème trouvé

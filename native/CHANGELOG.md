@@ -22,7 +22,10 @@ Les pages s'ouvrent plus vite. Kairo libère de la mémoire quand il est réduit
 Ton rang 2026 reste sur ton profil après la remise à zéro, avec les LP qu'il te manque pour le retrouver. La courbe de LP repart avec la nouvelle saison, au lieu de montrer une chute.
 
 ### Un conseil contre tes ennemis
-En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le build le plus joué, puis ajoute dessous un ou deux objets utiles contre l'équipe en face, comme « Vie contre Darius ». Tu peux garder le build seul, ou couper le bloc, dans Overlays.
+En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le prochain objet du build le plus joué, puis un conseil contre l'équipe en face, comme « Vie contre Darius ». Tu peux couper le conseil, ou le bloc, dans Overlays.
+
+### Overlays League plus petits, avec l'essentiel
+Les blocs en jeu ont été redessinés, bien plus petits. De base, il en reste quatre : objectifs, performances, ordre d'achat et prochain sort. Chacun se cache quand il n'a rien d'utile à dire. Les autres se rallument dans Overlays. Tes réglages déjà enregistrés ne changent pas : « Tout réinitialiser » met les nouveaux.
 
 ### Les noms cachés restent cachés
 Pendant une partie de League, Kairo montre seulement les noms que le jeu affiche. Un joueur en mode streamer garde son nom caché, et son profil ne s'ouvre pas.

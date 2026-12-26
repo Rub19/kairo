@@ -137,7 +137,7 @@ pub fn tips(g: &Value, d: &DD, base: &[i64], pool: &[i64], owned: &[i64]) -> Vec
         } else if f.part >= 0.58 {
             (|x| tagged(x, "Armor"), tf!("Armure contre {n}", "Armor against {n}"))
         } else {
-            (|x| tagged(x, "SpellBlock"), tf!("Résistance magique contre {n}", "Magic resist against {n}"))
+            (|x| tagged(x, "SpellBlock"), tf!("Résist. magique contre {n}", "Magic resist against {n}"))
         });
     }
     if let Some(f) = top(foes.iter().filter(|f| f.heals).collect()) {

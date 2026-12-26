@@ -120,15 +120,6 @@ fn item_name(d: &DD, id: i64) -> String {
     d.items.get(&id).map(|x| x.name.clone()).unwrap_or_default()
 }
 
-pub fn quest(items: &[i64], d: &DD) -> Option<String> {
-    let at = STEPS.iter().rposition(|id| items.contains(id))?;
-    let now = item_name(d, STEPS[at]);
-    Some(match STEPS.get(at + 1) {
-        Some(next) => tf!("{now}, puis {}", "{now}, then {}", item_name(d, *next)),
-        None => tf!("{now} : amélioration gratuite", "{now}: free upgrade"),
-    })
-}
-
 fn steps(all: &[&Value], pid: i64) -> [Option<i64>; 4] {
     let mut out = [None; 4];
     for e in all.iter().filter(|e| e["participantId"].as_i64() == Some(pid)) {
@@ -219,10 +210,6 @@ mod tests {
 
     #[test]
     fn support_quest() {
-        let d = dd();
-        assert_eq!(quest(&[3865, 1001], &d).unwrap(), "Atlas, puis Boussole");
-        assert_eq!(quest(&[3867], &d).unwrap(), "Trésor : amélioration gratuite");
-        assert!(quest(&[3876], &d).is_none());
         let e = |kind: &str, id: i64, t: i64| json!({"type": kind, "itemId": id, "timestamp": t, "participantId": 5});
         let l = [e("ITEM_PURCHASED", 3865, 5), e("ITEM_DESTROYED", 3865, 400), e("ITEM_DESTROYED", 3866, 800), e("ITEM_PURCHASED", 3876, 900), e("ITEM_DESTROYED", 3867, 900)];
         assert_eq!(steps(&l.iter().collect::<Vec<_>>(), 5), [Some(5), Some(400), Some(800), Some(900)]);
