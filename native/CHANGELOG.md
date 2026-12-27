@@ -1,3 +1,29 @@
+## 0.7.3, 27 décembre 2026
+
+### Mises à jour toutes seules
+Kairo installe les nouvelles versions sans rien te demander : au lancement, ou quand tu ne regardes pas sa fenêtre. Jamais pendant une partie.
+
+### Menu des jeux refait
+Tes 4 derniers jeux sont en grand, les autres dans une petite liste. Le menu ne dépasse plus de la fenêtre.
+
+### Nouveautés plus claires
+Chaque nouveauté a sa carte avec le logo de son jeu. Trie par jeu, ou regarde les anciennes versions.
+
+### Plus d'écran de bienvenue en changeant de jeu
+Il s'affiche seulement quand tu ouvres Kairo, et un bouton permet de ne plus le voir.
+
+### Une coche sur ce que tu as déjà
+<!-- v-boutique -->
+Dans la boutique VALORANT et les collections VALORANT et League, une coche verte montre les skins que tu possèdes.
+
+### Souhaits VALORANT plus faciles
+<!-- v-boutique -->
+Écris les premières lettres : Kairo propose les skins et les accessoires, avec leur image. Clique pour ajouter.
+
+### Passe et groupe VALORANT refaits
+<!-- v-passe -->
+Le passe se lit chapitre par chapitre, avec de grandes images. Tes amis en jeu ont une vraie carte, les absents sont rangés à part. Le rang visé se choisit avec les logos.
+
 ## 0.7.2, 27 décembre 2026
 
 ### Cherche un joueur dans chaque jeu

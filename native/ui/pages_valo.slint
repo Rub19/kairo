@@ -846,7 +846,7 @@ export component VMatchView inherits Rectangle {
                     padding: 16px;
                     spacing: 10px;
                     CardTitle { text: @tr("Manche par manche"); }
-                    Small { text: @tr("Au-dessus du numéro, les éliminations de ton équipe. En dessous, celles des adversaires. En bas, ton score de combat ; le trait est la moyenne de la partie. ") + Data.vmatch.rd-text; wrap: word-wrap; font-size: 13.5px; }
+                    Small { text: @tr("Au-dessus du numéro, les éliminations de ton équipe. En dessous, celles des adversaires. En bas, ton score de combat à chaque manche. Le trait gris montre le score moyen des joueurs. ") + Data.vmatch.rd-text; wrap: word-wrap; font-size: 13.5px; }
                     rg := Rectangle {
                         height: 398px;
                         property <length> w: min(64px, self.width / max(1, Data.vmatch.rds.length));
@@ -861,7 +861,7 @@ export component VMatchView inherits Rectangle {
                             for u[k] in r.b: Pic { x: (parent.width - f) / 2; y: 170px + k * (f + 1px); width: f; height: f; radius: 6px; url: u; }
                             Num { y: 139px; height: 24px; text: r.n; font-size: 14px; font-weight: 700; color: r.won ? Theme.teal : Theme.loss; horizontal-alignment: center; vertical-alignment: center; }
                             Rectangle { x: 3px; y: 376px - self.height; width: parent.width - 6px; height: max(2px, 58px * r.me); border-radius: 3px; background: r.me >= r.avg ? Theme.accent : Theme.accent.with-alpha(0.45); }
-                            Rectangle { x: 0px; y: 376px - 58px * r.avg; width: parent.width; height: 1px; background: Theme.text; }
+                            Rectangle { x: 0px; y: 376px - 58px * r.avg; width: parent.width; height: 1px; background: Theme.muted; }
                             Small { y: 378px; text: r.value; font-size: 11.5px; horizontal-alignment: center; }
                         }
                     }

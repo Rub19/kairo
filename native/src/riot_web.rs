@@ -201,7 +201,8 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
     use slint::winit_030::winit::dpi::LogicalSize;
     use slint::winit_030::winit::event::WindowEvent;
     use slint::winit_030::winit::event_loop::{ActiveEventLoop, EventLoop};
-    use slint::winit_030::winit::window::{Window, WindowId};
+    use slint::winit_030::winit::platform::windows::{Color, WindowAttributesExtWindows};
+    use slint::winit_030::winit::window::{Icon, Window, WindowId};
 
     struct Login {
         title: String,
@@ -219,6 +220,13 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
                 return;
             }
             let look = Window::default_attributes().with_title(self.title.clone()).with_inner_size(LogicalSize::new(self.size.0, self.size.1)).with_theme(Some(slint::winit_030::winit::window::Theme::Dark)).with_visible(self.visible);
+            let icon = |size: u32| Icon::from_rgba(crate::logo::small(size).into_raw(), size, size).ok();
+            let look = look
+                .with_window_icon(icon(32))
+                .with_taskbar_icon(icon(64))
+                .with_title_background_color(Some(Color::from_rgb(0x0d, 0x0c, 0x10)))
+                .with_title_text_color(Color::from_rgb(0xf3, 0xee, 0xe8))
+                .with_border_color(Some(Color::from_rgb(0x2b, 0x26, 0x33)));
             let Ok(window) = el.create_window(look) else { return el.exit() };
             let page = self.html.is_some();
             let view = wry::WebViewBuilder::new_with_web_context(&mut self.web);

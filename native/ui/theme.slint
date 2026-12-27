@@ -1481,6 +1481,20 @@ export component Page inherits Rectangle {
     }
 }
 
+export component OwnedMark inherits Rectangle {
+    in property <length> size: 34px;
+    in property <string> label: @tr("Possédé");
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: #12a583;
+    border-width: 2px;
+    border-color: #ffffff;
+    accessible-role: image;
+    accessible-label: root.label;
+    Path { x: root.size * 0.26; y: root.size * 0.3; width: root.size * 0.48; height: root.size * 0.4; viewbox-width: 12; viewbox-height: 10; commands: "M1 5L4.6 8.6L11 1.4"; stroke: #ffffff; stroke-width: max(2px, root.size * 0.085); stroke-line-cap: round; stroke-line-join: round; }
+}
+
 export component PlayBtn inherits Rectangle {
     in property <string> key;
     in property <string> name;

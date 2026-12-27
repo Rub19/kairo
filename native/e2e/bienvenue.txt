@@ -34,3 +34,12 @@ snap 04-cs2
 act welcome-close
 wait 600
 absent Entrer dans Kairo
+act welcome
+waitfor Ne plus afficher|10000
+click Ne plus afficher
+wait 800
+absent Entrer dans Kairo
+go reglages/general
+wait 1000
+expect Écran de bienvenue
+snap 05-reglage

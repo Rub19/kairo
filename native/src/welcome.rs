@@ -5,12 +5,14 @@ use std::cell::RefCell;
 use std::time::Instant;
 
 const FRESH_SECS: u64 = 20;
+const LAUNCH_SECS: u64 = 45;
 const TFT: &str = "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/";
 pub const FORTNITE: &str = "https://cdn2.unrealengine.com/fr-fn-og-42-10-c1sx-egs-launcher-blade-2560x1440-2560x1440-0d73208cdcb5.jpg";
 
 #[derive(Default)]
 struct State {
-    seen: Vec<String>,
+    launch: Option<Instant>,
+    done: bool,
     wait: Option<(String, Instant)>,
 }
 
@@ -27,10 +29,28 @@ fn busy(a: &App) -> bool {
 }
 
 pub fn enter(a: &App) {
-    if tests() || busy(a) || STATE.with(|s| s.borrow().seen.contains(&a.game)) {
+    let greet = STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        let age = s.launch.get_or_insert_with(Instant::now).elapsed().as_secs();
+        may_greet(s.done, age)
+    });
+    if tests() || busy(a) || !greet || !crate::store::settings().welcome_screen {
         return;
     }
     open(a);
+}
+
+fn may_greet(done: bool, age: u64) -> bool {
+    !done && age < LAUNCH_SECS
+}
+
+pub fn skip(a: &App) {
+    STATE.with(|s| {
+        let mut s = s.borrow_mut();
+        s.wait = None;
+        s.done = true;
+    });
+    close(a);
 }
 
 fn open(a: &App) {
@@ -50,7 +70,7 @@ fn show(a: &App, w: WelcomeData) {
     STATE.with(|s| {
         let mut s = s.borrow_mut();
         s.wait = None;
-        s.seen.push(a.game.clone());
+        s.done = true;
     });
     a.data().set_welcome(w);
 }
@@ -221,6 +241,13 @@ pub fn action(a: &mut App, key: &str) -> bool {
             a.reload();
         }
         "welcome-close" => close(a),
+        "welcome-never" => {
+            let mut s = crate::store::settings();
+            s.welcome_screen = false;
+            crate::store::save_settings(&s);
+            close(a);
+            a.toast(tr!("Écran de bienvenue désactivé. Tu peux le remettre dans les réglages.", "Welcome screen off. You can turn it back on in settings."));
+        }
         _ => return false,
     }
     true
@@ -229,6 +256,12 @@ pub fn action(a: &mut App, key: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn greets_only_at_launch() {
+        assert!(may_greet(false, 3));
+        assert!(!may_greet(true, 3) && !may_greet(false, LAUNCH_SECS));
+    }
 
     #[test]
     fn christmas_ends_on_january_7() {

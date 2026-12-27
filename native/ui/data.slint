@@ -185,25 +185,25 @@ export struct VArms { loading: bool, error: string, tabs: [Opt], cols: [Col], ro
 export struct VSkin { video: string, pic: string, name: string, sub: string, color: color, owned: bool }
 export struct VCollData { loading: bool, error: string, head: string, note: string, own: [Opt], weapon-label: string, weapons: [Opt], tier-label: string, tiers: [Opt], empty: bool, skins: [VSkin], more: string }
 export struct VcCoin { icon: string, name: string, value: string, trend: string }
-export struct VcItem { video: string, act: string, pic: string, name: string, sub: string, price: string, old: string, off: string, badge: string, star: string, starred: bool, on: bool, wide: bool, color: color }
-export struct VcLine { act: string, pic: string, art: string, name: string, sub: string, value: string, tag: string, part: float, color: color, items: [VcItem] }
+export struct VcItem { video: string, act: string, pic: string, name: string, sub: string, price: string, old: string, off: string, badge: string, star: string, starred: bool, on: bool, wide: bool, mine: bool, color: color }
+export struct VcLine { act: string, pic: string, art: string, name: string, sub: string, value: string, tag: string, part: float, mine: bool, color: color, items: [VcItem] }
 export struct VcRack { title: string, items: [VcItem] }
 export struct VcData {
     loading: bool, error: string, login: bool, linked: bool, busy: bool, who: string, note: string, more: string,
     wallet: [VcCoin], packs: [VcLine], daily: [VcItem], daily-left: string, night: [VcItem], night-left: string, extras: [VcItem], extras-left: string, wish: [VcItem], picks: [VcItem], lines: [VcLine],
     card: string, card-name: string, title: string, racks: [[VcRack]], wheel: [VcItem], undo: bool, presets: [Opt], pick-title: string, tabs: [Opt], levels: [Opt], chromas: [VcItem],
-    has-party: bool, leader: bool, ready: bool, open: bool, searching: bool, code: string, queue: string, queues: [Opt], members: [VcItem], friends: [VcItem], friends-on: string,
+    has-party: bool, leader: bool, ready: bool, open: bool, searching: bool, code: string, queue: string, queues: [Opt], members: [VcItem], friends: [VcItem], away: [VcItem], friends-on: string,
     act-left: string, honors: [VcItem], goal: string, goals: [Opt], goal-text: string, heads: [VcLine], mastery: [VcLine],
     party-state: string, party-text: string, asks: [VcItem], marks: [VcLine], marks-left: string, day: [VcLine], day-sum: string, week: [VcLine], week-sum: string,
-    pass: VcLine, pass-text: string, pass-next: VcItem, pass-free: [VcItem], rank-name: string, rank-pic: string, goal-pic: string, goal-part: float, has-xp: bool, xp: LpData,
+    pass: VcLine, pass-text: string, pass-next: VcItem, pass-at: int, rank-name: string, rank-pic: string, goal-pic: string, goal-part: float, has-xp: bool, xp: LpData,
 }
 export struct SearchOpt { label: string, tag: string, sub: string, icon: string, letter: string, key: string, on: bool, head: string, star: int }
 export struct AvatarItem { name: string, url: string, on: bool }
 export struct AvatarSection { title: string, count: string, rows: [[AvatarItem]] }
 export struct PickerData { open: bool, choice: string, count: string, tabs: [Opt], sections: [AvatarSection] }
 export struct GameCard { key: string, name: string, sub: string, art: string, on: bool }
-export struct NewsBlock { kind: int, title: string, text: string, route: string }
-export struct NewsPage { version: string, date: string, installed: bool, blocks: [NewsBlock] }
+export struct NewsBlock { kind: int, title: string, text: string, route: string, game: string }
+export struct NewsPage { version: string, date: string, count: string, installed: bool, versions: [Opt], games: [Opt], left: [NewsBlock], right: [NewsBlock] }
 export struct JeuxCard { image: string, title: string, sub: string, value: string, old: string, color: color, route: string }
 export struct JeuxGroup { title: string, route: string, cards: [JeuxCard], cols: int, tall: bool }
 export struct JeuxBar { label: string, value: string, part: float }
@@ -366,7 +366,7 @@ export global Data {
     in-out property <string> vcoll-q;
     in property <PickerData> picker;
     in property <UpdateData> update;
-    in property <[NewsPage]> news;
+    in property <NewsPage> news;
     in property <JeuxData> jeux;
     in property <bool> jeu-view;
     in property <bool> stats-view;

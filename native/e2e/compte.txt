@@ -26,7 +26,7 @@ scrollto Marché nocturne|900,600
 wait 800
 snap 03b-boutique-bas
 scrollto Liste de souhaits|900,600
-type Ajouter un skin|faucheur
+type Nom d'un skin ou d'un accessoire|faucheur
 wait 1200
 snap 04-souhaits
 click Profil
@@ -61,7 +61,7 @@ wait 800
 snap 08-missions
 click Passe
 waitfor Niveau 21|20000
-expect Récompenses gratuites
+expect Gratuit
 wait 2000
 snap 09-passe
 click Objectifs
@@ -69,3 +69,10 @@ waitfor Ton rang visé|20000
 expect Distinctions de l'acte
 wait 1500
 snap 10-objectifs
+click Choisir un rang
+waitfor Choisis ton rang visé|5000
+wait 1500
+snap 10b-rangs
+click Or 1
+wait 800
+snap 10c-rang-choisi

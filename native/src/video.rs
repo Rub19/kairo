@@ -94,7 +94,7 @@ pub fn child() -> bool {
     }
     let dir = PathBuf::from(args.get(2).cloned().unwrap_or_default());
     if let Ok(html) = std::fs::read_to_string(dir.join("page.html")) {
-        crate::riot_web::view(tr!("Kairo, vidéo du skin", "Kairo, skin video"), (1040.0, 760.0), dir, html);
+        crate::riot_web::view("Kairo", (1040.0, 760.0), dir, html);
     }
     true
 }

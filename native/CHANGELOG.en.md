@@ -1,3 +1,29 @@
+## 0.7.3, December 27, 2026
+
+### Updates install by themselves
+Kairo installs new versions without asking: at startup, or when you are not looking at its window. Never during a game.
+
+### New game menu
+Your last 4 games are shown large, the others in a short list. The menu no longer goes past the window.
+
+### Clearer what's new page
+Each new thing has its own card with its game logo. Filter by game, or look at older versions.
+
+### No more welcome screen when switching games
+It only shows when you open Kairo, and a button lets you turn it off.
+
+### A check mark on what you already own
+<!-- v-boutique -->
+In the VALORANT shop and the VALORANT and League collections, a green check mark shows the skins you own.
+
+### Easier VALORANT wishes
+<!-- v-boutique -->
+Type the first letters: Kairo suggests skins and accessories, with their picture. Click to add one.
+
+### VALORANT pass and party redone
+<!-- v-passe -->
+The pass now reads chapter by chapter, with large pictures. Friends in game get a real card, the others are kept apart. You pick your target rank with the rank icons.
+
 ## 0.7.2, December 27, 2026
 
 ### Find a player in every game

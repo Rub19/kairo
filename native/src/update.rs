@@ -2,8 +2,12 @@ use crate::net::{net, open_url};
 use crate::{on_ui, spawn, ss, App, UpdateData};
 use base64::Engine;
 use serde_json::Value;
+use slint::winit_030::{winit, WinitWindowAccessor};
+use slint::ComponentHandle;
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
+const TRIED: &str = "rw-auto-update";
 const PUBKEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI4RjNGOEI2QTNERUU0QjgKUldTNDVONmp0dmp6dUtlMVlXWENNWG9ta0pCZ09FZWFkWUF1YUEyYTR1WW5VTWVhbHQyM08zYTkK";
 const ENDPOINT: &str = "https://github.com/Rub19/kairo/releases/latest/download/latest.json";
 pub const REPO: &str = "https://github.com/Rub19/kairo";
@@ -25,6 +29,7 @@ pub struct UpdateState {
     pub checked: bool,
     pub state: String,
     pub progress: f32,
+    pub news: (String, String),
 }
 
 fn parts(v: &str) -> Vec<i64> {
@@ -99,14 +104,21 @@ fn quiet(phase: Option<&str>, valo: Option<&str>) -> bool {
     matches!(phase, None | Some("None" | "Lobby")) && matches!(valo, None | Some("MENUS"))
 }
 
+fn may_install(first: bool, focused: bool, playing: bool, phase: Option<&str>, valo: Option<&str>) -> bool {
+    (first || !focused) && !playing && quiet(phase, valo)
+}
+
 fn auto(a: &mut App) {
     let first = !std::mem::replace(&mut a.update.checked, true);
-    let Some(v) = a.update.signed.as_ref().map(|s| s.version.clone()).filter(|_| first) else { return };
-    let tried = crate::store::get("rw-auto-update").is_some_and(|t| t == v);
-    if tried || !crate::store::settings().auto_update || crate::offscreen() || std::env::var("KAIRO_READONLY").is_ok() || !quiet(a.phase.as_deref(), a.vph.as_deref()) {
+    let Some(v) = a.update.signed.as_ref().map(|s| s.version.clone()) else { return };
+    let tried = crate::store::get(TRIED).is_some_and(|t| t == v);
+    let busy = ["downloading", "installing"].contains(&a.update.state.as_str());
+    let focused = a.ui.window().with_winit_window(|w: &winit::window::Window| w.has_focus()).unwrap_or(false);
+    let playing = crate::jeu_lance::PLAYING.load(Ordering::SeqCst);
+    if tried || busy || crate::offscreen() || std::env::var("KAIRO_READONLY").is_ok() || !may_install(first, focused, playing, a.phase.as_deref(), a.vph.as_deref()) {
         return;
     }
-    crate::store::set("rw-auto-update", v);
+    a.update.state.clear();
     install(a);
 }
 
@@ -141,9 +153,96 @@ pub fn parse_news(text: &str) -> Vec<News> {
     out
 }
 
+const NAMED: [(&str, &[&str]); 14] = [
+    ("lol", &["League", "ARAM", "Faille"]),
+    ("valo", &["VALORANT"]),
+    ("tft", &["TFT"]),
+    ("deadlock", &["Deadlock"]),
+    ("rivals", &["Marvel Rivals"]),
+    ("apex", &["Apex"]),
+    ("cs2", &["CS2", "Counter-Strike"]),
+    ("fortnite", &["Fortnite"]),
+    ("dota", &["Dota"]),
+    ("rocket", &["Rocket League"]),
+    ("pubg", &["PUBG"]),
+    ("spire", &["Slay the Spire"]),
+    ("tetrio", &["TETR.IO"]),
+    ("echecs", &["checs", "Lichess", "Chess.com"]),
+];
+
+fn named(text: &str) -> Vec<&'static str> {
+    let text = text.replace("Rocket League", "Rocket_");
+    NAMED.iter().filter(|(g, words)| if *g == "rocket" { text.contains("Rocket_") } else { words.iter().any(|w| text.contains(w)) }).map(|x| x.0).collect()
+}
+
+fn game_of_news(title: &str, text: &str, route: &str) -> &'static str {
+    let (head, body) = (named(title), named(text));
+    if let [one] = head[..] {
+        return one;
+    }
+    match body[..] {
+        [one] if head.is_empty() => one,
+        [] if head.is_empty() && !text.contains("jeux") && !["", "accueil", "semaine", "nouveautes", "reglages"].contains(&route.split('/').next().unwrap_or_default()) => {
+            let owner = crate::owner_of(route.split('/').next().unwrap_or_default()).unwrap_or_default();
+            NAMED.iter().find(|x| x.0 == owner).map_or("", |x| x.0)
+        }
+        _ => "",
+    }
+}
+
+fn joined(blocks: Vec<crate::NewsBlock>) -> Vec<crate::NewsBlock> {
+    let mut out: Vec<crate::NewsBlock> = vec![];
+    for b in blocks {
+        match out.last_mut().filter(|_| b.kind == 2) {
+            Some(last) => last.text = ss(if last.text.is_empty() { b.text.to_string() } else { format!("{}\n{}", last.text, b.text) }),
+            None => out.push(b),
+        }
+    }
+    out
+}
+
+fn columns(list: Vec<crate::NewsBlock>) -> [Vec<crate::NewsBlock>; 2] {
+    let mut out = [vec![], vec![]];
+    let mut tall = [0usize; 2];
+    for b in list {
+        let i = usize::from(tall[1] < tall[0]);
+        tall[i] += 76 + 20 * b.text.chars().count().div_ceil(62) + if b.route.is_empty() { 0 } else { 26 };
+        out[i].push(b);
+    }
+    out
+}
+
 pub fn open_news(a: &mut App) {
-    let pages = parse_news(crate::lang::pick(CHANGES, CHANGES_EN)).into_iter().map(|(v, d, blocks)| crate::NewsPage { installed: v == VERSION, version: ss(v), date: ss(d), blocks: crate::ms(blocks) }).collect();
-    a.data().set_news(crate::ms(pages));
+    a.update.news = (VERSION.into(), String::new());
+    render_news(a);
+}
+
+fn render_news(a: &mut App) {
+    let (version, game) = a.update.news.clone();
+    let pages = parse_news(crate::lang::pick(CHANGES, CHANGES_EN));
+    let versions = pages.iter().map(|p| crate::Opt { key: ss(format!("news:{}", p.0)), label: ss(&p.0), sub: ss(&p.1), on: p.0 == version, ..Default::default() }).collect();
+    let Some((_, date, blocks)) = pages.into_iter().find(|p| p.0 == version) else { return };
+    let french = parse_news(CHANGES).into_iter().find(|p| p.0 == version).map(|p| p.2).unwrap_or_default();
+    let mut blocks = blocks;
+    for (b, f) in blocks.iter_mut().zip(&french) {
+        b.game = ss(game_of_news(&f.title, &f.text, &f.route));
+    }
+    let blocks = joined(blocks);
+    let count = blocks.len();
+    let chip = |g: &str, name: &str| crate::Opt { key: ss(format!("newsgame:{g}")), label: ss(name), icon: ss(g), on: game == g, ..Default::default() };
+    let mut games = vec![chip("", tr!("Tous les jeux", "All games"))];
+    games.extend(crate::annee::GAMES.iter().filter(|g| blocks.iter().any(|b| b.game == g.0)).map(|g| chip(g.0, g.1)));
+    let [left, right] = columns(blocks.into_iter().filter(|b| game.is_empty() || b.game == game).collect());
+    a.data().set_news(crate::NewsPage {
+        installed: version == VERSION,
+        count: ss(if count > 1 { tf!("{count} nouveautés", "{count} new things") } else { tr!("1 nouveauté", "1 new thing").to_string() }),
+        version: ss(version),
+        date: ss(date),
+        versions: crate::ms(versions),
+        games: crate::ms(games),
+        left: crate::ms(left),
+        right: crate::ms(right),
+    });
 }
 
 pub fn after_update(a: &mut App) {
@@ -252,6 +351,7 @@ fn install(a: &mut App) {
             Ok(path) => {
                 a.update.state = "installing".into();
                 render(a);
+                crate::store::set(TRIED, s.version);
                 if std::process::Command::new(&path).args(["/P", "/UPDATE", "/R"]).spawn().is_ok() {
                     let _ = slint::quit_event_loop();
                 } else {
@@ -268,6 +368,16 @@ fn install(a: &mut App) {
 }
 
 pub fn action(a: &mut App, key: &str) -> bool {
+    if let Some(v) = key.strip_prefix("news:") {
+        a.update.news = (v.into(), String::new());
+        render_news(a);
+        return true;
+    }
+    if let Some(g) = key.strip_prefix("newsgame:") {
+        a.update.news.1 = g.into();
+        render_news(a);
+        return true;
+    }
     match key {
         "update-go" => install(a),
         "update-later" => {
@@ -304,8 +414,23 @@ mod tests {
         let n = parse_news(CHANGES);
         assert!(n.iter().any(|p| p.0 == VERSION));
         assert!(n.iter().all(|p| !p.1.is_empty() && !p.2.is_empty()));
+        assert!(may_install(true, true, false, None, None) && may_install(false, false, false, Some("Lobby"), Some("MENUS")));
+        assert!(!may_install(false, true, false, None, None) && !may_install(true, false, true, None, None) && !may_install(true, false, false, Some("InProgress"), None));
         assert!(quiet(None, None) && quiet(Some("Lobby"), Some("MENUS")));
         assert!(!quiet(Some("InProgress"), None) && !quiet(Some("ChampSelect"), None) && !quiet(None, Some("INGAME")));
+    }
+
+    #[test]
+    fn news_find_their_game() {
+        assert_eq!(game_of_news("CS2 : ton argent", "", "c-stats"), "cs2");
+        assert_eq!(game_of_news("Rocket League en direct", "", "g-direct"), "rocket");
+        assert_eq!(game_of_news("Tes défis League", "", "defis"), "lol");
+        assert_eq!(game_of_news("Un joueur", "Pour League, TFT et VALORANT.", "o-stats"), "");
+        assert_eq!(game_of_news("Le bon moment", "Dans plusieurs jeux.", "s-stats"), "");
+        let list = joined(parse_news("## 1, x\n#### Mieux\n- un\n- deux").remove(0).2);
+        assert_eq!((list.len(), list[0].text.lines().count()), (1, 2));
+        let [l, r] = columns(parse_news(CHANGES).remove(1).2);
+        assert!(l.len().abs_diff(r.len()) < 12 && !r.is_empty());
     }
 
     #[test]

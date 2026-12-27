@@ -160,8 +160,8 @@ msgstr "Weapons unavailable"
 msgid "Arrêter"
 msgstr "Stop"
 
-msgid "Au-dessus du numéro, les éliminations de ton équipe. En dessous, celles des adversaires. En bas, ton score de combat ; le trait est la moyenne de la partie. "
-msgstr "Above the number, your team's kills. Below, the enemies'. At the bottom, your combat score; the line is the game average. "
+msgid "Au-dessus du numéro, les éliminations de ton équipe. En dessous, celles des adversaires. En bas, ton score de combat à chaque manche. Le trait gris montre le score moyen des joueurs. "
+msgstr "Above the number, your team's kills. Below, the enemies'. At the bottom, your combat score each round. The grey line is the average score of all players. "
 
 msgid "Aucun Riot ID enregistré."
 msgstr "No saved Riot ID."
@@ -2114,3 +2114,54 @@ msgstr "Show the answer"
 
 msgid "Le petit moteur de Kairo peut se tromper."
 msgstr "Kairo's small engine can be wrong."
+
+msgid "Autres versions"
+msgstr "Other versions"
+
+msgid "Changer de jeu"
+msgstr "Switch game"
+
+msgid "Ne plus afficher"
+msgstr "Don't show again"
+
+msgid "Possédé"
+msgstr "Owned"
+
+msgid "Tu as tous les skins de ce pack"
+msgstr "You own every skin in this bundle"
+
+msgid "Nom d'un skin ou d'un accessoire"
+msgstr "Name of a skin or accessory"
+
+msgid "Kairo te prévient quand un souhait arrive dans ta boutique"
+msgstr "Kairo tells you when a wish reaches your shop"
+
+msgid "Aucun skin ni accessoire avec ce nom."
+msgstr "No skin or accessory with this name."
+
+msgid "Écris les premières lettres, puis clique sur ce que tu veux."
+msgstr "Type the first letters, then click what you want."
+
+msgid "Choisis ton rang visé"
+msgstr "Choose your target rank"
+
+msgid "Atteint"
+msgstr "Reached"
+
+msgid "Titre"
+msgstr "Title"
+
+msgid ". Sans étiquette : passe premium."
+msgstr ". No label: premium pass."
+
+msgid "Aucun ami avec ce nom."
+msgstr "No friend with this name."
+
+msgid "Pas dans VALORANT"
+msgstr "Not in VALORANT"
+
+msgid "Masquer les amis absents"
+msgstr "Hide absent friends"
+
+msgid "Afficher les amis absents"
+msgstr "Show absent friends"

@@ -402,8 +402,8 @@ async fn fetch(page: &str, me: &str) -> Value {
     match page {
         "v-boutique" => {
             let shop = async { valo("pd", "POST", &format!("/store/v3/storefront/{me}"), Some(json!({}))).await.unwrap_or(Value::Null) };
-            let (front, wallet, skins) = tokio::join!(shop, pd(format!("/store/v1/wallet/{me}")), own(SKIN));
-            json!({"front": front, "wallet": wallet, SKIN: skins})
+            let (front, wallet, skins, cards, sprays, buddies, flex, titles) = tokio::join!(shop, pd(format!("/store/v1/wallet/{me}")), own(SKIN), own(CARD), own(SPRAY), own(BUDDY), own(FLEX), own(TITLE));
+            json!({"front": front, "wallet": wallet, SKIN: skins, CARD: cards, SPRAY: sprays, BUDDY: buddies, FLEX: flex, TITLE: titles})
         }
         "v-equipement" => {
             let (l, s, c, k, ti, sp, b) = tokio::join!(pd(format!("/personalization/v3/players/{me}/playerloadout")), own(SKIN), own(CHROMA), own(CARD), own(TITLE), own(SPRAY), own(BUDDY));
@@ -674,6 +674,7 @@ fn skin_item(c: &CompteState, cat: &Cat, id: &str, price: i64, act: String) -> O
         color: tint(s.color),
         star: ss(format!("vc-wish:{}", s.id)),
         starred: wishes().contains(&s.id),
+        mine: own,
         ..Default::default()
     })
 }
@@ -684,7 +685,8 @@ fn thing_item(c: &CompteState, cat: &Cat, kind: &str, id: &str, price: i64) -> O
     }
     let x = cat.things.get(id)?;
     let wide = matches!(x.kind, "Carte" | "Player card");
-    Some(VcItem { pic: ss(&x.pic), name: ss(&x.name), sub: ss(x.kind), price: ss(if price > 0 { fr(price) } else { String::new() }), color: tint(PLAIN), wide, ..Default::default() })
+    let mine = [CARD, SPRAY, BUDDY, FLEX, TITLE].iter().any(|k| has(c, k, id));
+    Some(VcItem { star: ss(format!("vc-wish:{id}")), starred: wishes().iter().any(|w| w == id), mine, pic: ss(&x.pic), name: ss(&x.name), sub: ss(if mine { tr!("Déjà à toi", "Already yours") } else { x.kind }), price: ss(if price > 0 { fr(price) } else { String::new() }), color: tint(PLAIN), wide, ..Default::default() })
 }
 
 fn cost(v: &Value) -> i64 {
@@ -722,6 +724,7 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
             value: ss(fr(now)),
             tag: ss(if full > now { fr(full) } else { String::new() }),
             part: if open { 1.0 } else { 0.0 },
+            mine: complete(b, c, cat),
             items: ms(items),
             ..Default::default()
         });
@@ -744,8 +747,9 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
     out.extras = ms(list(&f["AccessoryStore"]["AccessoryStoreOffers"]).filter_map(|o| thing_item(c, cat, &low(&o["Offer"]["Rewards"][0]["ItemTypeID"]), &low(&o["Offer"]["Rewards"][0]["ItemID"]), cost(&o["Offer"]["Cost"]))).collect());
     out.extras_left = ss(left(int(&f["AccessoryStore"]["AccessoryStoreRemainingDurationInSeconds"]) - gone));
     let wish = wishes();
+    let sold: HashSet<String> = list(&f["AccessoryStore"]["AccessoryStoreOffers"]).map(|o| low(&o["Offer"]["Rewards"][0]["ItemID"])).collect();
     let today: HashSet<usize> = offers.iter().filter_map(|x| cat.at.get(x).copied()).collect();
-    out.note = ss(match wish.iter().filter_map(|w| cat.at.get(w)).filter(|n| today.contains(n)).map(|n| cat.skins[*n].name.clone()).collect::<Vec<_>>() {
+    out.note = ss(match wish.iter().filter_map(|w| cat.at.get(w)).filter(|n| today.contains(n)).map(|n| cat.skins[*n].name.clone()).chain(wish.iter().filter(|w| sold.contains(*w)).filter_map(|w| cat.things.get(w)).map(|x| x.name.clone())).collect::<Vec<_>>() {
         l if l.is_empty() => String::new(),
         l => tf!("Dans ta boutique aujourd'hui : {}.", "In your shop today: {}.", l.join(", ")),
     });
@@ -753,7 +757,7 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
     out.wish = ms(wish
         .iter()
         .filter_map(|w| {
-            let mut i = skin_item(c, cat, w, 0, String::new())?;
+            let Some(mut i) = skin_item(c, cat, w, 0, String::new()) else { return thing_item(c, cat, "", w, 0) };
             let n = cat.at.get(w);
             let seen: Vec<i64> = list(&days).filter(|d| d["me"] == c.me.as_str() && list(&d["skins"]).any(|s| s.as_str().is_some_and(|s| cat.at.get(s) == n))).map(|d| int(&d["day"])).collect();
             if let (Some(last), true) = (seen.iter().max(), i.sub != tr!("Déjà à toi", "Already yours")) {
@@ -764,13 +768,48 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
         })
         .collect());
     let q = fold(c.wq.trim());
-    out.picks = ms(if q.chars().count() < 2 { vec![] } else { cat.skins.iter().filter(|s| !s.tier.is_empty() && fold(&s.name).contains(&q)).take(12).filter_map(|s| skin_item(c, cat, &s.id, 0, String::new())).collect() });
+    out.picks = ms(guesses(cat, &q)
+        .into_iter()
+        .filter_map(|id| {
+            let mut i = skin_item(c, cat, &id, 0, String::new()).or_else(|| thing_item(c, cat, "", &id, 0))?;
+            i.act = i.star.clone();
+            Some(i)
+        })
+        .collect());
     out.lines = ms(list(&days)
         .filter(|d| d["me"] == c.me.as_str())
         .skip(1)
         .take(30)
         .map(|d| VcLine { name: ss(crate::text::date_long(int(&d["day"]) * 3_600_000 - 86_400_000)), items: ms(list(&d["skins"]).filter_map(|s| skin_item(c, cat, s.as_str()?, 0, String::new())).collect()), ..Default::default() })
         .collect());
+}
+
+fn complete(b: &Value, c: &CompteState, cat: &Cat) -> bool {
+    let mut skins = list(&b["Items"]).filter(|i| low(&i["Item"]["ItemTypeID"]) == SKIN).filter_map(|i| skin_item(c, cat, &low(&i["Item"]["ItemID"]), 0, String::new())).peekable();
+    skins.peek().is_some() && skins.all(|i| i.mine)
+}
+
+fn rank(name: &str, q: &str) -> Option<usize> {
+    let name = fold(name);
+    if name.starts_with(q) {
+        Some(0)
+    } else if name.split(|x: char| !x.is_alphanumeric()).any(|w| w.starts_with(q)) {
+        Some(1)
+    } else {
+        (q.chars().count() > 1 && name.contains(q)).then_some(2)
+    }
+}
+
+fn guesses(cat: &Cat, q: &str) -> Vec<String> {
+    if q.is_empty() {
+        return vec![];
+    }
+    let skins = cat.skins.iter().filter(|s| !s.tier.is_empty()).filter_map(|s| Some((rank(&s.name, q)?, 0, s.name.clone(), s.id.clone())));
+    let things = cat.things.iter().filter(|(_, x)| !x.pic.is_empty()).filter_map(|(id, x)| Some((rank(&x.name, q)?, 1, x.name.clone(), id.clone())));
+    let mut all: Vec<_> = skins.chain(things).collect();
+    all.sort();
+    all.dedup_by(|a, b| a.1 == 1 && b.1 == 1 && a.2 == b.2);
+    all.into_iter().take(12).map(|x| x.3).collect()
 }
 
 fn worn<'a>(c: &'a CompteState, gun: &str) -> &'a Value {
@@ -934,16 +973,19 @@ fn group(a: &App, c: &CompteState, out: &mut VcData) {
         VcItem {
             act: ss(if f.online && !here && live { format!("vc-ask:{id}") } else { String::new() }),
             name: ss(&id),
-            sub: ss(if here { tr!("Dans ton groupe", "In your party").to_string() } else { [f.state.clone(), maps.get(&f.map).map(|m| m.0.clone()).unwrap_or_default(), if f.party > 1 { tf!("groupe de {}", "party of {}", f.party) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ") }),
+            sub: ss(if here { tr!("Dans ton groupe", "In your party") } else { &f.state }),
+            price: ss(if here { String::new() } else { [maps.get(&f.map).map(|m| m.0.clone()).unwrap_or_default(), if f.party > 1 { tf!("groupe de {}", "party of {}", f.party) } else { String::new() }].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ") }),
             on: f.free,
-            pic: ss(if f.card.is_empty() { String::new() } else { format!("https://media.valorant-api.com/playercards/{}/smallart.png", f.card) }),
+            pic: ss(if f.card.is_empty() { String::new() } else { format!("https://media.valorant-api.com/playercards/{}/wideart.png", f.card) }),
             badge: ss(tiers.get(&f.tier).filter(|_| f.tier > 2).map(|t| t.icon.as_str()).unwrap_or_default()),
             color: tint(PLAIN),
             ..Default::default()
         }
     };
     out.asks = ms(c.friends.iter().map(&person).filter(|x| !x.act.is_empty()).take(30).collect());
-    out.friends = ms(c.friends.iter().filter(|f| q.is_empty() || fold(&f.name).contains(&q)).take(c.shown).map(&person).collect());
+    let (near, away): (Vec<&Friend>, Vec<&Friend>) = c.friends.iter().filter(|f| q.is_empty() || fold(&f.name).contains(&q)).partition(|f| f.online);
+    out.friends = ms(near.into_iter().map(&person).collect());
+    out.away = ms(away.into_iter().map(&person).collect());
 }
 
 pub fn party_state(searching: bool, wait: usize, leader: bool, sec: i64) -> (String, String) {
@@ -1073,6 +1115,7 @@ fn prize(c: &CompteState, cat: &Cat, r: &Value, sub: String) -> Option<VcItem> {
         thing_item(c, cat, "", &id, 0)?
     };
     x.star = ss("");
+    x.mine = false;
     x.sub = ss(sub);
     Some(x)
 }
@@ -1096,11 +1139,10 @@ fn pass(c: &CompteState, cat: &Cat, out: &mut VcData) {
         out.pass_text = ss(pass_plan(&xps, at as usize, got, (x.2 - now + 86_399_999) / 86_400_000));
         let mut soon = steps.iter().enumerate().skip(at as usize).filter_map(|(i, s)| prize(c, cat, &s["reward"], tf!("Niveau {}", "Level {}", i + 1)));
         out.pass_next = soon.next().unwrap_or_default();
-        out.extras = ms(soon.take(8).collect());
-        let (mut free, mut chapters, mut n) = (vec![], vec![], 0i64);
+        let (mut chapters, mut n) = (vec![], 0i64);
         for (i, h) in list(&p["content"]["chapters"]).enumerate() {
             let from = n;
-            let items: Vec<VcItem> = list(&h["levels"])
+            let mut items: Vec<VcItem> = list(&h["levels"])
                 .enumerate()
                 .filter_map(|(k, s)| {
                     let lv = from + k as i64 + 1;
@@ -1110,14 +1152,15 @@ fn pass(c: &CompteState, cat: &Cat, out: &mut VcData) {
                 })
                 .collect();
             n += list(&h["levels"]).count() as i64;
-            free.extend(list(&h["freeRewards"]).filter_map(|r| {
+            items.extend(list(&h["freeRewards"]).filter_map(|r| {
                 let mut x = prize(c, cat, r, if at >= n { tf!("Niveau {n}, atteint", "Level {n}, reached") } else { tf!("Niveau {n}", "Level {n}") })?;
                 x.on = at >= n;
+                x.off = ss(tr!("Gratuit", "Free"));
                 Some(x)
             }));
-            chapters.push(VcLine { name: ss(if h["isEpilogue"] == true { tr!("Épilogue", "Epilogue").into() } else { tf!("Chapitre {}", "Chapter {}", i + 1) }), sub: ss(tf!("Niveaux {} à {n}", "Levels {} to {n}", from + 1)), items: ms(items), ..Default::default() });
+            chapters.push(VcLine { tag: ss(if h["isEpilogue"] == true { tr!("Épilogue", "Epilogue").into() } else { (i + 1).to_string() }), part: share(at - from, n - from), name: ss(if h["isEpilogue"] == true { tr!("Épilogue", "Epilogue").into() } else { tf!("Chapitre {}", "Chapter {}", i + 1) }), sub: ss(tf!("Niveaux {} à {n}", "Levels {} to {n}", from + 1)), items: ms(items), ..Default::default() });
         }
-        out.pass_free = ms(free);
+        out.pass_at = chapters.iter().position(|l: &VcLine| l.part < 1.0).unwrap_or(chapters.len().saturating_sub(1)) as i32;
         out.lines = ms(chapters);
     }
     out.heads = ms(cat
@@ -1144,7 +1187,7 @@ fn aim(a: &App, c: &CompteState, out: &mut VcData) {
     let pic = |t: i64| ss(tiers.get(&t).filter(|_| t > 2).map(|x| x.icon.as_str()).unwrap_or_default());
     let (at, rr, goal) = (int(&c.rank["tier"]), int(&c.rank["rr"]), store::load::<i64>(GOAL).unwrap_or(0));
     out.rank_name = ss(tiers.get(&at).filter(|_| at > 2).map(|x| format!("{}, {rr} RR", x.name)).unwrap_or_else(|| tr!("Non classé", "Unranked").into()));
-    out.rank_pic = pic(at);
+    out.rank_pic = if at > 2 { pic(at) } else { ss(tiers.get(&0).map(|x| x.icon.as_str()).unwrap_or_default()) };
     out.goal_pic = pic(goal);
     out.goal_part = if at > 2 && goal > 2 { share(crate::valo_api::rr_total(at, rr) - 300, goal.min(25) * 100 - 300) } else { 0.0 };
 }
@@ -1191,7 +1234,7 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
     let goal: i64 = store::load(GOAL).unwrap_or(0);
     let label = |t: i64| tiers.get(&t).map(|x| x.name.clone()).unwrap_or_default();
     out.goal = ss(if goal > 2 { label(goal) } else { tr!("Choisir un rang", "Choose a rank").into() });
-    out.goals = ms((3..=27).filter(|t| !label(*t).is_empty()).map(|t| opt(format!("vc-goal:{t}"), label(t), t == goal)).collect());
+    out.goals = ms((3..=27).filter(|t| !label(*t).is_empty()).map(|t| Opt { icon: ss(a.valo.d.as_ref().and_then(|d| d.tiers.get(&t)).map(|x| x.icon.as_str()).unwrap_or_default()), ..opt(format!("vc-goal:{t}"), label(t), t == goal) }).collect());
     let at = int(&c.rank["tier"]);
     let earned: Vec<i64> = list(&c.rank["earned"]).map(int).collect();
     out.goal_text = ss(match (goal > 2, at > 2) {
@@ -1667,6 +1710,18 @@ mod tests {
         assert_eq!(party_state(true, 0, true, 83).0, "Recherche en cours");
         assert_eq!(party_state(false, 2, true, 0).0, "En attente de 2 joueurs");
         assert_eq!(party_state(false, 0, false, 0).0, "Prêt à jouer");
+    }
+
+    #[test]
+    fn suggestions_start_with_the_name() {
+        assert_eq!((rank("Reaver Vandal", "rea"), rank("Vandal Reaver", "rea"), rank("Vandal", "dal")), (Some(0), Some(1), Some(2)));
+        assert_eq!((rank("Vandal", "d"), rank("Vandal", "x")), (None, None));
+        let mut cat = Cat::default();
+        cat.things.insert("a".into(), Thing { kind: "Graffiti", name: "Faucheur".into(), pic: "p".into() });
+        cat.things.insert("b".into(), Thing { kind: "Graffiti", name: "Le faucheur".into(), pic: "p".into() });
+        cat.things.insert("c".into(), Thing { kind: "Titre", name: "Faucheur".into(), pic: String::new() });
+        assert_eq!(guesses(&cat, "f"), ["a", "b"]);
+        assert!(guesses(&cat, "").is_empty());
     }
 
     #[test]

@@ -72,8 +72,20 @@ pub fn avatar_or(fallback: &str) -> String {
     }
 }
 
+fn recents(old: &str, now: &str) -> Vec<String> {
+    let mut out = vec![now.to_string()];
+    out.extend(old.split(',').filter(|g| !g.is_empty() && *g != now).map(String::from));
+    out.truncate(4);
+    out
+}
+
 pub fn render_games(a: &App) {
-    let list = [
+    let old = crate::store::get("rw-jeux").unwrap_or_default();
+    let last = recents(&old, &a.game);
+    if last.join(",") != old {
+        crate::store::set("rw-jeux", last.join(","));
+    }
+    let mut list = [
         ("lol", "League of Legends", tr!("Profil et builds", "Profile and builds")),
         ("valo", "VALORANT", tr!("Rangs et agents", "Ranks and agents")),
         ("tft", "Teamfight Tactics", tr!("Decks et objets", "Comps and items")),
@@ -89,6 +101,8 @@ pub fn render_games(a: &App) {
         ("tetrio", "TETR.IO", tr!("Rang et records", "Rank and records")),
         ("echecs", tr!("Échecs", "Chess"), tr!("Chess.com et Lichess", "Chess.com and Lichess")),
     ];
+    let seen = crate::store::get("rw-onboarded").is_some();
+    list.sort_by_key(|g| last.iter().position(|x| x == g.0).filter(|_| seen).unwrap_or(last.len()));
     let d = a.data();
     d.set_games(ms(list.iter().map(|(k, n, s)| GameCard { key: ss(k), name: ss(n), sub: ss(s), art: ss(format!("cover:{k}")), on: a.game == *k }).collect::<Vec<_>>()));
     d.set_lol_mark(ss(if crate::net::game_icon("lol").is_some() { "local:lol" } else { "" }));
@@ -657,7 +671,6 @@ fn flag<'a>(s: &'a mut Settings, key: &str) -> Option<&'a mut bool> {
         "ovWorth" => &mut s.ov_worth,
         "flashLeft" => &mut s.flash_left,
         "focusLock" => &mut s.focus_lock,
-        "autoUpdate" => &mut s.auto_update,
         "ovEnabled" => &mut s.ov_enabled,
         "autoOpenLive" => &mut s.auto_open_live,
         "followGame" => &mut s.follow_game,
@@ -667,6 +680,7 @@ fn flag<'a>(s: &'a mut Settings, key: &str) -> Option<&'a mut bool> {
         "autoSpells" => &mut s.auto_spells,
         "autoItems" => &mut s.auto_items,
         "closeToTray" => &mut s.close_to_tray,
+        "welcomeScreen" => &mut s.welcome_screen,
         "tiltAdvice" => &mut s.tilt_advice,
         "reducedMotion" => &mut s.reduced_motion,
         "colorSafe" => &mut s.color_safe,
@@ -807,7 +821,7 @@ pub fn render_settings(a: &mut App) {
             gopt("autoOpenRecap", tr!("Ouvrir le récap à la fin de la partie", "Open the recap at the end of the game"), tr!("Dès la fin d'une partie League (ARAM compris), Kairo affiche ton récap : stat phare, KDA, objets et tableau des scores.", "As soon as a League game ends (ARAM included), Kairo shows your recap: key stat, KDA, items and scoreboard."), s.auto_open_recap),
             gopt("autoAccept", tr!("Accepter la partie automatiquement", "Accept games automatically"), tr!("Kairo accepte à ta place quand une partie League est trouvée. Tu as 2 secondes pour refuser.", "Kairo accepts for you when a League game is found. You have 2 seconds to decline."), s.auto_accept),
             gopt("startup", tr!("Lancer Kairo avec Windows", "Start Kairo with Windows"), tr!("Kairo démarre à l'ouverture de ta session.", "Kairo starts when you sign in."), startup_enabled()),
-            gopt("autoUpdate", tr!("Mises à jour automatiques", "Automatic updates"), tr!("Au lancement, Kairo installe la nouvelle version puis redémarre. Jamais pendant une partie.", "At startup, Kairo installs the new version then restarts. Never during a game."), s.auto_update),
+            gopt("welcomeScreen", tr!("Écran de bienvenue", "Welcome screen"), tr!("Affiche ton pseudo et ton rang en grand à l'ouverture de Kairo.", "Shows your name and rank in large when Kairo opens."), s.welcome_screen),
             gopt("closeToTray", tr!("Réduire dans la zone de notification", "Minimize to the notification area"), tr!("Fermer la fenêtre garde Kairo actif près de l'horloge, pour les overlays et l'import auto.", "Closing the window keeps Kairo running near the clock, for overlays and auto import."), s.close_to_tray),
         ]),
         sub: ss(&a.settings.sub),
@@ -1667,6 +1681,13 @@ mod tests {
         assert_eq!(v.name.as_str(), "Deck");
         assert_eq!(v.stats.row_data(0).unwrap().value.as_str(), "3,50");
         assert_eq!(v.traits.row_data(0).unwrap().row_count(), 1);
+    }
+
+    #[test]
+    fn last_games_come_first() {
+        assert_eq!(recents("", "lol"), ["lol"]);
+        assert_eq!(recents("lol,valo,cs2,tft", "cs2"), ["cs2", "lol", "valo", "tft"]);
+        assert_eq!(recents("lol,valo,cs2,tft", "pubg"), ["pubg", "lol", "valo", "cs2"]);
     }
 
     #[test]

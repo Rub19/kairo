@@ -1,4 +1,4 @@
-import { Theme, Badge, Motion, Act, Api, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, LinkBtn, Seg, Select, AutoSwitch, Bar, Strip, StatBox, BadgeView, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Toggle, PageHead, SearchBox, Page, Opt, Chip, PartyTag } from "theme.slint";
+import { Theme, OwnedMark, Badge, Motion, Act, Api, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, LinkBtn, Seg, Select, AutoSwitch, Bar, Strip, StatBox, BadgeView, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Toggle, PageHead, SearchBox, Page, Opt, Chip, PartyTag } from "theme.slint";
 import { ScoreRing, ScoreBadge } from "score.slint";
 import { Data, MatchRow, PlayerChip, LpData, ChartData, ShareData, RuneTree, ItemStep, IOptRow, CounterCell, JungleData, PlayerCard, DmgBar, MuChamp, FavItem, CollCard, Ability, LivePick, LiveTile, PickSheet, SavedCard } from "data.slint";
 import { CardGrid } from "analyses.slint";
@@ -1369,12 +1369,10 @@ export component HomeView inherits Rectangle {
                             }
                             if Data.profile.games-loading: Skeleton { rows: 4; }
                             if !Data.profile.games-loading && Data.profile.empty-title != "": Small { text: Data.profile.empty-title; }
-                            for m[i] in Data.matches: VerticalLayout {
-                                if i < 7: MatchLine {
-                                    m: m;
-                                    index: i;
-                                    avail: Theme.win-w - 470px;
-                                }
+                            for i in min(7, Data.matches.length): MatchLine {
+                                m: Data.matches[i];
+                                index: i;
+                                avail: Theme.win-w - 470px;
                             }
                         }
                     }
@@ -1484,9 +1482,7 @@ export component HomeView inherits Rectangle {
                                         clicked => { Act.act("go:profil"); }
                                     }
                                 }
-                                for f[i] in Data.profile.perfs: VerticalLayout {
-                                    if i < 4: PerfRow { f: f; }
-                                }
+                                for i in min(4, Data.profile.perfs.length): PerfRow { f: Data.profile.perfs[i]; }
                             }
                         }
                         if k == "clips": Card {
@@ -2387,6 +2383,7 @@ component SkinTile inherits Rectangle {
             background: Theme.panel2;
             clip: true;
             Pic { url: root.c.pic; radius: 12px; fit: ImageFit.cover; dim: root.c.owned ? 1 : 0.55; }
+            if root.c.owned: OwnedMark { x: (parent.width - self.size) / 2; y: (parent.height - self.size) / 2; }
         }
         Text { text: root.c.title; color: Theme.text; font-size: 13px; font-weight: 600; overflow: elide; }
         Small { text: root.c.sub; color: root.c.owned ? Theme.teal : Theme.muted; font-size: 12px; overflow: elide; }
@@ -3676,6 +3673,7 @@ component CollTile inherits Rectangle {
                 transform-scale: p.hover && !Motion.reduced ? 1.04 : 1;
                 animate transform-scale { duration: Motion.fast; easing: ease-out; }
             }
+            if root.c.owned && Data.coll.own.length > 0 && !Data.coll.own[0].on: OwnedMark { x: (parent.width - self.size) / 2; y: (parent.height - self.size) / 2; }
         }
         VerticalLayout {
             spacing: 2px;

@@ -318,7 +318,7 @@ impl App {
         self.ui.global::<Theme>().set_game(ss(g));
         self.data().set_game(ss(g));
         page_misc::render_games(self);
-        welcome::enter(self);
+        welcome::skip(self);
         let saved = store::get(&format!("rw-route-{g}")).map(|r| normalize_route(&r)).filter(|r| !r.is_empty());
         let home = match g {
             "valo" => "v-accueil",

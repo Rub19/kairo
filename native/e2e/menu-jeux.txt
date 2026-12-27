@@ -1,0 +1,10 @@
+wait 1500
+click Changer de jeu
+wait 800
+snap ouvert
+expect Slay the Spire 2
+click PUBG
+wait 2500
+click Changer de jeu
+wait 800
+snap apres-pubg

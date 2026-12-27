@@ -1,0 +1,110 @@
+import { Theme, Motion, Act, Press, Card, Num, Small, Select, LinkBtn, PageHead, Page, Opt } from "theme.slint";
+import { GameMark } from "mark.slint";
+import { Data, NewsBlock } from "data.slint";
+
+component Logo inherits Rectangle {
+    in property <string> game;
+    in property <length> size: 30px;
+    width: root.size;
+    height: root.size;
+    if root.game != "": GameMark { game: root.game; size: root.size; }
+    if root.game == "": Image { source: Data.logo; width: 100%; height: 100%; }
+}
+
+component GameChip inherits Rectangle {
+    in property <Opt> o;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border-width: root.o.on ? 2px : 1px;
+    border-color: root.o.on ? Theme.accent : p.hover ? Theme.line : transparent;
+    accessible-role: button;
+    accessible-label: root.o.label;
+    accessible-checkable: true;
+    accessible-checked: root.o.on;
+    accessible-action-default => { Act.act(root.o.key); }
+    animate border-color { duration: Motion.fast; }
+    p := Press { ring-radius: 12px; clicked => { Act.act(root.o.key); } }
+    Logo { x: 6px; y: 6px; game: root.o.icon; size: 30px; opacity: root.o.on || p.hover ? 1 : 0.72; }
+}
+
+component NewsTile inherits Card {
+    in property <NewsBlock> b;
+    HorizontalLayout {
+        padding: 18px;
+        spacing: 14px;
+        VerticalLayout { alignment: start; Logo { game: root.b.game; size: 34px; } }
+        VerticalLayout {
+            alignment: start;
+            horizontal-stretch: 1;
+            spacing: 5px;
+            Text { text: root.b.title; font-size: 15.5px; font-weight: 600; color: Theme.text; wrap: word-wrap; }
+            if root.b.text != "": Text { text: root.b.text; font-size: 14px; color: Theme.muted; wrap: word-wrap; }
+            if root.b.route != "": HorizontalLayout {
+                alignment: start;
+                padding-top: 3px;
+                LinkBtn { label: @tr("Essayer"); clicked => { Act.act("try:" + root.b.route); } }
+            }
+        }
+    }
+}
+
+export component NewsView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        max-w: 1240px;
+        top-key: Data.news.version;
+        PageHead { title: @tr("Nouveautés"); }
+        Card {
+            VerticalLayout {
+                padding: 22px;
+                spacing: 18px;
+                HorizontalLayout {
+                    spacing: 18px;
+                    Num { text: Data.news.version; font-size: 46px; font-weight: 700; horizontal-alignment: left; horizontal-stretch: 0; }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 3px;
+                        Text { text: Data.news.count; font-size: 15px; font-weight: 600; color: Theme.text; }
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 10px;
+                            Small { text: Data.news.date; font-size: 13.5px; }
+                            if Data.news.installed: Small { text: @tr("Installée"); font-size: 13.5px; color: Theme.teal; }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Select { options: Data.news.versions; label: @tr("Autres versions"); list-width: 260px; min-width: 190px; }
+                    }
+                }
+                if Data.news.games.length > 2: HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    for g in Data.news.games: GameChip { o: g; }
+                }
+            }
+        }
+        HorizontalLayout {
+            padding-top: 14px;
+            padding-bottom: 40px;
+            spacing: 14px;
+            VerticalLayout {
+                alignment: start;
+                spacing: 14px;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                for b in Data.news.left: NewsTile { b: b; }
+            }
+            VerticalLayout {
+                alignment: start;
+                spacing: 14px;
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                for b in Data.news.right: NewsTile { b: b; }
+            }
+        }
+    }
+}
