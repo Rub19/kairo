@@ -46,7 +46,9 @@ wait 600
 click Choisis l'adversaire
 wait 500
 click Akali
-waitfor Premier choix|30000
+wait 6000
+scrollto Premier choix|700,300
+expect Premier choix
 snap 07-contre
 go analyses/amis
 wait 900
