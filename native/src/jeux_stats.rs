@@ -645,6 +645,12 @@ impl Sum {
     }
 }
 
+fn versus_score(wr: f64, n: f64, kda: f64, more: Vec<(&str, String, f64)>) -> crate::HomeData {
+    let mut lines = vec![(tr!("Victoires", "Wins"), pct0(wr), wr * 100.0), ("KDA", d2(kda), crate::score::part(kda, 3.0))];
+    lines.extend(more);
+    crate::score::card(tf!("{} de victoires", "{} win rate", pct0(wr)), n, lines)
+}
+
 fn count(n: f64, word: &str) -> String {
     format!("{} {word}{}", fr(n as i64), crate::lang::s(n as usize))
 }
@@ -708,6 +714,8 @@ fn deadlock(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, no
     out.sub = ss(tf!("{}, {} heures en partie", "{}, {} hours in game", count(all.n, tr!("partie", "game")), fr((minutes / 60.0) as i64)));
     out.big = stat(pct1(all.wr()), tr!("de victoires", "win rate"), good(all.wr() >= 0.5));
     let mut stats = vec![stat(d2(all.kda()), "KDA", 0), stat(format!("{} / {} / {}", d1(all.k / all.n), d1(all.d / all.n), d1(all.a / all.n)), tr!("Par partie", "Per game"), 0), stat(fr((total("net_worth") / minutes) as i64), tr!("Âmes par minute", "Souls per minute"), 0)];
+    let souls = total("net_worth") / minutes;
+    out.score = versus_score(all.wr(), all.n, all.kda(), vec![(tr!("Âmes par minute", "Souls per minute"), fr(souls as i64), crate::score::part(souls, 1000.0))]);
     let shots = get("precision");
     let weight: f64 = list(&shots).map(|h| num(&h["matches_played"])).sum();
     if weight > 0.0 && !recent {
@@ -794,6 +802,8 @@ fn dota(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, now: i
     out.big = stat(pct1(wins / n), tr!("de victoires", "win rate"), good(wins / n >= 0.5));
     if total("kills").1 > 0.0 {
         let (k, d, a) = (total("kills").0, total("deaths").0, total("assists").0);
+        let gold = mean("gold_per_min");
+        out.score = versus_score(wins / n, n, (k + a) / d.max(1.0), if gold > 0.0 { vec![(tr!("Or par minute", "Gold per minute"), fr(gold as i64), crate::score::part(gold, 450.0))] } else { vec![] });
         out.stats = ms(vec![stat(crate::dota::ratio(k, d, a), "KDA", 0), stat(format!("{} / {} / {}", d1(mean("kills")), d1(mean("deaths")), d1(mean("assists"))), tr!("Par partie", "Per game"), 0), stat(fr(mean("gold_per_min") as i64), tr!("Or par minute", "Gold per minute"), 0), stat(fr(mean("last_hits") as i64), tr!("Derniers coups", "Last hits"), 0)]);
     }
     let kinds = get("modes");
@@ -859,6 +869,8 @@ fn fortnite(out: &mut GsData, v: &Value, recent: bool) {
         return;
     }
     out.sub = ss(tf!("{}, {} heures de jeu", "{}, {} hours played", count(n, tr!("partie", "game")), fr((num(&o["minutesPlayed"]) / 60.0) as i64)));
+    let (wr, kd, per) = (num(&o["winRate"]) / 100.0, num(&o["kd"]), num(&o["kills"]) / n);
+    out.score = crate::score::card(tf!("{} de victoires", "{} win rate", pct1(wr)), n, vec![(tr!("Victoires", "Wins"), pct1(wr), crate::score::part(wr, 0.05)), ("K/D", d2(kd), crate::score::part(kd, 1.0)), (tr!("Kills par partie", "Kills per game"), d1(per), crate::score::part(per, 1.5))]);
     out.big = stat(fr(num(&o["wins"]) as i64), if num(&o["wins"]) >= 2.0 { tr!("Tops 1", "Wins") } else { tr!("Top 1", "Win") }, 0);
     out.stats = ms(vec![stat(pct1(num(&o["winRate"]) / 100.0), tr!("de victoires", "win rate"), 0), stat(d2(num(&o["kd"])), "K/D", good(num(&o["kd"]) >= 1.0)), stat(fr(num(&o["kills"]) as i64), "Kills", 0), stat(d1(num(&o["killsPerMatch"])), tr!("Kills par partie", "Kills per game"), 0), stat(fr(num(&o["playersOutlived"]) as i64), tr!("Joueurs battus", "Players beaten"), 0)]);
     let mut modes: Vec<(f64, GsMode)> = [("solo", "Solo", "top10", "Top 10"), ("duo", "Duo", "top5", "Top 5"), ("squad", tr!("Section", "Squad"), "top3", "Top 3")]
@@ -969,6 +981,7 @@ fn rivals(out: &mut GsData, v: &Value, faces: &Value) {
     out.sub = ss(if level > 0 { tf!("Niveau {level}, {}", "Level {level}, {}", count(all.n, tr!("partie", "game"))) } else { count(all.n, tr!("partie", "game")) });
     if all.n > 0.0 {
         out.big = stat(pct1(all.wr()), tr!("de victoires", "win rate"), good(all.wr() >= 0.5));
+        out.score = versus_score(all.wr(), all.n, all.kda(), vec![]);
         out.stats = ms(vec![stat(d2(all.kda()), "KDA", 0), stat(fr(all.k as i64), "Kills", 0), stat(fr(all.a as i64), tr!("Aides", "Assists"), 0), stat(fr((num(&o["ranked"]["total_mvp"]) + num(&o["unranked"]["total_mvp"])) as i64), "MVP", 0)]);
     }
     out.modes = ms(sorted(vec![(tr!("Classé", "Ranked").into(), ranked), (tr!("Partie rapide", "Quick Match").into(), quick)]).iter().filter(|m| m.1.n > 0.0).map(|(k, s)| s.mode(k)).collect());
@@ -1094,11 +1107,17 @@ fn counter_strike(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, games: &[P
             if decided > 0.0 {
                 stats.insert(0, stat(pct0(own.w / decided), tr!("de victoires", "win rate"), good(own.w / decided >= 0.5)));
             }
+            let mut lines = vec![("K/D", d2(own.kd()), crate::score::part(own.kd(), 1.0))];
+            if decided > 0.0 {
+                lines.insert(0, (tr!("Victoires", "Wins"), pct0(own.w / decided), own.w / decided * 100.0));
+            }
             let known: Vec<&Played> = games.iter().filter(|p| p.heads.is_some() && p.kills > 0).collect();
             if !known.is_empty() {
                 let (heads, kills) = (known.iter().filter_map(|p| p.heads).sum::<i64>() as f64, known.iter().map(|p| p.kills).sum::<i64>() as f64);
                 stats.push(stat(pct0((heads / kills).min(1.0)), tr!("Tirs à la tête", "Headshots"), 0));
+                lines.push((tr!("Tirs à la tête", "Headshots"), pct0((heads / kills).min(1.0)), crate::score::part(heads / kills, 0.45)));
             }
+            out.score = crate::score::card(tf!("K/D de {}", "{} K/D", d2(own.kd())), own.n, lines);
             out.stats = ms(stats);
         }
     } else {
@@ -1111,6 +1130,8 @@ fn counter_strike(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, games: &[P
         let mut stats = vec![stat(pct0(at("total_kills_headshot") / kills.max(1.0)), tr!("Tirs à la tête", "Headshots"), 0), stat(pct0(at("total_shots_hit") / at("total_shots_fired").max(1.0)), tr!("Précision", "Accuracy"), 0), stat(fr(at("total_mvps") as i64), "MVP", 0)];
         if sane {
             out.big = stat(d2(kills / deaths), "K/D", good(kills >= deaths));
+            let (heads, hit, won) = (at("total_kills_headshot") / kills.max(1.0), at("total_shots_hit") / at("total_shots_fired").max(1.0), at("total_wins") / at("total_rounds_played").max(1.0));
+            out.score = crate::score::card(tf!("K/D de {}", "{} K/D", d2(kills / deaths)), 0.0, vec![("K/D", d2(kills / deaths), crate::score::part(kills / deaths, 1.0)), (tr!("Manches gagnées", "Rounds won"), pct0(won), won * 100.0), (tr!("Tirs à la tête", "Headshots"), pct0(heads), crate::score::part(heads, 0.45)), (tr!("Précision", "Accuracy"), pct0(hit), crate::score::part(hit, 0.2))]);
             stats.insert(0, stat(fr(kills as i64), "Kills", 0));
             stats.push(stat(pct0(at("total_wins") / at("total_rounds_played").max(1.0)), tr!("Manches gagnées", "Rounds won"), 0));
         } else {

@@ -555,6 +555,17 @@ fn collect(out: &mut GsData, games: &[Match], me: &str) {
     out.big = stat(pct1(wins / n), tr!("de victoires", "win rate"), good(wins / n >= 0.5));
     let per = |f: fn(&Player) -> i64| d1(sum(&mine, f) / n);
     let (goals, shots) = (sum(&mine, |p| p.goals), sum(&mine, |p| p.shots));
+    let (points, saves) = (sum(&mine, |p| p.score) / n, sum(&mine, |p| p.saves) / n);
+    out.score = crate::score::card(
+        tf!("{} de victoires", "{} win rate", pct1(wins / n)),
+        n,
+        vec![
+            (tr!("Victoires", "Wins"), pct1(wins / n), wins / n * 100.0),
+            (tr!("Score moyen", "Average score"), d1(points), crate::score::part(points, 350.0)),
+            (tr!("Buts par partie", "Goals per game"), d1(goals / n), crate::score::part(goals / n, 0.8)),
+            (tr!("Arrêts par partie", "Saves per game"), d1(saves), crate::score::part(saves, 1.2)),
+        ],
+    );
     out.stats = ms(vec![stat(per(|p| p.score), tr!("Score moyen", "Average score"), 0), stat(per(|p| p.goals), tr!("Buts par partie", "Goals per game"), 0), stat(per(|p| p.assists), tr!("Passes par partie", "Assists per game"), 0), stat(per(|p| p.saves), tr!("Arrêts par partie", "Saves per game"), 0), stat(if shots > 0.0 { pct0(goals / shots) } else { "-".into() }, tr!("Tirs marqués", "Shots scored"), 0)]);
     out.strip = ms(mine.iter().take(20).map(|(m, p)| m.won(p)).collect());
     let split = |key: &dyn Fn(&Match) -> String| {

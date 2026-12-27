@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Your Kairo score on every profile
+<!-- v-profil -->
+A score out of 1000 sums up your games, with the details next to it. It is on League, VALORANT and TFT profiles, and in the stats of other games.
+
 ### VALORANT: your level curve
 <!-- v-profil -->
 Your profile shows your account level and XP game after game.

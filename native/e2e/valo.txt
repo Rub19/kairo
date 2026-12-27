@@ -24,6 +24,8 @@ click Tous les actes
 wait 800
 snap 02-profil
 snap 02a-profil
+expect Score Kairo
+snap 02d-score
 scrollto Ton niveau de compte|700,500
 expect Ton niveau de compte
 snap 02c-niveau

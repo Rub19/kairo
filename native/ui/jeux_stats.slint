@@ -1,5 +1,6 @@
 import { Theme, Act, Press, Pic, T, Small, Num, Primary, Ghost, Seg, Select, Bar, Card, Skeleton, Empty, Page } from "theme.slint";
 import { Data, GsLine, GsList, GsMode, GsGame } from "data.slint";
+import { ScoreCard } from "score.slint";
 import { WrapBanner } from "wrapped.slint";
 
 component DarkStat inherits VerticalLayout {
@@ -353,6 +354,7 @@ export component GameStatsView inherits Rectangle {
             if Data.gs.tip-title != "": Tip { }
             if Data.gs.setup: Setup { room: root.room; }
             if Data.gs.loading: Skeleton { rows: 5; row-height: 72px; }
+            if Data.gs.score.metrics.length > 0 && !Data.gs.setup && !Data.gs.loading: ScoreCard { h: Data.gs.score; }
             if Data.gs.modes.length > 0: HorizontalLayout {
                 spacing: 14px;
                 for m[i] in Data.gs.modes: ModeCard { m: m; first: i == 0; preferred-width: 200px; min-width: 0px; horizontal-stretch: i == 0 ? 1.4 : 1; }

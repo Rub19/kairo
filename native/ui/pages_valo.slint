@@ -1,4 +1,5 @@
 import { Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
+import { ScoreCard } from "score.slint";
 import { VMini } from "carte.slint";
 import { VHeads, VProgress } from "valo_compte.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -321,6 +322,7 @@ export component VProfileView inherits Rectangle {
                     }
                 }
             }
+            if Data.vprofile.home.metrics.length > 0: ScoreCard { h: Data.vprofile.home; }
             if Data.vprofile.own: VHeads { padding-top: 6px; }
             HorizontalLayout {
                 spacing: 22px;

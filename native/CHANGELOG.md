@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Ton Score Kairo sur chaque profil
+<!-- v-profil -->
+Une note sur 1000 résume tes parties, avec le détail à côté. Elle est sur les profils League, VALORANT et TFT, et dans les stats des autres jeux.
+
 ### VALORANT : la courbe de ton niveau
 <!-- v-profil -->
 Ton profil montre ton niveau de compte et ton XP au fil des parties.

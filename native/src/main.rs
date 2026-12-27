@@ -81,6 +81,7 @@ mod problemes;
 mod defis;
 mod ranger;
 mod sensi;
+mod score;
 mod store;
 mod tetrio;
 mod text;

@@ -36,7 +36,10 @@ export struct LpData { total: string, tone: int, span: string, path: string, poi
 export struct Versus { label: string, mine: string, theirs: string }
 
 export struct TopChamp { splash: string, name: string, games: string, time: string, wr: string, share: float, tone: int, route: string }
+export struct HomeMetric { label: string, value: string, delta: string, tone: int, path: string, part: float }
+export struct HomeData { ready: bool, count: string, queue: string, queues: [Opt], score: string, score-arc: string, score-title: string, score-sub: string, metrics: [HomeMetric] }
 export struct ProfileData {
+    score: HomeData,
     ask: bool, loading: bool, error: string, splash: string, avatar: string, level: string, name: string, tag: string, quick: [Stat],
     sub: string, tabs: [Opt], show-filters: bool, queue-label: string, queue-opts: [Opt], champ-label: string, champ-opts: [Opt], results: [Opt], periods: [Opt], period-label: string,
     show-session: bool, session-empty: bool, session-last: string, session: [Stat], session-strip: [bool], session-note: string, insights: [AnBar], goal-text: string, pin-label: string, versus-title: string, versus: [Versus],
@@ -122,7 +125,7 @@ export struct TftDeckV { tier: string, tier-tone: int, name: string, tags: [stri
 export struct HomeHide { news: bool }
 export struct TftDecksData { held: [Opt], held-label: string, none: bool, loading: bool, error: string, sub: string, text: string, decks: [TftDeckV] }
 export struct TftRow { place: string, top: bool, queue: string, when: string, level: string, units: [TftUnitV], traits: [TftTraitV] }
-export struct TftProfileData { loading: bool, error: string, avatar: string, level: string, name: string, tag: string, quick: [Stat], rank: RankRow, top-traits: [Perf], top-units: [Perf], games: [TftRow], empty: bool, more: string, more-enabled: bool, habits: [string] }
+export struct TftProfileData { score: HomeData, loading: bool, error: string, avatar: string, level: string, name: string, tag: string, quick: [Stat], rank: RankRow, top-traits: [Perf], top-units: [Perf], games: [TftRow], empty: bool, more: string, more-enabled: bool, habits: [string] }
 export struct VDayAgent { icon: string, text: string }
 export struct VDayHead { title: string, record: string, wr: string, tone: int, kda: string, hs: string, rr: string, rr-tone: int, agents: [VDayAgent] }
 export struct VTri { x: int, y: int, up: bool, icon: string }
@@ -133,8 +136,6 @@ export struct VRowV {
     kpr: string, adr: string, acs: string, hs: string, dm: bool, team1: [PlayerChip], team2: [PlayerChip],
 }
 export struct VWeapon { icon: string, agent: bool, label: string, kills: string, part: string, value: float }
-export struct HomeMetric { label: string, value: string, delta: string, tone: int, path: string }
-export struct HomeData { ready: bool, count: string, queue: string, queues: [Opt], score: string, score-arc: string, score-title: string, score-sub: string, metrics: [HomeMetric] }
 export struct VProfileData { own: bool,
     ask: bool,
     queue-label: string, act: string, acts: [Opt], tris: [VTri], tri-text: string, hits: [string], hs-path: string, hs-text: string, hs-delta: string, hs-tone: int,
@@ -214,6 +215,7 @@ export struct GsList { title: string, note: string, lines: [GsLine] }
 export struct GsMode { title: string, sub: string, value: string, label: string, tone: int, bar: float, stats: [Stat] }
 export struct GsGame { items: [string], icon: string, title: string, sub: string, kda: string, kd: string, kd-tone: int, score: string, result: int, result-text: string, route: string }
 export struct GsData {
+    score: HomeData,
     ranks: [Opt], rank-label: string,    loading: bool, error: string, title: string, banner: string, avatar: string, name: string, sub: string, rank: string, rank-sub: string, badge: string, big: Stat, stats: [Stat], strip: [bool],
     button: string, button-key: string, periods: [Opt], modes: [GsMode], games: [GsGame], left: [GsList], right: [GsList], note: string, tip-title: string, tip-text: string, tip-button: string, tip-key: string,
     setup: bool, setup-title: string, setup-text: string, steps: [string], link: string, link-text: string, ask-name: bool, name-hint: string, platforms: [Opt], key-saved: string, setup-error: string, setup-foot: string, can-cancel: bool, can-edit: bool,

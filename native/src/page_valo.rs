@@ -1,6 +1,6 @@
 use crate::lang::Tr;
 use crate::net::valo;
-use crate::page_profile::{col, copy_text, iconed, lp_data, row, score_arc, score_view, spark, toned, txt, LpPt};
+use crate::page_profile::{col, copy_text, iconed, lp_data, row, score_view, spark, toned, txt, LpPt};
 use crate::store::settings;
 use crate::text::*;
 use crate::valo_api::*;
@@ -757,9 +757,9 @@ type Metric = (Tr, fn(&VStat) -> f64, usize, f64);
 const METRICS: [Metric; 5] = [(Tr("ACS", "ACS"), |s| s.acs, 0, 210.0), (Tr("K/D", "K/D"), |s| s.kd, 2, 1.0), (Tr("Dégâts par manche", "Damage per round"), |s| s.adr, 0, 140.0), (Tr("Headshots (%)", "Headshots (%)"), |s| s.hs * 100.0, 0, 22.0), (Tr("KAST (%)", "KAST (%)"), |s| s.kast * 100.0, 0, 70.0)];
 
 pub fn score_of(vals: &[f64], win: f64) -> i64 {
-    let mut parts: Vec<f64> = vals.iter().zip(METRICS).map(|(v, m)| (v / m.3).clamp(0.0, 1.5) / 1.5 * 100.0).collect();
+    let mut parts: Vec<f64> = vals.iter().zip(METRICS).map(|(v, m)| crate::score::part(*v, m.3)).collect();
     parts.push(win * 100.0);
-    (parts.iter().sum::<f64>() / parts.len() as f64).round() as i64
+    crate::score::total(&parts)
 }
 
 fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
@@ -773,7 +773,7 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
     let mut avgs = vec![];
     let metrics = METRICS
         .iter()
-        .map(|(label, f, dec, _)| {
+        .map(|(label, f, dec, reference)| {
             let vals: Vec<f64> = recent.iter().map(|s| f(s)).collect();
             let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
             let (old, new) = vals.split_at(vals.len().saturating_sub(5));
@@ -785,6 +785,7 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
                 delta: ss(delta.map(|d| crate::lang::dec(format!("{d:+.*}", dec))).unwrap_or_default()),
                 tone: delta.map(|d| good(d >= 0.0)).unwrap_or(0),
                 path: ss(spark(&vals, 304.0, 36.0)),
+                part: crate::score::part(mean(&vals), *reference) as f32 / 100.0,
             }
         })
         .collect();
@@ -796,9 +797,9 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
         count: ss(crate::text::last_games(mine.len())),
         queues: Default::default(),
         score: ss(score.to_string()),
-        score_arc: ss(score_arc(score)),
+        score_arc: ss(crate::score::arc(score)),
         score_title: ss(format!("{}, {}", all.record(), pct(all.rate()))),
-        score_sub: ss(tf!("{}, sur {n} parties", "{}, over {n} games", crate::page_profile::grade(score))),
+        score_sub: ss(tf!("{}, sur {n} parties", "{}, over {n} games", crate::score::word(score))),
         metrics: ms(metrics),
     }
 }
@@ -2219,7 +2220,7 @@ mod tests {
         assert_eq!(t.len(), 5);
         assert!(t[0].contains("Ascent") && t[1].contains("Bind") && t[2].contains("l'attaque"));
         assert!(tips(&[], [(0, 0); 2], (0, 0), 0.0).is_empty());
-        assert_eq!(score_of(&[210.0, 1.0, 140.0, 22.0, 70.0], 0.5), 64);
+        assert_eq!(score_of(&[210.0, 1.0, 140.0, 22.0, 70.0], 0.5), 639);
         assert_eq!((standing(3.0, &[1.0, 2.0, 3.0]), standing(1.0, &[1.0, 2.0, 3.0]), standing(1.0, &[1.0, 1.0, 1.0])), (100, 0, 50));
         let h = split_halves(vec![VRoundBtn::default(); 26], 12);
         assert_eq!(h.iter().map(|x| x.rounds.row_count()).collect::<Vec<_>>(), vec![12, 12, 2]);

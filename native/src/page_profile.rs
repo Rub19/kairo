@@ -559,11 +559,11 @@ pub fn home_score(played: &[&Game], wins: usize) -> i64 {
         .iter()
         .filter_map(|(_, f, _, reference)| {
             let v: Vec<f64> = played.iter().filter_map(|g| f(g)).collect();
-            (!v.is_empty()).then(|| (v.iter().sum::<f64>() / v.len() as f64 / reference).clamp(0.0, 1.5) / 1.5 * 100.0)
+            (!v.is_empty()).then(|| crate::score::part(v.iter().sum::<f64>() / v.len() as f64, *reference))
         })
         .collect();
     parts.push(wins as f64 / played.len() as f64 * 100.0);
-    (parts.iter().sum::<f64>() / parts.len() as f64).round() as i64
+    crate::score::total(&parts)
 }
 
 fn home_queue(id: i64, names: &std::collections::HashMap<i64, String>) -> String {
@@ -584,7 +584,7 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
     let recent: Vec<&Game> = played.iter().take(20).rev().cloned().collect();
     let metrics = METRICS
         .iter()
-        .filter_map(|(label, f, dec, _)| {
+        .filter_map(|(label, f, dec, reference)| {
             let vals: Vec<f64> = recent.iter().filter_map(|g| f(g)).collect();
             if vals.is_empty() {
                 return None;
@@ -599,6 +599,7 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
                 delta: ss(delta.map(|d| crate::lang::dec(format!("{}{d:.*}", if d >= 0.0 { "+" } else { "" }, dec))).unwrap_or_default()),
                 tone: delta.map(|d| good(d >= 0.0)).unwrap_or(0),
                 path: ss(spark(&vals, 304.0, 36.0)),
+                part: crate::score::part(avg, *reference) as f32 / 100.0,
             })
         })
         .collect();
@@ -614,9 +615,9 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
         queue: ss(if filter.queue == 0 { tr!("Toutes les files", "All queues").to_string() } else { home_queue(filter.queue, names) }),
         queues: ms(queues),
         score: ss(if plen > 0 { score.to_string() } else { "–".to_string() }),
-        score_arc: ss(if plen > 0 { score_arc(score) } else { String::new() }),
+        score_arc: ss(if plen > 0 { crate::score::arc(score) } else { String::new() }),
         score_title: ss(if plen > 0 { tf!("{wins}V {}D, {} %", "{wins}W {}L, {}%", plen - wins, (wins as f64 / plen as f64 * 100.0).round()) } else { tr!("Aucune partie", "No games").to_string() }),
-        score_sub: ss(if plen > 0 { tf!("{}, sur {plen} parties", "{}, over {plen} games", grade(score)) } else { String::new() }),
+        score_sub: ss(if plen > 0 { tf!("{}, sur {plen} parties", "{}, over {plen} games", crate::score::word(score)) } else { String::new() }),
         metrics: ms(metrics),
     }
 }
@@ -917,7 +918,9 @@ pub fn render(a: &mut App, rebuild_rows: bool) {
     };
     let filtered = st.filter != HistoryFilter::default();
     let (name, tag, level) = (st.sum.game_name.clone(), st.sum.tag_line.clone(), st.sum.summoner_level);
+    let home = home_data(&played, games, &st.filter, wins, &st.queues);
     let data = ProfileData {
+        score: home.clone(),
         ask: false,
         loading: false,
         error: ss(""),
@@ -1015,7 +1018,6 @@ pub fn render(a: &mut App, rebuild_rows: bool) {
     };
     let vis: Vec<Game> = if rebuild_rows { shown.iter().take(st.visible).cloned().collect() } else { vec![] };
     if own {
-        let home = home_data(&played, games, &st.filter, wins, &st.queues);
         a.data().set_home(home);
         crate::favs::home(a);
         fill_plus(a, &dd);
@@ -1706,7 +1708,7 @@ mod tests {
         assert_eq!(home_score(&[], 0), 0);
         let g = game();
         let s = home_score(&[&g], 1);
-        assert!((0..=100).contains(&s));
+        assert!((0..=1000).contains(&s));
     }
 
     fn game() -> Game {

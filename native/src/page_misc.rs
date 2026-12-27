@@ -1090,6 +1090,23 @@ fn trim_prefix(s: &str) -> String {
     t.strip_prefix('_').unwrap_or(t).to_string()
 }
 
+fn tft_score(s: &crate::history::TftSummary) -> crate::HomeData {
+    if s.games == 0 {
+        return Default::default();
+    }
+    let n = s.games as f64;
+    let firsts = s.wins as f64 / n;
+    crate::score::card(
+        tf!("{} de top 4", "{} top 4", pct0(s.top4)),
+        n,
+        vec![
+            (tr!("Place moyenne", "Average place"), d2(s.average), crate::score::part(8.0 - s.average, 3.5)),
+            ("Top 4", pct0(s.top4), s.top4 * 100.0),
+            (tr!("1res places", "1st places"), pct0(firsts), crate::score::part(firsts, 0.125)),
+        ],
+    )
+}
+
 fn render_tft_profile(a: &mut App) {
     let (Some(d), Some(games)) = (a.d.clone(), a.tft.games.as_ref()) else { return };
     let t = a.tft.data.clone();
@@ -1133,6 +1150,7 @@ fn render_tft_profile(a: &mut App) {
         .collect();
     let more = a.tft.more.clone();
     a.data().set_tft_profile(TftProfileData {
+        score: tft_score(&s),
         loading: false,
         error: ss(""),
         avatar: ss(img_icon(&d, a.tft.sum.profile_icon_id)),

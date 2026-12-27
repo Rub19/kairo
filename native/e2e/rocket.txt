@@ -59,4 +59,5 @@ go g-stats
 waitfor Tes records|8000
 expect 3 parties gardées
 expect Champions Field
+expect Score Kairo
 snap 6-stats
