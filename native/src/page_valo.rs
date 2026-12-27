@@ -797,9 +797,9 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
         count: ss(crate::text::last_games(mine.len())),
         queues: Default::default(),
         score: ss(score.to_string()),
-        score_arc: ss(crate::score::arc(score)),
+        score_arc: ss(crate::page_profile::score_arc(score)),
         score_title: ss(format!("{}, {}", all.record(), pct(all.rate()))),
-        score_sub: ss(tf!("{}, sur {n} parties", "{}, over {n} games", crate::score::word(score))),
+        score_sub: ss(tf!("{}, sur {n} parties", "{}, over {n} games", crate::page_profile::grade(score))),
         metrics: ms(metrics),
     }
 }
@@ -2220,7 +2220,7 @@ mod tests {
         assert_eq!(t.len(), 5);
         assert!(t[0].contains("Ascent") && t[1].contains("Bind") && t[2].contains("l'attaque"));
         assert!(tips(&[], [(0, 0); 2], (0, 0), 0.0).is_empty());
-        assert_eq!(score_of(&[210.0, 1.0, 140.0, 22.0, 70.0], 0.5), 639);
+        assert_eq!(score_of(&[210.0, 1.0, 140.0, 22.0, 70.0], 0.5), 64);
         assert_eq!((standing(3.0, &[1.0, 2.0, 3.0]), standing(1.0, &[1.0, 2.0, 3.0]), standing(1.0, &[1.0, 1.0, 1.0])), (100, 0, 50));
         let h = split_halves(vec![VRoundBtn::default(); 26], 12);
         assert_eq!(h.iter().map(|x| x.rounds.row_count()).collect::<Vec<_>>(), vec![12, 12, 2]);

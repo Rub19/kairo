@@ -2,7 +2,7 @@
 
 ### Your Kairo score on every profile
 <!-- v-profil -->
-A score out of 1000 sums up your games, with the details next to it. It is on League, VALORANT and TFT profiles, and in the stats of other games.
+A score out of 100 sums up your games, with the details next to it. It is on League, VALORANT and TFT profiles, and in the stats of other games.
 
 ### VALORANT: your level curve
 <!-- v-profil -->

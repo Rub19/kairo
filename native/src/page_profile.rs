@@ -615,9 +615,9 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
         queue: ss(if filter.queue == 0 { tr!("Toutes les files", "All queues").to_string() } else { home_queue(filter.queue, names) }),
         queues: ms(queues),
         score: ss(if plen > 0 { score.to_string() } else { "–".to_string() }),
-        score_arc: ss(if plen > 0 { crate::score::arc(score) } else { String::new() }),
+        score_arc: ss(if plen > 0 { score_arc(score) } else { String::new() }),
         score_title: ss(if plen > 0 { tf!("{wins}V {}D, {} %", "{wins}W {}L, {}%", plen - wins, (wins as f64 / plen as f64 * 100.0).round()) } else { tr!("Aucune partie", "No games").to_string() }),
-        score_sub: ss(if plen > 0 { tf!("{}, sur {plen} parties", "{}, over {plen} games", crate::score::word(score)) } else { String::new() }),
+        score_sub: ss(if plen > 0 { tf!("{}, sur {plen} parties", "{}, over {plen} games", grade(score)) } else { String::new() }),
         metrics: ms(metrics),
     }
 }
@@ -1708,7 +1708,7 @@ mod tests {
         assert_eq!(home_score(&[], 0), 0);
         let g = game();
         let s = home_score(&[&g], 1);
-        assert!((0..=1000).contains(&s));
+        assert!((0..=100).contains(&s));
     }
 
     fn game() -> Game {
