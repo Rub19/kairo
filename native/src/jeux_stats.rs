@@ -26,6 +26,74 @@ pub struct StatsState {
     msg: String,
     seq: u64,
     who: Option<i64>,
+    other: Option<Account>,
+}
+
+impl StatsState {
+    fn account(&self) -> Account {
+        self.other.clone().unwrap_or_else(|| account(&self.game))
+    }
+
+    fn me(&self) -> Option<i64> {
+        match &self.other {
+            Some(o) => o.name.parse().ok().filter(|_| ["cs2", "deadlock", "dota"].contains(&self.game.as_str())),
+            None => crate::page_jeux::steam_id(),
+        }
+    }
+
+    fn ready(&self) -> bool {
+        self.other.is_some() || ready(&self.game)
+    }
+
+    fn route(&self) -> Option<String> {
+        let (page, o) = (crate::joueurs::page(&self.game)?, self.other.as_ref()?);
+        Some(if self.me().is_some() { format!("{page}/j:{}", o.name) } else { format!("{page}/j:{}:{}", o.plat, enc(&o.name)) })
+    }
+}
+
+pub fn enc(x: &str) -> String {
+    x.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
+pub fn dec(x: &str) -> String {
+    let b = x.as_bytes();
+    let (mut out, mut i) = (vec![], 0);
+    while i < b.len() {
+        match (b[i], x.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())) {
+            (b'%', Some(c)) => {
+                out.push(c);
+                i += 3;
+            }
+            (c, _) => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+pub fn platforms(game: &str) -> &'static [(&'static str, &'static str)] {
+    guide(game).map_or(&[], |g| g.plats)
+}
+
+fn other(game: &str, x: &str) -> Account {
+    match x.split_once(':') {
+        Some((plat, name)) if !["cs2", "deadlock", "dota"].contains(&game) => Account { name: dec(name), plat: plat.into() },
+        _ => Account { name: x.into(), plat: String::new() },
+    }
+}
+
+pub fn show(a: &mut App, game: &str, arg: Option<String>) {
+    match arg.as_deref().and_then(|x| x.strip_prefix("j:")) {
+        Some(x) => open_as(a, game, None, Some(other(game, x))),
+        None => open(a, game, arg.and_then(|x| x.parse().ok())),
+    }
+}
+
+pub async fn steam_number(name: &str) -> Option<i64> {
+    let xml = ask(address(&format!("https://steamcommunity.com/id/{name}"), &[("xml", "1")])?, None).await.ok()?;
+    crate::dota::number_of(tag(&xml, "steamID64")?)
 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
@@ -192,7 +260,7 @@ fn address(base: &str, query: &[(&str, &str)]) -> Option<reqwest::Url> {
 
 fn sources(st: &StatsState) -> Vec<Source> {
     let game = st.game.as_str();
-    let me = crate::page_jeux::steam_id();
+    let me = st.me();
     let mut out = vec![];
     let keep = |key, url: String| Source { key, disk: format!("json:{url}"), job: Job::Keep(url), must: false };
     let mut json = |key: &'static str, disk: String, url: Option<reqwest::Url>, head: Option<(&'static str, String)>, must: bool| {
@@ -200,11 +268,11 @@ fn sources(st: &StatsState) -> Vec<Source> {
             out.push(Source { key, disk, job: Job::Json(url, head), must });
         }
     };
-    let key = key_of(game).filter(|_| ready(game));
-    let acc = account(game);
+    let key = key_of(game).filter(|_| st.ready());
+    let acc = st.account();
     match (game, me, &key) {
-        ("echecs", _, _) if ready(game) => out.push(Source { key: "joueur", disk: format!("stats:echecs:{}:{}", acc.plat, acc.name), job: Job::Chess(acc.plat.clone(), acc.name.trim().to_string()), must: true }),
-        ("pubg", _, _) if ready(game) => out.push(Source { key: "joueur", disk: format!("stats:pubg:{}:{}", acc.plat, acc.name), job: Job::Pubg(acc.name.clone(), acc.plat.clone()), must: true }),
+        ("echecs", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:echecs:{}:{}", acc.plat, acc.name), job: Job::Chess(acc.plat.clone(), acc.name.trim().to_string()), must: true }),
+        ("pubg", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:pubg:{}:{}", acc.plat, acc.name), job: Job::Pubg(acc.name.clone(), acc.plat.clone()), must: true }),
         ("deadlock", Some(id), _) => {
             let who = id.to_string();
             json("moi", format!("stats:dl:moi:{id}"), address(&format!("{DL}/players/steam"), &[("account_ids", who.as_str())]), None, false);
@@ -214,7 +282,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
             out.push(keep("heros", format!("{DL}/assets/heroes?language={}&only_active=true", crate::lang::full())));
             out.push(keep("rangs", format!("{DL}/assets/ranks?language={}", crate::lang::full())));
         }
-        ("tetrio", _, _) if ready(game) => {
+        ("tetrio", _, _) if st.ready() => {
             let name = acc.name.trim().to_lowercase();
             let base = if crate::tetrio::valid(&name) { format!("{}/{name}", crate::tetrio::API) } else { format!("{}/-", crate::tetrio::API) };
             for (key, path, must) in [("joueur", "", true), ("ligue", "/summaries/league", true), ("sprint", "/summaries/40l", false), ("blitz", "/summaries/blitz", false), ("zenith", "/summaries/zenith", false), ("parties", "/records/league/recent?limit=20", false)] {
@@ -243,12 +311,12 @@ fn sources(st: &StatsState) -> Vec<Source> {
             let span = if st.recent { "season" } else { "lifetime" };
             json("joueur", format!("stats:fn:{}:{}:{span}", acc.plat, acc.name), address("https://fortnite-api.com/v2/stats/br/v2", &[("name", acc.name.as_str()), ("accountType", acc.plat.as_str()), ("timeWindow", span)]), Some(("Authorization", k.clone())), true);
         }
-        ("fortnite", _, None) if ready(game) => {
+        ("fortnite", _, None) if st.ready() => {
             let span = if st.recent { "season" } else { "lifetime" };
             json("joueur", format!("stats:fn:{}:{}:{span}", acc.plat, acc.name), address(&format!("{RELAY}fortnite"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str()), ("span", span)]), None, true);
         }
-        ("apex", _, None) if ready(game) => json("joueur", format!("stats:apex:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}apex"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str())]), None, true),
-        ("rivals", _, _) if ready(game) => {
+        ("apex", _, None) if st.ready() => json("joueur", format!("stats:apex:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}apex"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str())]), None, true),
+        ("rivals", _, _) if st.ready() => {
             json("joueur", format!("stats:rivals:{}", acc.name), address(&format!("{RELAY}rivals"), &[("name", acc.name.as_str())]), None, true);
             out.push(Source { key: "heros", disk: "json:plus:rivals".into(), job: Job::Heroes, must: false });
         }
@@ -288,7 +356,7 @@ pub fn client() -> &'static reqwest::Client {
     WEB.get_or_init(|| reqwest::Client::builder().user_agent("Kairo").redirect(reqwest::redirect::Policy::none()).connect_timeout(Duration::from_secs(6)).timeout(Duration::from_secs(25)).build().unwrap_or_default())
 }
 
-async fn ask(url: reqwest::Url, head: Option<(&'static str, String)>) -> Result<String, String> {
+pub async fn ask(url: reqwest::Url, head: Option<(&'static str, String)>) -> Result<String, String> {
     let from = url.origin().ascii_serialization();
     let mut req = client().get(url);
     if let Some((name, value)) = head {
@@ -388,10 +456,14 @@ pub fn open(a: &mut App, game: &str, who: Option<i64>) {
     if game == "dota" {
         choose(who);
     }
+    open_as(a, game, who, None);
+}
+
+fn open_as(a: &mut App, game: &str, who: Option<i64>, other: Option<Account>) {
     let recent = a.gs.recent && a.gs.game == game;
     let acc = account(game);
     let plat = if acc.plat.is_empty() { guide(game).and_then(|g| g.plats.first()).map(|p| p.0.to_string()).unwrap_or_default() } else { acc.plat };
-    a.gs = StatsState { game: game.into(), seq: a.gs.seq + 1, recent, plat, who, ..Default::default() };
+    a.gs = StatsState { game: game.into(), seq: a.gs.seq + 1, recent, plat, who, other, ..Default::default() };
     a.data().set_gs_key(ss(""));
     a.data().set_gs_name(ss(acc.name));
     load(a);
@@ -448,6 +520,16 @@ fn load(a: &mut App) {
                 learn(&a.gs);
             }
             render(a);
+            if let Some(route) = a.gs.route().filter(|_| fine) {
+                let shown = a.data().get_gs();
+                let name = match &a.gs.other {
+                    Some(o) if a.gs.me().is_none() => o.name.clone(),
+                    _ => shown.name.to_string(),
+                };
+                let name = if name == "Counter-Strike 2" { tr!("Compte Steam", "Steam account").into() } else { name };
+                crate::joueurs::keep(&game, &route, &name, &shown.avatar);
+                a.render_tabs();
+            }
         });
     });
 }
@@ -511,7 +593,7 @@ fn past(game: &str, get: &dyn Fn(&str) -> Arc<Value>) -> Vec<(Past, String)> {
 
 fn learn(st: &StatsState) {
     let game = st.game.as_str();
-    let Some(who) = owner(game).filter(|_| st.who.is_none() && !st.data.contains_key("recherche")) else { return };
+    let Some(who) = owner(game).filter(|_| st.who.is_none() && st.other.is_none() && !st.data.contains_key("recherche")) else { return };
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
     if game == "fortnite" && !st.recent {
         let all = &get("joueur")["data"]["stats"]["all"]["overall"];
@@ -1226,8 +1308,8 @@ fn cs_bans(games: &[Played]) -> Vec<GsLine> {
 
 fn setup(out: &mut GsData, st: &StatsState, g: &Guide) {
     let key = key_of(&st.game);
-    out.setup = st.edit || !ready(&st.game);
-    out.can_edit = !out.setup;
+    out.setup = st.edit || !st.ready();
+    out.can_edit = !out.setup && st.other.is_none();
     out.can_cancel = st.edit;
     out.setup_title = ss(g.title);
     out.setup_text = ss(g.text);
@@ -1252,7 +1334,7 @@ pub fn banner(game: &str) -> String {
 fn build(st: &StatsState) -> GsData {
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
     let game = st.game.as_str();
-    let mut out = GsData { title: ss(tr!("Mes stats", "My stats")), banner: ss(banner(game)), error: ss(if st.edit { "" } else { st.err.as_str() }), ..Default::default() };
+    let mut out = GsData { title: ss(if st.other.is_some() { tr!("Stats du joueur", "Player stats") } else { tr!("Mes stats", "My stats") }), banner: ss(banner(game)), error: ss(if st.edit { "" } else { st.err.as_str() }), ..Default::default() };
     let steam = get("steam");
     out.name = ss(steam["name"].as_str().unwrap_or(match game {
         "fortnite" => "Fortnite",
@@ -1277,9 +1359,10 @@ fn build(st: &StatsState) -> GsData {
         "spire" => crate::spire::stats(&mut out),
         "pubg" => crate::pubg::stats(&mut out, &get("joueur"), st.recent),
         "tetrio" => crate::tetrio::stats(&mut out, &get),
-        "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &account(game).plat),
+        "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &st.account().plat, st.other.is_none()),
         "apex" => apex(&mut out, &get("joueur")),
         "rivals" => rivals(&mut out, &get("joueur"), &get("heros")),
+        _ if st.other.is_some() => counter_strike(&mut out, &get, &[]),
         _ => {
             let me = crate::page_jeux::steam_id().map(|i| (i + BASE_ID).to_string()).unwrap_or_default();
             let games: Vec<Played> = crate::cs2::games().into_iter().filter(|p| me.is_empty() || p.who == me).collect();
@@ -1302,6 +1385,7 @@ fn build(st: &StatsState) -> GsData {
     if ["apex", "rivals"].contains(&game) {
         let steam_closed = steam["public"] == false;
         out.note = ss(match (game, steam_closed) {
+            _ if st.other.is_some() => if game == "apex" { tr!("Données d'Apex Legends Status.", "Data from Apex Legends Status.") } else { tr!("Données de rivalstracker.com.", "Data from rivalstracker.com.") },
             (_, true) => tr!("Ton profil Steam est privé : Kairo ne peut pas lire tes succès.", "Your Steam profile is private: Kairo can't read your achievements."),
             ("apex", _) => tr!("Données d'Apex Legends Status et de Steam. Les parties une par une ne sont pas ouvertes au public.", "Data from Apex Legends Status and Steam. Individual games aren't publicly available."),
             _ => tr!("Données de rivalstracker.com et de Steam.", "Data from rivalstracker.com and Steam."),
@@ -1309,8 +1393,11 @@ fn build(st: &StatsState) -> GsData {
     }
     if let Some(g) = guide(game) {
         setup(&mut out, st, g);
-    } else if !["rocket", "spire"].contains(&game) && crate::page_jeux::steam_id().is_none() {
+    } else if !["rocket", "spire"].contains(&game) && st.me().is_none() {
         out.error = ss(tr!("Ouvre Steam une première fois sur ce PC pour que Kairo trouve ton compte.", "Open Steam once on this PC so Kairo can find your account."));
+    }
+    if st.other.is_some() {
+        (out.button, out.button_key) = (ss(tr!("Revenir à mes stats", "Back to my stats")), ss(format!("go:{}", crate::joueurs::page(game).unwrap_or_default())));
     }
     let main = if game == "deadlock" { "parties" } else { "joueur" };
     out.loading |= st.busy && !st.data.contains_key(main) && !st.data.contains_key("recherche");
@@ -1319,7 +1406,7 @@ fn build(st: &StatsState) -> GsData {
 
 pub fn render(a: &mut App) {
     let mut out = build(&a.gs);
-    if a.gs.who.is_none() && !out.setup && !out.loading && out.error.is_empty() {
+    if a.gs.who.is_none() && a.gs.other.is_none() && !out.setup && !out.loading && out.error.is_empty() {
         use slint::Model;
         let now = crate::annee::year_of(now_ms());
         let games: Vec<_> = [now - 1, now].iter().flat_map(|y| crate::annee::of(a, *y, &a.gs.game).games).collect();
@@ -1364,7 +1451,7 @@ fn save(a: &mut App) {
 }
 
 pub fn action(a: &mut App, key: &str) -> bool {
-    let (game, who) = (a.gs.game.clone(), a.gs.who);
+    let (game, who, other) = (a.gs.game.clone(), a.gs.who, a.gs.other.clone());
     match key {
         "gs-save" => save(a),
         "gs-edit" => {
@@ -1384,7 +1471,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
             } else if let Some(s) = key.strip_prefix("gs-span:") {
                 a.gs.recent = !s.is_empty();
                 if ["fortnite", "dota"].contains(&game.as_str()) {
-                    open(a, &game, who);
+                    open_as(a, &game, who, other);
                 } else {
                     render(a);
                 }

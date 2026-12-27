@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Cherche un joueur dans chaque jeu
+<!-- o-stats -->
+La barre du haut cherche maintenant un joueur dans presque tous les jeux. Pour League, TFT, VALORANT, Dota 2, Deadlock, CS2 et les échecs, elle propose des pseudos pendant que tu écris.
+
 ### Ton Score Kairo sur chaque profil
 <!-- v-profil -->
 Une note sur 100 résume tes parties. Son badge est en haut des profils League, VALORANT et TFT, et des stats des autres jeux.

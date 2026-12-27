@@ -22,6 +22,8 @@ pub struct SearchState {
     pub sel: usize,
     pub focused: bool,
     pub keys: Vec<String>,
+    pub found: Vec<crate::joueurs::Found>,
+    pub busy: bool,
 }
 
 #[derive(Default)]
@@ -99,12 +101,20 @@ pub fn rerender_current(a: &mut App) {
     }
 }
 
-fn run_search(a: &mut App) {
+pub fn run_search(a: &mut App) {
     let t = fold(a.search.q.trim());
     let q = a.search.q.trim().to_string();
     let mut opts: Vec<SearchOpt> = vec![];
     let mut keys: Vec<String> = vec![];
-    if a.game == "valo" {
+    if crate::joueurs::page(&a.game).is_some() {
+        for f in crate::joueurs::recent(&a.game, &t).into_iter().chain(crate::joueurs::direct(&a.game, &q)) {
+            if !keys.contains(&f.key) {
+                keys.push(f.key);
+                opts.push(f.opt);
+            }
+        }
+        a.data().set_search_empty(ss(if t.is_empty() { tr!("Écris le pseudo d'un joueur pour voir ses stats.", "Type a player's name to see their stats.") } else { tr!("Aucun joueur trouvé avec ce nom.", "No player found with this name.") }));
+    } else if a.game == "valo" {
         let all = if a.search.focused { seen_players() } else { vec![] };
         let score = |n: &str| if fold(n).starts_with(&t) { 0 } else if fold(n).contains(&t) { 1 } else { 2 };
         let mut list: Vec<_> = all.into_iter().filter(|p| t.is_empty() || fold(&format!("{}#{}", p.name, p.tag)).contains(&t)).collect();
@@ -143,7 +153,9 @@ fn run_search(a: &mut App) {
             keys.push(format!("lookup:{q}"));
             opts.push(SearchOpt { label: ss(&q), sub: ss(tr!("Chercher ce joueur", "Look up this player")), letter: ss(q.chars().next().map(String::from).unwrap_or_default()), ..Default::default() });
         }
-        if let Some(d) = a.d.clone() {
+        let tft = a.game == "tft";
+        let page = if tft { "t-profil" } else { "profil" };
+        if let Some(d) = a.d.clone().filter(|_| !tft) {
             if !t.is_empty() {
                 for (id, c) in d.champs.iter().filter(|(_, c)| fold(&c.name).contains(&t)).take(6) {
                     keys.push(format!("go:champion/{id}"));
@@ -159,16 +171,27 @@ fn run_search(a: &mut App) {
         let pinned: Vec<Value> = store::load("rw-pinned").unwrap_or_default();
         for p in pinned.iter().filter(|p| t.is_empty() || fold(p["name"].as_str().unwrap_or_default()).contains(&t)).take(6) {
             let name = p["name"].as_str().unwrap_or_default();
-            keys.push(format!("go:profil/{}", p["puuid"].as_str().unwrap_or_default()));
+            keys.push(format!("go:{page}/{}", p["puuid"].as_str().unwrap_or_default()));
             opts.push(SearchOpt { label: ss(name), sub: ss(tr!("Joueur épinglé", "Pinned player")), letter: ss(name.chars().next().map(String::from).unwrap_or_default()), ..Default::default() });
         }
         let recent: Vec<Value> = store::load("rw-recent").unwrap_or_default();
         for p in recent.iter().filter(|p| pinned.iter().all(|x| x["puuid"] != p["puuid"])).filter(|p| t.is_empty() || fold(p["name"].as_str().unwrap_or_default()).contains(&t)).take(4) {
             let name = p["name"].as_str().unwrap_or_default();
-            keys.push(format!("go:profil/{}", p["puuid"].as_str().unwrap_or_default()));
+            keys.push(format!("go:{page}/{}", p["puuid"].as_str().unwrap_or_default()));
             opts.push(SearchOpt { label: ss(name), sub: ss(tr!("Joueur récent", "Recent player")), letter: ss(name.chars().next().map(String::from).unwrap_or_default()), ..Default::default() });
         }
-        a.data().set_search_empty(ss(if a.search.focused && !t.is_empty() && opts.is_empty() { tr!("Aucun champion trouvé. Pour un joueur, écris Nom#TAG.", "No champion found. For a player, type Name#TAG.") } else { "" }));
+        a.data().set_search_empty(ss(if a.search.focused && !t.is_empty() && opts.is_empty() { if tft { tr!("Aucun joueur trouvé. Écris Nom#TAG.", "No player found. Type Name#TAG.") } else { tr!("Aucun champion trouvé. Pour un joueur, écris Nom#TAG.", "No champion found. For a player, type Name#TAG.") } } else { "" }));
+    }
+    for f in &a.search.found {
+        if opts.len() < 12 && !keys.contains(&f.key) && fold(&f.opt.label).contains(t.split('#').next().unwrap_or_default().trim()) {
+            keys.push(f.key.clone());
+            opts.push(f.opt.clone());
+        }
+    }
+    if !opts.is_empty() {
+        a.data().set_search_empty(ss(""));
+    } else if a.search.busy && a.search.focused {
+        a.data().set_search_empty(ss(tr!("Recherche…", "Searching…")));
     }
     let sel = a.search.sel.min(opts.len().saturating_sub(1));
     a.search.sel = sel;
@@ -188,10 +211,27 @@ fn search_pick(a: &mut App, i: usize) {
     a.search.q.clear();
     a.search.sel = 0;
     a.search.focused = false;
+    crate::joueurs::stop(a);
     a.data().set_search_text(ss(""));
     a.data().set_search_open(false);
-    if let Some(name) = k.strip_prefix("lookup:") {
+    if let Some((page, id)) = k.strip_prefix("steam:").and_then(|x| x.split_once(':')) {
+        let (page, id) = (page.to_string(), id.to_string());
+        spawn(async move {
+            let r = crate::jeux_stats::steam_number(&id).await;
+            on_ui(move |a| match r {
+                Some(n) => a.go(&format!("{page}/j:{n}")),
+                None => a.toast(tf!("Joueur introuvable : {id}", "Player not found: {id}")),
+            });
+        });
+        return;
+    }
+    let known = k.strip_prefix("riot:").and_then(|x| x.split_once(':'));
+    if let Some((region, id)) = known {
+        crate::public::note_region(region, id);
+    }
+    if let Some(name) = known.map(|x| x.1).or_else(|| k.strip_prefix("lookup:")) {
         let name = name.to_string();
+        let page = if a.game == "tft" { "t-profil" } else { "profil" };
         spawn(async move {
             let r = find_player(&name).await;
             on_ui(move |a| match r {
@@ -201,7 +241,7 @@ fn search_pick(a: &mut App, i: usize) {
                     recent.insert(0, serde_json::json!({"puuid": puuid, "name": name}));
                     recent.truncate(8);
                     store::save("rw-recent", &recent);
-                    a.go(&format!("profil/{puuid}"));
+                    a.go(&format!("{page}/{puuid}"));
                 }
                 Err(_) => a.toast(tf!("Joueur introuvable : {name}", "Player not found: {name}")),
             });
@@ -746,7 +786,7 @@ pub fn render_settings(a: &mut App) {
     let rank_lbl = RANK_FILTERS.iter().find(|x| x.0 == s.rank_filter).map(|x| x.1.get()).unwrap_or("");
     let games = kept_games();
     let lp = store::keys_with("rw-lp-").len();
-    let recent = store::load::<Vec<Value>>("rw-recent").map(|l| l.len()).unwrap_or(0);
+    let recent = store::load::<Vec<Value>>("rw-recent").map(|l| l.len()).unwrap_or(0) + store::keys_with("rw-vus-").iter().map(|k| store::load::<Vec<Value>>(k).map_or(0, |l| l.len())).sum::<usize>();
     let seen = seen_players().len();
     let armed = a.settings.armed.clone();
     let setrow = |title: String, help: String, btn: &str, key: &str, enabled: bool| SetRow { title: ss(title), help: ss(help), btn: ss(if armed == key { tr!("Confirmer", "Confirm") } else { btn }), key: ss(key), enabled, armed: armed == key };
@@ -888,6 +928,7 @@ fn clear_data(a: &mut App, what: &str) {
         }
         _ => {
             store::remove(&["rw-recent".to_string()]);
+            store::remove(&store::keys_with("rw-vus-"));
             a.toast(tr!("Recherches récentes oubliées", "Recent searches forgotten"));
         }
     }
@@ -1038,7 +1079,8 @@ fn render_decks(a: &mut App) {
     });
 }
 
-pub fn open_tft_profile(a: &mut App) {
+pub fn open_tft_profile(a: &mut App, puuid: Option<String>) {
+    let other = puuid.is_some();
     a.tft.games = None;
     a.tft.more = "idle".into();
     a.data().set_tft_profile(TftProfileData { loading: true, ..Default::default() });
@@ -1055,7 +1097,10 @@ pub fn open_tft_profile(a: &mut App) {
     });
     spawn(async move {
         let r: Result<_, String> = async {
-            let s = me().await?;
+            let s = match &puuid {
+                Some(p) => crate::lol::summoner(p).await?,
+                None => me().await?,
+            };
             let (q, raw, dd) = tokio::join!(ranked(&s.puuid), tft_history(&s.puuid, 0, 20), ddragon());
             Ok((s, q.unwrap_or_default(), raw?, dd?))
         }
@@ -1071,11 +1116,14 @@ pub fn open_tft_profile(a: &mut App) {
                         a.tft.more = "end".into();
                     }
                     a.tft.rank = q.remove("RANKED_TFT");
-                    crate::annee::tactics(&s.puuid, &list);
+                    if !other {
+                        crate::annee::tactics(&s.puuid, &list);
+                    }
                     a.tft.sum = s;
                     a.tft.games = Some(list);
                     a.d = Some(dd);
                     render_tft_profile(a);
+                    a.render_tabs();
                 }
                 Err(e) => a.data().set_tft_profile(TftProfileData { error: ss(crate::text::friendly_error(&e)), ..Default::default() }),
             }
@@ -1289,6 +1337,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
     if let Some(k) = key.strip_prefix("search:") {
         a.search.q = k.into();
         a.search.sel = 0;
+        crate::joueurs::suggest(a);
         run_search(a);
     } else if key == "search-focus" {
         a.search.focused = true;

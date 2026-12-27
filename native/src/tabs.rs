@@ -197,6 +197,11 @@ fn label(a: &App, route: &str) -> (String, String, String) {
             let name = if a.profile.sum.puuid == parts[1] && !a.profile.sum.game_name.is_empty() { a.profile.sum.game_name.clone() } else { tr!("Joueur", "Player").into() };
             (name, String::new(), PROFIL.into())
         }
+        p if p.ends_with("-stats") && parts.get(1).is_some_and(|x| x.starts_with("j:")) => (crate::joueurs::name_of(route).unwrap_or_else(|| tr!("Joueur", "Player").into()), String::new(), PROFIL.into()),
+        "t-profil" if parts.len() > 1 => {
+            let name = if a.tft.sum.puuid == parts[1] { a.tft.sum.game_name.clone() } else { tr!("Joueur", "Player").into() };
+            (name, String::new(), PROFIL.into())
+        }
         "v-agent" => a.valo.d.as_ref().and_then(|d| d.agents.get(*parts.get(1)?)).map(|x| (x.name.clone(), x.icon.clone(), String::new())).unwrap_or(("Agent".into(), String::new(), PROFIL.into())),
         "v-carte" => a.valo.d.as_ref().and_then(|d| d.places.get(*parts.get(1)?)).map(|x| (x.name.clone(), x.icon.clone(), String::new())).unwrap_or((tr!("Carte", "Map").into(), String::new(), crate::MAP.into())),
         "v-equipement" => (tr!("Équipement", "Loadout").into(), String::new(), crate::LAYERS.into()),

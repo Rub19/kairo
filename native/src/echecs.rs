@@ -191,7 +191,7 @@ pub fn lichess(user: &Value, lines: &str) -> Value {
     json!({"name": user["username"], "title": user["title"], "modes": modes, "games": games, "win": c["win"], "loss": c["loss"], "draw": c["draw"]})
 }
 
-pub fn stats(out: &mut GsData, v: &Value, site: &str) {
+pub fn stats(out: &mut GsData, v: &Value, site: &str, mine: bool) {
     let Some(name) = v["name"].as_str() else { return };
     let modes: Vec<&Value> = v["modes"].as_array().into_iter().flatten().collect();
     let games: Vec<&Value> = v["games"].as_array().into_iter().flatten().collect();
@@ -241,7 +241,7 @@ pub fn stats(out: &mut GsData, v: &Value, site: &str) {
                 score: ss(match r { 1 => tr!("Victoire", "Victory"), 2 => tr!("Défaite", "Defeat"), _ => tr!("Nulle", "Draw") }),
                 result: r as i32,
                 result_text: ss(g["gain"].as_i64().map(|x| format!("{x:+}")).unwrap_or_default()),
-                route: ss(crate::revue::route(g)),
+                route: ss(if mine { crate::revue::route(g) } else { String::new() }),
                 ..Default::default()
             }
         })
@@ -299,17 +299,17 @@ mod tests {
         let a = chesscom(&json!({"username": "moi"}), &json!({"chess_blitz": {"last": {"rating": 1201}, "best": {"rating": 1300}, "record": {"win": 6, "loss": 3, "draw": 1}}}), &months);
         assert_eq!((a["games"][0]["result"].as_i64(), a["games"][1]["result"].as_i64(), a["games"].as_array().unwrap().len()), (Some(0), Some(1), 2));
         let mut out = GsData::default();
-        stats(&mut out, &a, "chesscom");
+        stats(&mut out, &a, "chesscom", true);
         assert_eq!((out.games.row_count(), out.modes.row_count(), out.strip.row_count(), out.right.row_data(0).unwrap().lines.row_count()), (2, 1, 1, 2));
         assert_eq!(out.stats.row_data(0).unwrap().value, "60%");
         let who = |id: &str, r: i64, d: i64| json!({"user": {"id": id, "name": id}, "rating": r, "ratingDiff": d});
         let line = json!({"variant": "standard", "speed": "rapid", "lastMoveAt": 7, "winner": "black", "players": {"white": who("moi", 1500, -6), "black": who("lui", 1520, 6)}}).to_string();
         let b = lichess(&json!({"id": "moi", "username": "Moi", "perfs": {"rapid": {"games": 4, "rating": 1500, "prog": -6}}, "count": {"win": 1, "loss": 3, "draw": 0}}), &format!("{line}\n\n"));
         let mut out = GsData::default();
-        stats(&mut out, &b, "lichess");
+        stats(&mut out, &b, "lichess", true);
         let g = out.games.row_data(0).unwrap();
         assert_eq!((g.result, g.result_text.as_str(), out.name.as_str()), (2, "-6", "Moi"));
         assert!(valid("Magnus-1_x") && !valid("a/../b") && !valid("é é"));
-        stats(&mut GsData::default(), &Value::Null, "");
+        stats(&mut GsData::default(), &Value::Null, "", true);
     }
 }

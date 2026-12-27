@@ -1,0 +1,81 @@
+# Recherche d'un joueur dans chaque jeu, par les vrais sites
+wait 2500
+act game:dota
+wait 3000
+type Chercher un joueur|Miracle-
+waitfor Joué|12000
+snap 1-dota-liste
+key Return
+waitfor Stats du joueur|15000
+waitfor Parties récentes|20000
+expect Revenir à mes stats
+snap 2-dota-joueur
+act game:deadlock
+wait 3000
+type Chercher un joueur|faker
+waitfor Compte Steam|12000
+snap 3-deadlock-liste
+key Return
+waitfor Stats du joueur|15000
+wait 6000
+snap 4-deadlock-joueur
+act game:echecs
+wait 1500
+type Chercher un joueur|hikaru
+waitfor Chess.com · GM|20000
+snap 5-echecs-liste
+click Chess.com · GM
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+snap 6-echecs-joueur
+act game:tetrio
+wait 1500
+type Chercher un joueur|osk
+wait 600
+key Return
+waitfor Stats du joueur|15000
+wait 6000
+snap 7-tetrio-joueur
+act game:pubg
+wait 1500
+type Chercher un joueur|chocoTaco
+wait 600
+expect Chercher sur Steam
+snap 8-pubg-liste
+key Return
+waitfor Dégâts par partie|25000
+snap 9-pubg-joueur
+type Chercher un joueur|choco
+wait 600
+expect Vu
+snap 10-pubg-vus
+key Escape
+act game:cs2
+wait 3000
+type Chercher un joueur|miracle
+waitfor Compte Steam|12000
+snap 11-cs2-liste
+key Escape
+act game:fortnite
+wait 3000
+type Chercher un joueur|ninja
+wait 600
+snap 12-fortnite-liste
+key Escape
+act game:tft
+wait 3000
+type Chercher un joueur|rekkles
+waitfor niveau|15000
+snap 13-tft-liste
+key Escape
+act game:lol
+wait 2500
+type Rechercher|rekkles
+waitfor EUW|15000
+snap 14-lol-liste
+key Escape
+act game:valo
+wait 2500
+type Rechercher|rekkles
+waitfor Compte Riot|15000
+snap 15-valo-liste

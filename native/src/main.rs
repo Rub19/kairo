@@ -45,6 +45,7 @@ mod fiches;
 mod tabs;
 mod welcome;
 mod jeu_lance;
+mod joueurs;
 mod build_data;
 mod history;
 mod hotkey;
@@ -390,7 +391,7 @@ impl App {
             "partie" => page_builds::open_live(self),
             "overlays" | "v-overlays" => page_misc::render_overlays(self),
             "reglages" => page_misc::open_settings(self, arg(1)),
-            "t-profil" => page_misc::open_tft_profile(self),
+            "t-profil" => page_misc::open_tft_profile(self, arg(1)),
             "t-decks" => page_misc::open_tft_decks(self),
             "patch" | "t-patch" => patch::open(self),
             "t-trios" => tft_trios::open(self, arg(1)),
@@ -406,7 +407,7 @@ impl App {
                 spire::refresh();
                 jeux_stats::open(self, "spire", None)
             }
-            v if v.ends_with("-stats") => jeux_stats::open(self, page_jeux::game_of(v).unwrap_or_default(), arg(1).and_then(|x| x.parse().ok())),
+            v if v.ends_with("-stats") => jeux_stats::show(self, page_jeux::game_of(v).unwrap_or_default(), arg(1)),
             "e-echiquier" => echiquier::open(self),
             "e-problemes" => problemes::open(self),
             "e-revue" => revue::open(self, arg(1)),
@@ -506,12 +507,12 @@ impl App {
         let valo = self.game == "valo";
         let tft = self.game == "tft";
         let autre = page_jeux::home(&self.game).is_some();
-        d.set_searchable(!tft && !autre);
+        d.set_searchable(joueurs::possible(&self.game));
         d.set_xmas(welcome::xmas_on());
         let year = wrapped::wrap_year();
         d.set_wrap_year(ss(year.map(|y| y.to_string()).unwrap_or_default()));
         d.set_wrap_here(year.is_some_and(|y| annee::known(y, &self.game)));
-        d.set_search_hint(ss(tr!("Rechercher", "Search")));
+        d.set_search_hint(ss(if tft || autre { tr!("Chercher un joueur", "Find a player") } else { tr!("Rechercher", "Search") }));
         let connected = if valo { self.vopen } else { self.phase.is_some() };
         d.set_client_on(connected);
         d.set_client_text(ss(if valo {

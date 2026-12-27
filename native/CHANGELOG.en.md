@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Find a player in every game
+<!-- o-stats -->
+The top bar now finds players in almost every game. For League, TFT, VALORANT, Dota 2, Deadlock, CS2 and chess, it suggests names as you type.
+
 ### Your Kairo score on every profile
 <!-- v-profil -->
 A score out of 100 sums up your games. Its badge is at the top of League, VALORANT and TFT profiles, and of the stats of other games.

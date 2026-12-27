@@ -128,6 +128,17 @@ fn region_key(name: &str, tag: &str) -> String {
     format!("public:region:{}#{}", name.to_lowercase(), tag.to_lowercase())
 }
 
+pub fn my_region() -> String {
+    let id = disk_json(ME).and_then(|m| Some((m["gameName"].as_str()?.to_string(), m["tagLine"].as_str()?.to_string()))).or_else(|| saved("lol"));
+    id.and_then(|(n, t)| disk_json(&region_key(&n, &t))).and_then(|v| v.as_str().map(String::from)).filter(|r| REGIONS.contains(&r.as_str())).unwrap_or_else(|| "euw".into())
+}
+
+pub fn note_region(region: &str, id: &str) {
+    if let Some((n, t)) = split(id) {
+        write_json(&crate::images::disk(&region_key(&n, &t)), &json!(region));
+    }
+}
+
 async fn region_of(name: &str, tag: &str) -> Option<String> {
     let key = region_key(name, tag);
     if let Some(r) = disk_json(&key).and_then(|v| v.as_str().map(String::from)) {
