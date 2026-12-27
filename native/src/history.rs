@@ -330,6 +330,31 @@ pub struct TftSummary {
     pub wins: usize,
 }
 
+pub fn tft_habits(games: &[TftGame]) -> Vec<String> {
+    let played: Vec<&TftGame> = games.iter().filter(|g| g.placement > 0 && ![1160, 1150].contains(&g.queue_id)).collect();
+    let tests: [(&str, fn(&TftGame) -> bool); 4] = [
+        (tr!("Finir au niveau 8 ou plus", "Ending at level 8 or higher"), |g| g.level >= 8),
+        (tr!("Avoir une unité 3 étoiles", "Having a 3-star unit"), |g| g.units.iter().any(|u| u.tier >= 3)),
+        (tr!("Avoir une unité à 4 ou 5 pièces en 2 étoiles", "Having a 2-star unit costing 4 or 5"), |g| g.units.iter().any(|u| u.rarity >= 4 && u.tier >= 2)),
+        (tr!("Avoir un trait en or ou mieux", "Having a gold trait or better"), |g| g.traits.iter().any(|t| t.style >= 3)),
+    ];
+    let rate = |l: &[&&TftGame]| l.iter().filter(|g| g.placement <= 4).count() as f64 / l.len().max(1) as f64;
+    let mut out: Vec<(f64, String)> = tests
+        .iter()
+        .filter_map(|(name, has)| {
+            let (yes, no): (Vec<&&TftGame>, Vec<&&TftGame>) = played.iter().partition(|g| has(g));
+            if yes.len() < 4 || no.len() < 4 {
+                return None;
+            }
+            let (a, b) = (rate(&yes), rate(&no));
+            Some((a - b, tf!("{name} : top 4 dans {} de ces {} parties, contre {} des {} autres.", "{name}: top 4 in {} of those {} games, versus {} of the other {}.", crate::text::pct0(a), yes.len(), crate::text::pct0(b), no.len())))
+        })
+        .filter(|x| x.0 >= 0.15)
+        .collect();
+    out.sort_by(|a, b| b.0.total_cmp(&a.0));
+    out.into_iter().map(|x| x.1).collect()
+}
+
 pub fn tft_summary(games: &[TftGame]) -> TftSummary {
     if games.is_empty() {
         return TftSummary::default();
@@ -789,6 +814,16 @@ mod tests {
         let t = vec![TftGame { placement: 1, traits: vec![TftTrait { name: "A".into(), num_units: 2, style: 1 }], ..Default::default() }, TftGame { placement: 5, traits: vec![TftTrait { name: "A".into(), num_units: 2, style: 1 }], ..Default::default() }];
         let top = tft_top(&t, |g| g.traits.iter().map(|x| x.name.clone()).collect());
         assert_eq!(top, vec![("A".to_string(), 2, 3.0)]);
+    }
+
+    #[test]
+    fn tft_habits_need_enough_games_on_both_sides() {
+        let g = |placement, level| TftGame { placement, level, ..Default::default() };
+        let games = vec![g(1, 9), g(2, 8), g(3, 8), g(6, 8), g(5, 7), g(7, 6), g(8, 6), g(4, 7)];
+        let l = tft_habits(&games);
+        assert_eq!(l.len(), 1);
+        assert!(l[0].starts_with("Finir au niveau 8 ou plus") && l[0].contains("75"));
+        assert!(tft_habits(&games[..6]).is_empty());
     }
 
     #[test]

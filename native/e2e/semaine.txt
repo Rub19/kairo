@@ -9,3 +9,22 @@ act semaine:1
 wait 800
 expect La semaine d'avant
 snap semaine-avant
+act semaine:0
+wait 800
+act semaine-but:lol
+wait 800
+expect Ton objectif de la semaine
+snap semaine-but
+act semaine:mois
+wait 800
+expect Ton mois
+snap mois
+act semaine:jour
+wait 800
+expect Ta journée
+snap jour
+go reglages/donnees
+wait 1500
+scrollto Mémoire utilisée|700,500
+expect Mémoire utilisée
+snap memoire

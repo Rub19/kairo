@@ -20,6 +20,23 @@ extern "system" {
     fn HeapSetInformation(heap: *mut c_void, class: i32, info: *const c_void, len: usize) -> i32;
     fn GetCurrentProcess() -> *mut c_void;
     fn K32EmptyWorkingSet(process: *mut c_void) -> i32;
+    fn K32GetProcessMemoryInfo(process: *mut c_void, info: *mut Usage, size: u32) -> i32;
+}
+
+#[repr(C)]
+#[derive(Default)]
+struct Usage {
+    size: u32,
+    faults: u32,
+    sizes: [usize; 8],
+    private: usize,
+}
+
+pub fn memory() -> u64 {
+    let size = std::mem::size_of::<Usage>() as u32;
+    let mut u = Usage { size, ..Default::default() };
+    let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut u, size) };
+    if ok == 0 { 0 } else { u.private as u64 }
 }
 
 const HEAP_OPTIMIZE_RESOURCES: i32 = 3;

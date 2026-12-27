@@ -808,6 +808,7 @@ pub fn render_settings(a: &mut App) {
             setrow(tr!("Temps de jeu", "Play time").into(), crate::temps::text(s.play_limit), &crate::temps::limit_label(s.play_limit), "play-limit", true),
             setrow(tr!("Sauvegarder mes données", "Back up my data").into(), tr!("Réglages, historique, notes et courbes dans un seul fichier, pour les retrouver sur un autre PC. Tes clés n'y sont pas.", "Settings, history, notes and graphs in a single file, to get them back on another PC. Your keys aren't included.").into(), tr!("Sauvegarder", "Back up"), "backup-save", true),
             setrow(tr!("Tout marche ?", "Is everything working?").into(), crate::etat::text(), tr!("Vérifier", "Check"), "etat-check", true),
+            setrow(tr!("Mémoire utilisée", "Memory used").into(), tf!("Kairo utilise {} de mémoire. Pendant une partie, il s'allège tout seul dès que tu passes sur le jeu.", "Kairo is using {} of memory. During a game, it slims down by itself as soon as you switch to the game.", human(crate::tray::memory())), tr!("Alléger", "Slim down"), "memoire", true),
             setrow(tr!("Un souci avec Kairo ?", "Trouble with Kairo?").into(), tr!("Copie la version, celle de Windows et la dernière erreur, à coller dans ta demande d'aide. Ni pseudo, ni clé.", "Copies the version, the Windows version and the last error, to paste in your help request. No names, no keys.").into(), tr!("Copier", "Copy"), "secours-copie", true),
             setrow(tr!("Restaurer une sauvegarde", "Restore a backup").into(), tr!("Remplace les données de ce PC par celles du fichier. Kairo garde une copie des anciennes.", "Replaces the data on this PC with the file's. Kairo keeps a copy of the old data.").into(), tr!("Restaurer", "Restore"), "clear:restore", true),
             setrow(tr!("Cache TFT", "TFT cache").into(), tr!("Noms et icônes du set en cours, rechargés une fois par jour.", "Names and icons of the current set, reloaded once a day.").into(), tr!("Vider", "Clear"), "clear:tft", true),
@@ -1143,6 +1144,7 @@ fn render_tft_profile(a: &mut App) {
             color: if placed { tier_color(&q.unwrap().tier) } else { crate::lol::plain_color() },
             sub: ss(q.filter(|x| x.wins + x.losses > 0).map(|x| tf!("{} top 1, {} parties", "{} top 1, {} games", x.wins, x.wins + x.losses)).unwrap_or_default()),
         },
+        habits: ms(crate::history::tft_habits(games).into_iter().map(ss).collect()),
         top_traits: ms(tft_top(games, |g| g.traits.iter().map(|x| x.name.clone()).collect())
             .iter()
             .take(5)
@@ -1309,6 +1311,11 @@ pub fn action(a: &mut App, key: &str) -> bool {
         crate::page_profile::copy_text(a, &crate::secours::report(), tr!("Diagnostic", "Report"));
     } else if key == "open-code" {
         let _ = crate::net::open_url("https://github.com/Rub19/kairo");
+    } else if key == "memoire" {
+        crate::images::trim(0);
+        crate::tray::rest();
+        a.toast(tr!("Kairo a libéré ce qu'il pouvait.", "Kairo freed what it could."));
+        render_settings(a);
     } else if key == "etat-check" {
         spawn(async {
             crate::etat::check().await;

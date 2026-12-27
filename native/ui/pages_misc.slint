@@ -849,6 +849,15 @@ export component TftProfileView inherits Rectangle {
                             for f in Data.tft-profile.top-traits: PerfRow { f: f; }
                         }
                     }
+                    if Data.tft-profile.habits.length > 0: Card {
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            CardTitle { text: @tr("Ce qui t'amène dans le top 4"); }
+                            for h in Data.tft-profile.habits: Small { text: h; wrap: word-wrap; }
+                            Small { text: @tr("Un lien n'est pas toujours une cause : survivre longtemps fait aussi monter de niveau."); wrap: word-wrap; font-size: 12px; }
+                        }
+                    }
                     if Data.tft-profile.top-units.length > 0: Card {
                         VerticalLayout {
                             padding: 16px;

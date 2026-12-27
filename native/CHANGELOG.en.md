@@ -1,8 +1,14 @@
 ## 0.7.2, December 24, 2026
 
+### What gets you into the top 4
+On your TFT profile, Kairo compares your games and shows what goes with a good placement.
+
+### Memory used
+Settings show how much memory Kairo takes, with a button to slim it down.
+
 ### Your week
 <!-- semaine -->
-The small calendar at the top shows your games of the week across all your games, day by day, with an image to share.
+The small calendar at the top shows your games of the day, week or month, across all games or just one. Pick a win goal per game and share it all as an image.
 
 ### When you play best
 <!-- s-stats -->

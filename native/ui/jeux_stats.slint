@@ -228,8 +228,8 @@ component Line inherits Rectangle {
     property <bool> advice: l.value == "" && l.note == "";
     height: root.advice ? 78px : 56px;
     border-radius: 10px;
-    background: p.hover && l.route != "" ? Theme.panel2 : transparent;
-    p := Press { enabled: l.route != ""; ring-radius: 10px; clicked => { Act.act("go:" + l.route); } }
+    background: p.hover && p.enabled ? Theme.panel2 : transparent;
+    p := Press { enabled: l.route != "" || l.key != ""; ring-radius: 10px; clicked => { Act.act(l.key != "" ? l.key : "go:" + l.route); } }
     HorizontalLayout {
         padding-left: 8px;
         padding-right: 8px;

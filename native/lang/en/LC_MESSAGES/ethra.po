@@ -2057,3 +2057,9 @@ msgstr "Remove from the board"
 
 msgid "Ta semaine"
 msgstr "Your week"
+
+msgid "Ce qui t'amène dans le top 4"
+msgstr "What gets you into the top 4"
+
+msgid "Un lien n'est pas toujours une cause : survivre longtemps fait aussi monter de niveau."
+msgstr "A link isn't always a cause: surviving longer also raises your level."
