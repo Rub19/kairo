@@ -5,6 +5,7 @@ component ChessBoard inherits Rectangle {
     in property <[ChessCell]> cells;
     in property <length> cell;
     in property <bool> live;
+    in property <string> key: "ec-case:";
     width: 100%;
     height: 100%;
     for c[i] in root.cells: Rectangle {
@@ -16,7 +17,7 @@ component ChessBoard inherits Rectangle {
         if root.live: Rectangle {
             accessible-role: button;
             accessible-label: c.name;
-            accessible-action-default => { Act.act("ec-case:" + c.id); }
+            accessible-action-default => { Act.act(root.key + c.id); }
         }
         if !root.live: Rectangle {
             accessible-role: image;
@@ -40,7 +41,7 @@ component ChessBoard inherits Rectangle {
         if c.goal: Rectangle { width: root.cell * 0.28; height: self.width; border-radius: self.width / 2; background: #14171a.with-alpha(0.45); }
         if c.row != "": Text { x: 4px; y: 2px; text: c.row; font-size: 12px; font-weight: 700; color: c.dark ? #dfe8d2 : #2f4a37; }
         if c.col != "": Text { x: parent.width - self.width - 4px; y: parent.height - self.height - 2px; text: c.col; font-size: 12px; font-weight: 700; color: c.dark ? #dfe8d2 : #2f4a37; }
-        if root.live: TouchArea { mouse-cursor: pointer; clicked => { Act.act("ec-case:" + c.id); } }
+        if root.live: TouchArea { mouse-cursor: pointer; clicked => { Act.act(root.key + c.id); } }
     }
 }
 
@@ -228,6 +229,62 @@ export component ReviewView inherits Rectangle {
                     }
                 }
                 Small { text: @tr("Les flèches gauche et droite avancent dans la partie. Le petit moteur de Kairo peut se tromper."); font-size: 13px; wrap: word-wrap; }
+            }
+        }
+    }
+}
+
+export component ProblemView inherits Rectangle {
+    property <length> side: max(320px, min(root.width - 420px, root.height - 130px));
+    Page {
+        width: 100%;
+        height: 100%;
+        PageHead { title: @tr("Problèmes"); text: @tr("Tes propres erreurs, à rejouer. Kairo en ajoute à chaque partie que tu relis."); }
+        if Data.problem.empty: Card {
+            VerticalLayout {
+                padding: 18px;
+                spacing: 12px;
+                T { text: @tr("Aucun problème pour l'instant. Ouvre une partie depuis Mes stats : Kairo la relit et garde tes erreurs ici."); font-size: 14px; wrap: word-wrap; }
+                HorizontalLayout { alignment: start; Primary { label: @tr("Voir mes parties"); clicked => { Act.act("go:e-stats"); } } }
+            }
+        }
+        if !Data.problem.empty: HorizontalLayout {
+            spacing: 20px;
+            alignment: start;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: root.side;
+                    height: root.side;
+                    border-radius: 12px;
+                    clip: true;
+                    ChessBoard { cells: Data.problem.cells; cell: root.side / 8; live: true; key: "pb-case:"; }
+                }
+            }
+            VerticalLayout {
+                width: 320px;
+                spacing: 14px;
+                alignment: start;
+                Card {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 8px;
+                        CardTitle { text: Data.problem.title; }
+                        Small { text: Data.problem.sub; font-size: 13.5px; wrap: word-wrap; }
+                        T { text: Data.problem.text; font-size: 14px; color: Data.problem.tone == 0 ? Theme.text : Theme.tone(Data.problem.tone); wrap: word-wrap; }
+                        if Data.problem.best != "": Num { text: Data.problem.best; font-size: 34px; color: Theme.accent; }
+                        if Data.problem.best != "": T { text: Data.problem.why; font-size: 14px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            padding-top: 6px;
+                            spacing: 8px;
+                            alignment: start;
+                            Primary { label: @tr("Problème suivant"); clicked => { Act.act("pb-suivant"); } }
+                            if !Data.problem.open: Ghost { label: @tr("Voir la réponse"); clicked => { Act.act("pb-voir"); } }
+                        }
+                    }
+                }
+                Small { text: Data.problem.count; font-size: 13.5px; }
+                Small { text: @tr("Le petit moteur de Kairo peut se tromper."); font-size: 13px; wrap: word-wrap; }
             }
         }
     }

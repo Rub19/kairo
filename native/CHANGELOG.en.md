@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Your mistakes become puzzles
+<!-- e-problemes -->
+In chess, review a game: Kairo keeps your mistakes and lets you replay them.
+
 ### Where you die
 <!-- analyses/habitudes -->
 In Analysis, a map of the Rift shows where you died, before and after 14 minutes.

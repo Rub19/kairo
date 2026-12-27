@@ -40,6 +40,9 @@ go analyses/champions
 wait 900
 expect Qui prendre contre
 snap 06-champions
+expect À jouer
+scrollto Qui prendre contre|700,200
+wait 600
 click Choisis l'adversaire
 wait 500
 click Akali

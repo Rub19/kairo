@@ -73,7 +73,7 @@ pub fn read(p: &Pos, word: &str) -> Option<Move> {
     fit.next().is_none().then_some(one)
 }
 
-fn write(p: &Pos, m: Move) -> String {
+pub fn write(p: &Pos, m: Move) -> String {
     let kind = p.b[m.from as usize].abs();
     let n = p.play(m);
     let end = if !n.check() { "" } else if n.legal().is_empty() { "#" } else { "+" };
@@ -152,6 +152,18 @@ impl Review {
         let mut l: Vec<usize> = l.into_iter().take(6).map(|x| x.1).collect();
         l.sort_unstable();
         l
+    }
+
+    fn problems(&self) -> Vec<crate::problemes::Problem> {
+        let Some(game) = self.game["at"].as_i64().filter(|_| !self.moves.is_empty() && self.done() == self.best.len()) else { return vec![] };
+        let words: Vec<&str> = self.game["moves"].as_str().unwrap_or_default().split_whitespace().collect();
+        self.errors()
+            .into_iter()
+            .filter_map(|k| {
+                let (m, value) = self.best[k]?;
+                Some(crate::problemes::Problem { game, ply: k, line: words[..k].join(" "), foe: self.game["foe"].as_str().unwrap_or_default().into(), best: crate::problemes::pack(m?), value, done: false })
+            })
+            .collect()
     }
 
     fn name(&self, i: usize) -> String {
@@ -271,7 +283,12 @@ fn study() {
             };
             crate::on_ui(move |a| {
                 if GEN.load(Ordering::SeqCst) == gen {
-                    NOW.with(|n| n.borrow_mut().best[i] = Some(found));
+                    let news = NOW.with(|n| {
+                        let mut n = n.borrow_mut();
+                        n.best[i] = Some(found);
+                        n.problems()
+                    });
+                    crate::problemes::learn(news);
                     if a.page() == "e-revue" {
                         render(a);
                     }

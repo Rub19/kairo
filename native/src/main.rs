@@ -75,6 +75,7 @@ mod public;
 mod riot_web;
 mod screen;
 mod semaine;
+mod problemes;
 mod defis;
 mod ranger;
 mod sensi;
@@ -187,7 +188,7 @@ pub const GEAR: &str = "M8 10a2 2 0 1 0 0-4a2 2 0 1 0 0 4M8 1.5v2M8 12.5v2M1.5 8
 pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
     match game {
         "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-conseils", Tr("Conseils", "Tips"), STAR), ("e-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-problemes", Tr("Problèmes", "Puzzles"), CROWN), ("e-conseils", Tr("Conseils", "Tips"), STAR), ("e-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART), ("s-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
         "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE), ("g-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
@@ -352,7 +353,7 @@ impl App {
                 with_app(|a| {
                     a.data().set_view(ss(&v));
                     a.data().set_stats_view(["semaine", "defis"].contains(&v.as_str()) || page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
-                    a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !["e-echiquier", "e-revue"].contains(&v.as_str()));
+                    a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));
                 });
             });
         }
@@ -403,6 +404,7 @@ impl App {
             }
             v if v.ends_with("-stats") => jeux_stats::open(self, page_jeux::game_of(v).unwrap_or_default(), arg(1).and_then(|x| x.parse().ok())),
             "e-echiquier" => echiquier::open(self),
+            "e-problemes" => problemes::open(self),
             "e-revue" => revue::open(self, arg(1)),
             v if page_jeux::game_of(v).is_some() => page_jeux::open(self, v, arg(1)),
             "v-profil" => page_valo::open_profile(self, arg(1)),
@@ -808,7 +810,7 @@ fn dispatch(a: &mut App, key: &str) {
                 page_matchups::refresh(a);
                 return;
             }
-            let _ = imprimer::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || semaine::action(a, key) || defis::action(a, key) || ranger::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
+            let _ = imprimer::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || problemes::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || semaine::action(a, key) || defis::action(a, key) || ranger::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
         }
     }
 }

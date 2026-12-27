@@ -2087,3 +2087,21 @@ msgstr "Before 14 minutes"
 
 msgid "Après 14 minutes"
 msgstr "After 14 minutes"
+
+msgid "Problèmes"
+msgstr "Puzzles"
+
+msgid "Tes propres erreurs, à rejouer. Kairo en ajoute à chaque partie que tu relis."
+msgstr "Your own mistakes, to replay. Kairo adds more with every game you review."
+
+msgid "Aucun problème pour l'instant. Ouvre une partie depuis Mes stats : Kairo la relit et garde tes erreurs ici."
+msgstr "No puzzles yet. Open a game from My stats: Kairo reviews it and keeps your mistakes here."
+
+msgid "Problème suivant"
+msgstr "Next puzzle"
+
+msgid "Voir la réponse"
+msgstr "Show the answer"
+
+msgid "Le petit moteur de Kairo peut se tromper."
+msgstr "Kairo's small engine can be wrong."

@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Tes erreurs deviennent des problèmes
+<!-- e-problemes -->
+Aux échecs, relis une partie : Kairo garde tes erreurs et te les fait rejouer.
+
 ### Où tu meurs
 <!-- analyses/habitudes -->
 Dans Analyses, une carte de la Faille montre l'endroit de tes morts, avant et après 14 minutes.

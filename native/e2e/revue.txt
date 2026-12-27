@@ -19,6 +19,18 @@ snap 4-erreur
 act rv-fin
 wait 600
 snap 5-fin
+go e-problemes
+wait 1200
+expect Problème suivant
+snap 5b-probleme
+act pb-voir
+wait 600
+expect Voici un bon coup
+snap 5c-reponse
+act go:e-stats
+wait 800
+click Voir la partie
+wait 1500
 click Passer en anglais
 wait 2000
 expect Your moves
