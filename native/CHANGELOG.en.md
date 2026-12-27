@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Where you die
+<!-- analyses/habitudes -->
+In Analysis, a map of the Rift shows where you died, before and after 14 minutes.
+
 ### Your League challenges
 <!-- defis -->
 A page shows the challenges you can finish soon, with what's left to do.

@@ -1,4 +1,5 @@
 import { Theme, Motion, Act, Press, Pic, T, Small, Num, Chevron, Card, CardTitle, Ghost, LinkBtn, Seg, Select, SearchBox, Strip, StatBox, Table, Skeleton, Empty, AskId, Page, Bar } from "theme.slint";
+import { VMini } from "pages_valo.slint";
 import { Data, AnBlock, AnCard, AnHabit, AnLine } from "data.slint";
 
 component Glyph inherits Rectangle {
@@ -610,6 +611,25 @@ export component AnalysesView inherits Rectangle {
                     spacing: 12px;
                     Head { text: @tr("Tes victoires"); }
                     ColumnGrid { blocks: Data.an.blocks; }
+                }
+                if Data.an.graves.length > 0: VerticalLayout {
+                    spacing: 12px;
+                    Head { text: @tr("Où tu meurs"); }
+                    T { text: Data.an.graves-text; wrap: word-wrap; }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 24px;
+                        VMini { size: 460px; url: Data.an.graves-map; dots: Data.an.graves; }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 12px;
+                            for l in [{ c: #5fd4a8, t: @tr("Avant 14 minutes") }, { c: #ff5470, t: @tr("Après 14 minutes") }]: HorizontalLayout {
+                                spacing: 10px;
+                                VerticalLayout { alignment: center; Rectangle { width: 12px; height: 12px; border-radius: 6px; background: l.c; } }
+                                T { text: l.t; font-size: 14px; }
+                            }
+                        }
+                    }
                 }
                 if Data.an.ask-box: VerticalLayout {
                     spacing: 12px;

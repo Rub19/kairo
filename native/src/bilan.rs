@@ -35,6 +35,31 @@ pub struct Fact {
     pub lp: Option<i64>,
     pub friend: bool,
     pub farm: Vec<f64>,
+    pub spots: Vec<Spot>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Spot {
+    pub x: f64,
+    pub y: f64,
+    pub minute: f64,
+    pub away: bool,
+}
+
+const MAP: f64 = 14_900.0;
+
+fn spots(events: &[&Value], me: &Participant) -> Vec<Spot> {
+    events
+        .iter()
+        .filter(|e| e["type"] == "CHAMPION_KILL" && e["victimId"].as_i64() == Some(me.participant_id))
+        .filter_map(|e| {
+            let (x, y) = (e["position"]["x"].as_f64()? / MAP, e["position"]["y"].as_f64()? / MAP);
+            if x <= 0.0 && y <= 0.0 {
+                return None;
+            }
+            Some(Spot { x: x.clamp(0.0, 1.0), y: (1.0 - y).clamp(0.0, 1.0), minute: e["timestamp"].as_f64().unwrap_or(0.0) / 60000.0, away: if me.team_id == 200 { x + y < 1.0 } else { x + y > 1.0 } })
+        })
+        .collect()
 }
 
 impl Fact {
@@ -75,6 +100,7 @@ pub fn fact(g: &Game, puuid: &str, full: Option<Arc<Game>>, frames: &[Value]) ->
     let deaths = (!events.is_empty()).then(|| {
         events.iter().filter(|e| e["type"] == "CHAMPION_KILL" && e["victimId"].as_i64() == Some(me.participant_id)).map(|e| e["timestamp"].as_f64().unwrap_or(0.0) / 60000.0).collect()
     });
+    let spots = if g.map_id == 11 { spots(&events, &me) } else { vec![] };
     let at = |m| opp.as_ref().and_then(|o| lane_at(frames, m, me.participant_id, o.participant_id));
     let mine = me.participant_id.to_string();
     let farm = frames.iter().take(21).map_while(|x| x["participantFrames"].get(&mine)).map(|x| x["minionsKilled"].as_f64().unwrap_or(0.0) + x["jungleMinionsKilled"].as_f64().unwrap_or(0.0)).collect();
@@ -97,6 +123,7 @@ pub fn fact(g: &Game, puuid: &str, full: Option<Arc<Game>>, frames: &[Value]) ->
         lp: None,
         friend: false,
         farm,
+        spots,
     }
 }
 
@@ -452,6 +479,18 @@ mod tests {
     fn f(i: i64, win: bool, deaths: i64) -> Fact {
         let me: Participant = serde_json::from_value(json!({"championId": i % 2 + 1, "stats": {"win": win, "kills": 5, "deaths": deaths, "assists": 5, "totalMinionsKilled": 200}})).unwrap();
         Fact { id: i, at: 1_700_000_000_000 - i * 86_400_000, secs: 1800, win, champ: i % 2 + 1, role: "middle".into(), me, ..Default::default() }
+    }
+
+    #[test]
+    fn death_spots_know_the_enemy_half() {
+        let kill = |v: i64, x: i64, y: i64| json!({"type": "CHAMPION_KILL", "timestamp": 600000, "killerId": 6, "victimId": v, "position": {"x": x, "y": y}});
+        let all = [kill(1, 11175, 11175), kill(1, 1490, 1490), kill(2, 5000, 5000), json!({"type": "CHAMPION_KILL", "victimId": 1})];
+        let events: Vec<&Value> = all.iter().collect();
+        let blue = spots(&events, &Participant { participant_id: 1, team_id: 100, ..Default::default() });
+        assert_eq!(blue.iter().map(|s| s.away).collect::<Vec<_>>(), [true, false]);
+        assert!((blue[0].x - 0.75).abs() < 0.001 && (blue[0].y - 0.25).abs() < 0.001 && blue[0].minute == 10.0);
+        let red = spots(&events, &Participant { participant_id: 1, team_id: 200, ..Default::default() });
+        assert_eq!(red.iter().map(|s| s.away).collect::<Vec<_>>(), [false, true]);
     }
 
     #[test]

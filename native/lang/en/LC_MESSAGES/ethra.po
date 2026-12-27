@@ -2078,3 +2078,12 @@ msgstr "Hide"
 
 msgid "Montrer"
 msgstr "Show"
+
+msgid "Où tu meurs"
+msgstr "Where you die"
+
+msgid "Avant 14 minutes"
+msgstr "Before 14 minutes"
+
+msgid "Après 14 minutes"
+msgstr "After 14 minutes"

@@ -503,7 +503,20 @@ fn habitudes(c: &Ctx, out: &mut AnData) {
         blocks.push(block(tr!("Quand tu meurs", "When you die"), tr!("Minute de ta mort", "Minute of death"), cost));
     }
     out.blocks = ms(blocks);
+    graves(c, out);
     crate::bande::coach(&c.f, c.d, out);
+}
+
+fn graves(c: &Ctx, out: &mut AnData) {
+    let all: Vec<bilan::Spot> = c.f.iter().flat_map(|x| x.spots.iter().copied()).collect();
+    if all.len() < 5 {
+        return;
+    }
+    let share = |k: usize| pct0(k as f64 / all.len() as f64);
+    let (away, early) = (all.iter().filter(|s| s.away).count(), all.iter().filter(|s| s.minute < 14.0).count());
+    out.graves_map = ss(format!("{}/{}/img/map/map11.png", crate::lol::CDN, c.d.v));
+    out.graves = ms(all.iter().take(250).map(|s| crate::VDot { x: s.x as f32, y: s.y as f32, tone: i32::from(s.minute < 14.0) }).collect());
+    out.graves_text = ss(tf!("{} morts sur la Faille. {} dans la moitié adverse, {} avant 14 minutes.", "{} deaths on the Rift. {} in the enemy half, {} before 14 minutes.", all.len(), share(away), share(early)));
 }
 
 fn change(now: f64, old: f64) -> f64 {

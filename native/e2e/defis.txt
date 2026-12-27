@@ -18,3 +18,9 @@ expect Chasseur de têtes
 absent Déjà fini
 absent Famille entière
 snap defis
+go analyses/habitudes
+waitfor Où tu meurs|20000
+wait 3000
+scrollto Où tu meurs|700,300
+wait 800
+snap morts

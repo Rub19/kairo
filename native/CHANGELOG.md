@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Où tu meurs
+<!-- analyses/habitudes -->
+Dans Analyses, une carte de la Faille montre l'endroit de tes morts, avant et après 14 minutes.
+
 ### Tes défis League
 <!-- defis -->
 Une page montre les défis que tu peux finir vite, avec ce qu'il te manque.
