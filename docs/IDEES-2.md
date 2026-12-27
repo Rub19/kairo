@@ -1,6 +1,6 @@
 # 25 idées de plus pour Kairo
 
-Liste du 26 décembre 2026. Rien n'est encore codé. Une partie vient d'une recherche en ligne, le reste d'une relecture de l'app.
+Liste du 26 décembre 2026. L'état de chaque idée est en bas de page. Une partie vient d'une recherche en ligne, le reste d'une relecture de l'app.
 
 Effort : **S** quelques heures, **M** un ou deux jours, **L** plus long.
 
@@ -48,3 +48,11 @@ Effort : **S** quelques heures, **M** un ou deux jours, **L** plus long.
 | 23 | Slay the Spire 2 : cartes à prendre selon tes victoires, par personnage | Idée de relecture | S |
 | 24 | Ranger soi-même les cartes de l'accueil | Reste de l'idée 42 | M |
 | 25 | Page « Nouveautés » avec un bouton pour essayer chaque nouveauté | Idée de relecture | S |
+
+## État au 27 décembre 2026
+
+- **Codées** : 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 20, 21, 22, 23, 24, 25. Les tests sont en cours.
+- **Déjà dans l'app** : 16 et 17. La 18 l'est en partie : le niveau du compte est affiché avec son évolution, sans graphique.
+- **3, classement entre amis** : version sans serveur, sur les parties League jouées ensemble.
+- **13, calendrier des matchs pro** : pas codée. Liquipedia demande un accord et interdit de lire ses pages. Les règles de Leaguepedia n'ont pas pu être lues.
+- **19, stats FACEIT** : pas codée. Il faut une clé FACEIT gardée sur le serveur du site.
