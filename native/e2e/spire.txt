@@ -8,6 +8,7 @@ scroll Ce qui te bat|-900
 wait 600
 expect Tes meilleures reliques
 expect cartes à prendre
+expect Quand tu joues le mieux
 expect Abandon
 snap spire-bas
 click Passer en anglais

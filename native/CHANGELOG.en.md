@@ -1,12 +1,27 @@
 ## 0.7.2, December 24, 2026
 
+### When you play best
+<!-- s-stats -->
+In My stats for several games, see your wins by time of day, your best day and your worst one. It needs at least 20 games.
+
+### Chess: your openings
+<!-- e-stats -->
+As White and as Black, the ones that work for you and the ones to study.
+
+### Is everything working?
+<!-- reglages/donnees -->
+In Settings, Data: Kairo tells you which service isn't answering, and since when.
+
 ### League: what to play, and with whom
+<!-- analyses/champions -->
 In Analysis, your champions are sorted into "Play these", "Work on these" and "Drop these". The Friends tab shows the roles where you win the most together.
 
 ### Slay the Spire 2: cards to pick
+<!-- s-stats -->
 For each character, the cards you win with most often.
 
 ### Kairo in English
+<!-- reglages/apparence -->
 Click the little flag in the top bar to switch between French and English.
 
 ### Your tabs come back
@@ -28,33 +43,41 @@ Pages open faster. Kairo frees up memory when it's minimized or while you're in 
 Your 2026 rank stays on your profile after the reset, with the LP you need to get it back. The LP graph starts over with the new season instead of showing a crash.
 
 ### What changes with each patch
+<!-- patch -->
 The Changes page, for League and TFT, groups what was buffed, nerfed or adjusted, with the numbers before and after. For TFT, Kairo mostly shows items: the numbers of set 19 champions aren't published.
 
 ### TFT: the best item trios
+<!-- t-trios -->
 Pick a champion and see the 3 items that work well together on them.
 
 ### TFT: your tier list
+<!-- t-liste -->
 Rank champions, traits or comps from S to D, then share your list with a code to copy.
 
 ### TFT: your comps
+<!-- t-plateau -->
 Place your champions and their items on a board. Kairo counts the traits, keeps several comps and shares them with a code.
 
 ### TFT: comp names
+<!-- t-decks -->
 Comp names now follow Kairo's language.
 
 ### A tip against your enemies
 In game, the build order is now shown by default. It shows the next item of the most played build, then a tip against the enemy team, like "Health against Darius". You can turn off the tip, or the block, in Overlays.
 
 ### Smaller League overlays, just the essentials
+<!-- overlays -->
 In-game blocks have been redrawn, much smaller. Four are on by default: objectives, performance, build order and next ability. Each one hides when it has nothing useful to say. You can turn the others back on in Overlays. Your saved settings don't change: "Reset all" applies the new ones.
 
 ### Hidden names stay hidden
 During a League game, Kairo only shows the names the game shows. A player in streamer mode keeps their name hidden, and their profile doesn't open.
 
 ### PUBG
+<!-- p-stats -->
 Type your name: Kairo shows your rank, your solo, duo and squad stats, and your last 12 games.
 
 ### Slay the Spire 2
+<!-- s-stats -->
 The new game in Kairo. Your runs are read on your PC, with no account or key: wins by hero, what beats you, your best relics and your best cards.
 
 ### CS training
@@ -64,18 +87,21 @@ In Analysis, Progress: pick a level and see if you hit it at 5, 10 and 15 minute
 On a champion's page, the Print button opens a sheet with runes, items and skill order. Handy on a second screen.
 
 ### Marvel Rivals team-ups
+<!-- r-teamups -->
 Pick your hero and see who to play with, and what each duo unlocks.
 
 ### If Kairo doesn't start
 Kairo now explains what's wrong and offers to go back to the original settings. Your games are kept. In Settings, Data, you can also copy a report to ask for help.
 
 ### Rocket League
+<!-- g-direct -->
 A new game: the live score, then your goals, assists, saves, wins and records, game after game. The game itself sends these numbers to your PC, using its official method. Click "Link the game" to start. In game, one small line compares your score to your average and counts your session's wins. Pick its corner, or hide it.
 
 ### Your year, game by game
 Wrapped now exists for every game, with an overall recap of all your games: games, hours, favorite characters, best games and play hours. It shows from December 1 to January 14. All year long, Kairo keeps a small summary of your games on your PC to prepare the next one.
 
 ### A home page for TFT
+<!-- t-accueil -->
 The safest comps for a top 4 and the items most often built on carries, as soon as you open it.
 
 ### Cleaner pages
@@ -85,15 +111,18 @@ Images that are still loading now have a placeholder instead of an empty hole. T
 The League home page gets ready for season 2027: what's changing, your 2026 rank to keep, then the LP you've gained since Iron IV and your ranked win missions. Early in the season, Kairo reminds you that the ranks shown are misleading.
 
 ### VALORANT: maps and economy
+<!-- v-cartes -->
 The Maps tab shows your attack and defense rounds, and your best agent on each map. The Economy tab shows how many rounds you win depending on your buy.
 
 ### TFT: "I have these items"
 In Meta comps, pick up to three items: Kairo keeps the comps that use them.
 
 ### Fortnite: get a heads-up
+<!-- f-boutique -->
 Click an item in the shop or in the new items. Kairo tells you when it's in the shop.
 
 ### Your data follows you
+<!-- reglages/donnees -->
 Settings, Data: back everything up to a file and get it back on another PC. You'll also find your play time, with a limit you can set, and what Kairo reads on your PC.
 
 ### Out loud
@@ -106,33 +135,41 @@ In Appearance: shorter rows, to see more at once.
 A search above your League history: champion, player, date or a word from your notes. Inside a game, the Compare tab puts it next to another recent one, same champion first.
 
 ### Rocket League: your rank
+<!-- g-stats -->
 The game doesn't share your rank: log it in My stats and Kairo keeps track of your climbs and drops.
 
 ### Kairo, your way
+<!-- reglages/apparence -->
 In Appearance: pick the button color, and hide the League home cards you don't use.
 
 ### My sheets: lineups and grenades
+<!-- v-fiches -->
 In VALORANT and CS2, add your screenshots and write how to throw. Kairo keeps them on your PC and finds them by word.
 
 ### Deadlock and Dota 2
 The Deadlock hero list shows who's rising and falling over 7 days. Your Dota 2 games show how long they lasted.
 
 ### Review your chess games
+<!-- e-stats -->
 In My stats, click a finished game: Kairo goes through it move by move, shows your mistakes and the move you should have played. The arrow keys move through the game.
 
 ### Counter-Strike: the map to ban
+<!-- c-stats -->
 Kairo ranks your maps by your Premier and Competitive wins, using games played while it was open. It needs 3 per map.
 
 ### Words explained
 Move your mouse over KP, ACS, ADR or RR at the top of a table: Kairo tells you what it means.
 
 ### New: chess
+<!-- e-echiquier -->
 Type your Chess.com or Lichess name: Kairo shows your rating, your time controls, your latest games and whether you win more as White or Black. A Tips page helps against bots, in the opening and in endgames, and Kairo spots what makes you lose. A board lets you play a bot or copy your game against an online bot: the square to play lights up, with the reason, and Kairo tells you if your move was good.
 
 ### New: TETR.IO
+<!-- z-stats -->
 Your rank, your 40 Lines and Blitz records, and your latest duels.
 
 ### Dota 2
+<!-- o-stats -->
 Your recent games now show your final items.
 
 ### Your logo

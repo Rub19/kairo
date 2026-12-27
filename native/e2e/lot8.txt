@@ -32,6 +32,9 @@ expect Fiche ouverte dans ton navigateur
 go reglages/donnees
 wait 1200
 expect Un souci avec Kairo
+expect Tout marche ?
+act etat-check
+waitfor services contactés|15000
 snap donnees
 go favoris
 wait 1500
@@ -43,3 +46,11 @@ go r-teamups
 wait 2500
 expect The powers two heroes unlock together
 snap teamups-en
+click Switch to French
+wait 1500
+go nouveautes
+wait 1000
+snap essayer
+click Essayer
+wait 2500
+absent Installée

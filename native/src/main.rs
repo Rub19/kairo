@@ -3,6 +3,8 @@
 #[macro_use]
 mod lang;
 mod analyses;
+mod etat;
+mod horaires;
 mod entrainement;
 mod imprimer;
 mod secours;
@@ -706,6 +708,14 @@ fn dispatch(a: &mut App, key: &str) {
     if let Some(r) = key.strip_prefix("go:") {
         if (r == "profil" || r == "accueil") && a.game != "lol" {
             a.switch_game("lol");
+        }
+        a.go(r);
+        return;
+    }
+    if let Some(r) = key.strip_prefix("try:") {
+        let page = r.split('/').next().unwrap_or_default();
+        if let Some(g) = owner_of(page).filter(|_| page != "reglages") {
+            a.switch_game(&g);
         }
         a.go(r);
         return;

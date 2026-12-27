@@ -61,7 +61,7 @@ pub fn verify(bytes: &[u8], signature_b64: &str) -> Result<(), String> {
 }
 
 pub fn clean_notes(body: &str) -> String {
-    for l in body.split('\n') {
+    for l in body.split('\n').filter(|l| !l.trim_start().starts_with("<!--")) {
         let t: String = l.trim_start_matches(|c: char| c == '#' || c == '-' || c.is_whitespace()).chars().filter(|c| !matches!(c, '*' | '_' | '`')).collect();
         let t = t.trim();
         if !t.is_empty() && !t.to_lowercase().starts_with("nouveaut") {
@@ -113,21 +113,28 @@ fn auto(a: &mut App) {
 const CHANGES: &str = include_str!("../CHANGELOG.md");
 const CHANGES_EN: &str = include_str!("../CHANGELOG.en.md");
 
-pub fn parse_news(text: &str) -> Vec<(String, String, Vec<(i32, String, String)>)> {
-    let mut out: Vec<(String, String, Vec<(i32, String, String)>)> = vec![];
+pub type News = (String, String, Vec<crate::NewsBlock>);
+
+pub fn parse_news(text: &str) -> Vec<News> {
+    let block = |kind: i32, title: &str, text: String| crate::NewsBlock { kind, title: ss(title), text: ss(text), ..Default::default() };
+    let mut out: Vec<News> = vec![];
     for l in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if let Some(h) = l.strip_prefix("## ") {
             let (v, d) = h.split_once(", ").unwrap_or((h, ""));
             out.push((v.into(), d.into(), vec![]));
         } else if let Some((_, _, blocks)) = out.last_mut() {
             if let Some(t) = l.strip_prefix("### ") {
-                blocks.push((0, t.into(), String::new()));
+                blocks.push(block(0, t, String::new()));
             } else if let Some(t) = l.strip_prefix("#### ") {
-                blocks.push((1, t.into(), String::new()));
+                blocks.push(block(1, t, String::new()));
             } else if let Some(t) = l.strip_prefix("- ") {
-                blocks.push((2, String::new(), format!("•  {t}")));
+                blocks.push(block(2, "", format!("•  {t}")));
             } else if let Some(b) = blocks.last_mut() {
-                b.2 = if b.2.is_empty() { l.into() } else { format!("{} {l}", b.2) };
+                if let Some(r) = l.strip_prefix("<!-- ").and_then(|l| l.strip_suffix(" -->")) {
+                    b.route = ss(r);
+                } else {
+                    b.text = ss(if b.text.is_empty() { l.to_string() } else { format!("{} {l}", b.text) });
+                }
             }
         }
     }
@@ -135,10 +142,7 @@ pub fn parse_news(text: &str) -> Vec<(String, String, Vec<(i32, String, String)>
 }
 
 pub fn open_news(a: &mut App) {
-    let pages = parse_news(crate::lang::pick(CHANGES, CHANGES_EN))
-        .into_iter()
-        .map(|(v, d, blocks)| crate::NewsPage { installed: v == VERSION, version: ss(v), date: ss(d), blocks: crate::ms(blocks.into_iter().map(|b| crate::NewsBlock { kind: b.0, title: ss(b.1), text: ss(b.2) }).collect()) })
-        .collect();
+    let pages = parse_news(crate::lang::pick(CHANGES, CHANGES_EN)).into_iter().map(|(v, d, blocks)| crate::NewsPage { installed: v == VERSION, version: ss(v), date: ss(d), blocks: crate::ms(blocks) }).collect();
     a.data().set_news(crate::ms(pages));
 }
 
@@ -308,11 +312,18 @@ mod tests {
     fn changelogs_match() {
         let shape = |t| parse_news(t).into_iter().map(|(v, _, b)| (v, b.len())).collect::<Vec<_>>();
         assert_eq!(shape(CHANGES), shape(CHANGES_EN));
+        let routes = |t| parse_news(t).into_iter().flat_map(|p| p.2).map(|b| b.route.to_string()).filter(|r| !r.is_empty()).collect::<Vec<_>>();
+        let all = routes(CHANGES);
+        assert_eq!(all, routes(CHANGES_EN));
+        let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio"];
+        let known = |r: &str| r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
+        assert!(all.len() > 20 && all.iter().all(|r| known(r)), "{all:?}");
     }
 
     #[test]
     fn notes() {
         assert_eq!(clean_notes("## Nouveautés\n- **Mieux** ici"), "Mieux ici");
+        assert_eq!(clean_notes("<!-- t-trios -->\nIci"), "Ici");
         assert_eq!(clean_notes(""), "");
     }
 

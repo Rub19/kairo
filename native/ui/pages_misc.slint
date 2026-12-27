@@ -908,6 +908,7 @@ export component NewsView inherits Rectangle {
                     padding-top: b.kind == 1 ? 14px : 0px;
                     if b.title != "": Text { text: b.title; font-size: b.kind == 1 ? 13.5px : 16px; font-weight: b.kind == 1 ? 400 : 700; color: b.kind == 1 ? Theme.muted : Theme.text; wrap: word-wrap; }
                     if b.text != "": Text { text: b.text; font-size: 14.5px; color: Theme.muted; wrap: word-wrap; }
+                    if b.route != "": HorizontalLayout { alignment: start; LinkBtn { label: @tr("Essayer"); clicked => { Act.act("try:" + b.route); } } }
                 }
             }
         }

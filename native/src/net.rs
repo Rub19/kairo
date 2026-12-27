@@ -116,6 +116,7 @@ fn find_valo_files() -> Option<(String, String, String, String)> {
 
 async fn read(res: reqwest::Response) -> Result<Value, String> {
     let status = res.status();
+    crate::etat::note(res.url().as_str(), crate::etat::works(status.as_u16()));
     let text = res.text().await.map_err(|e| e.to_string())?;
     if !status.is_success() {
         return Err(format!("{status} {text}"));
@@ -231,7 +232,10 @@ pub async fn opgg(tool: &str, args: &Value) -> Result<String, String> {
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| {
+            crate::etat::note("https://mcp-api.op.gg/", false);
+            e.to_string()
+        })?;
     let v = read(res).await?;
     let text = v["result"]["content"][0]["text"].as_str().unwrap_or_default().to_string();
     if v.get("error").is_some() || v["result"]["isError"] == true || text.is_empty() {
@@ -241,7 +245,11 @@ pub async fn opgg(tool: &str, args: &Value) -> Result<String, String> {
 }
 
 pub async fn json_now(url: String) -> Result<Value, String> {
-    read(net().http.get(url).send().await.map_err(|e| e.to_string())?).await
+    let res = net().http.get(&url).send().await.map_err(|e| {
+        crate::etat::note(&url, false);
+        e.to_string()
+    })?;
+    read(res).await
 }
 
 pub async fn json_url(url: &str) -> Result<Value, String> {

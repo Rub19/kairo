@@ -672,6 +672,9 @@ msgstr "Can't load this game right now."
 msgid "Installée"
 msgstr "Installed"
 
+msgid "Essayer"
+msgstr "Try it"
+
 msgid "Inviter"
 msgstr "Invite"
 

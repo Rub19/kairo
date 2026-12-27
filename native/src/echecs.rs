@@ -94,6 +94,22 @@ fn own_tips(games: &[&Value]) -> Vec<GsLine> {
     out
 }
 
+fn openings(games: &[&Value], white: bool) -> Vec<GsLine> {
+    let mut all: std::collections::BTreeMap<&str, (usize, f64)> = Default::default();
+    for g in games.iter().filter(|g| g["white"] == white) {
+        if let Some(o) = g["opening"].as_str().filter(|o| !o.is_empty()) {
+            let e = all.entry(o).or_default();
+            *e = (e.0 + 1, e.1 + match g["result"].as_i64() { Some(1) => 1.0, Some(2) => 0.0, _ => 0.5 });
+        }
+    }
+    let mut l: Vec<(&str, usize, f64)> = all.into_iter().filter(|x| x.1 .0 >= 2).map(|(k, (n, s))| (k, n, s / n as f64)).collect();
+    l.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.total_cmp(&a.2)).then(a.0.cmp(b.0)));
+    l.into_iter()
+        .take(5)
+        .map(|(k, n, r)| GsLine { title: ss(k), sub: ss(tf!("{n} parties", "{n} games")), value: ss(pct0(r)), note: ss(tr!("des points", "of points")), tone: if n < 3 || (0.4..0.55).contains(&r) { 0 } else { good(r >= 0.5) }, bar: r as f32, ..Default::default() })
+        .collect()
+}
+
 pub fn valid(name: &str) -> bool {
     (2..=30).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b))
 }
@@ -236,10 +252,15 @@ pub fn stats(out: &mut GsData, v: &Value, site: &str) {
         (n > 0).then(|| GsLine { title: ss(if white { tr!("Avec les blancs", "As white") } else { tr!("Avec les noirs", "As black") }), sub: ss(tf!("{n} parties", "{n} games")), value: ss(pct0(w as f64 / n as f64)), note: ss(tr!("victoires", "wins")), tone: good(w * 2 >= n), bar: w as f32 / n as f32, ..Default::default() })
     };
     let lines: Vec<GsLine> = [side(true), side(false)].into_iter().flatten().collect();
+    let books = [(true, tr!("Tes ouvertures avec les blancs", "Your openings as White")), (false, tr!("Tes ouvertures avec les noirs", "Your openings as Black"))]
+        .into_iter()
+        .map(|(white, title)| (title, openings(&games, white)))
+        .filter(|x| !x.1.is_empty())
+        .map(|(title, l)| GsList { title: ss(title), note: ss(tr!("Vert : elle te réussit. Rouge : à éviter ou à revoir.", "Green: it works for you. Red: avoid it or study it.")), lines: ms(l) });
     let own = own_tips(&games);
     let own = (!own.is_empty()).then(|| GsList { title: ss(tr!("Conseils pour toi", "Tips for you")), note: ss(tr!("Tirés de tes dernières parties.", "From your latest games.")), lines: ms(own) });
     if !lines.is_empty() {
-        out.right = ms(own.into_iter().chain([GsList { title: ss(tr!("Blancs ou noirs ?", "White or black?")), note: ss(tr!("Sur tes dernières parties.", "Over your latest games.")), lines: ms(lines) }]).collect());
+        out.right = ms(own.into_iter().chain([GsList { title: ss(tr!("Blancs ou noirs ?", "White or black?")), note: ss(tr!("Sur tes dernières parties.", "Over your latest games.")), lines: ms(lines) }]).chain(books).collect());
     }
 }
 
@@ -253,6 +274,10 @@ mod tests {
         assert_eq!(opening("https://www.chess.com/openings/Modern-Defense-with-1-e4-2.d4-d6"), "Modern Defense");
         assert_eq!(opening("https://www.chess.com/openings/Nimzowitsch-Larsen-Attack-Modern-Variation...4.e3"), "Nimzowitsch Larsen Attack");
         assert_eq!(opening(""), "");
+        let raw = [(true, 1, "Londres"), (true, 0, "Londres"), (true, 1, "Londres"), (true, 2, "Seule"), (false, 2, "Caro"), (false, 2, "Caro"), (false, 2, "Caro")].map(|(w, r, o)| json!({"white": w, "result": r, "opening": o}));
+        let raw: Vec<&Value> = raw.iter().collect();
+        let (w, b) = (openings(&raw, true), openings(&raw, false));
+        assert_eq!((w.len(), w[0].title.as_str(), w[0].value.as_str(), w[0].tone, b[0].value.as_str(), b[0].tone), (1, "Londres", "83%", 1, "0%", 2));
         let g = |r: i64, end: &str, o: &str| json!({"result": r, "end": end, "opening": o});
         let all = [g(2, "temps", "A"), g(2, "temps", "A"), g(2, "", "A"), g(1, "", "B"), g(1, "", "B"), g(2, "mat", "B")];
         let l = own_tips(&all.iter().collect::<Vec<_>>());

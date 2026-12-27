@@ -284,12 +284,17 @@ pub fn client() -> &'static reqwest::Client {
 }
 
 async fn ask(url: reqwest::Url, head: Option<(&'static str, String)>) -> Result<String, String> {
+    let from = url.origin().ascii_serialization();
     let mut req = client().get(url);
     if let Some((name, value)) = head {
         req = req.header(name, value);
     }
-    let res = req.send().await.map_err(|_| "réseau".to_string())?;
+    let res = req.send().await.map_err(|_| {
+        crate::etat::note(&from, false);
+        "réseau".to_string()
+    })?;
     let status = res.status();
+    crate::etat::note(&from, crate::etat::works(status.as_u16()));
     if !status.is_success() {
         return Err(status.as_u16().to_string());
     }
@@ -1272,7 +1277,15 @@ fn build(st: &StatsState) -> GsData {
 }
 
 pub fn render(a: &mut App) {
-    let out = build(&a.gs);
+    let mut out = build(&a.gs);
+    if a.gs.who.is_none() && !out.setup && !out.loading && out.error.is_empty() {
+        use slint::Model;
+        let now = crate::annee::year_of(now_ms());
+        let games: Vec<_> = [now - 1, now].iter().flat_map(|y| crate::annee::of(a, *y, &a.gs.game).games).collect();
+        if let Some(l) = crate::horaires::list(&games) {
+            out.right = ms(out.right.iter().chain([l]).collect());
+        }
+    }
     a.data().set_gs(out);
 }
 

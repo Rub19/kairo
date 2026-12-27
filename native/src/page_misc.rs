@@ -807,6 +807,7 @@ pub fn render_settings(a: &mut App) {
             setrow(tr!("Ce que Kairo lit sur ce PC", "What Kairo reads on this PC").into(), tr!("Le client League et VALORANT en local, les stats que CS2 et Rocket League envoient eux-mêmes, et ton numéro Steam. Jamais la mémoire d'un jeu. Tes données restent ici.", "The local League and VALORANT clients, the stats CS2 and Rocket League send themselves, and your Steam number. Never a game's memory. Your data stays here.").into(), tr!("Voir le code", "See the code"), "open-code", true),
             setrow(tr!("Temps de jeu", "Play time").into(), crate::temps::text(s.play_limit), &crate::temps::limit_label(s.play_limit), "play-limit", true),
             setrow(tr!("Sauvegarder mes données", "Back up my data").into(), tr!("Réglages, historique, notes et courbes dans un seul fichier, pour les retrouver sur un autre PC. Tes clés n'y sont pas.", "Settings, history, notes and graphs in a single file, to get them back on another PC. Your keys aren't included.").into(), tr!("Sauvegarder", "Back up"), "backup-save", true),
+            setrow(tr!("Tout marche ?", "Is everything working?").into(), crate::etat::text(), tr!("Vérifier", "Check"), "etat-check", true),
             setrow(tr!("Un souci avec Kairo ?", "Trouble with Kairo?").into(), tr!("Copie la version, celle de Windows et la dernière erreur, à coller dans ta demande d'aide. Ni pseudo, ni clé.", "Copies the version, the Windows version and the last error, to paste in your help request. No names, no keys.").into(), tr!("Copier", "Copy"), "secours-copie", true),
             setrow(tr!("Restaurer une sauvegarde", "Restore a backup").into(), tr!("Remplace les données de ce PC par celles du fichier. Kairo garde une copie des anciennes.", "Replaces the data on this PC with the file's. Kairo keeps a copy of the old data.").into(), tr!("Restaurer", "Restore"), "clear:restore", true),
             setrow(tr!("Cache TFT", "TFT cache").into(), tr!("Noms et icônes du set en cours, rechargés une fois par jour.", "Names and icons of the current set, reloaded once a day.").into(), tr!("Vider", "Clear"), "clear:tft", true),
@@ -1308,6 +1309,16 @@ pub fn action(a: &mut App, key: &str) -> bool {
         crate::page_profile::copy_text(a, &crate::secours::report(), tr!("Diagnostic", "Report"));
     } else if key == "open-code" {
         let _ = crate::net::open_url("https://github.com/Rub19/kairo");
+    } else if key == "etat-check" {
+        spawn(async {
+            crate::etat::check().await;
+            on_ui(|a| {
+                a.toast(crate::etat::text());
+                if a.page() == "reglages" {
+                    render_settings(a);
+                }
+            });
+        });
     } else if key == "play-limit" {
         let mut s = settings();
         s.play_limit = crate::temps::next(s.play_limit);

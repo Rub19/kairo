@@ -70,6 +70,8 @@ wait 2500
 anglais
 snap overlays
 go nouveautes
+wait 800
+expect Try it
 wait 2500
 anglais
 snap news
