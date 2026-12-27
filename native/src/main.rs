@@ -712,7 +712,7 @@ fn dispatch(a: &mut App, key: &str) {
         tabs::open_new(a, r);
         return;
     }
-    if middle && !key.starts_with("search-pick:") {
+    if middle && !key.starts_with("search-pick:") && !key.starts_with("search-fav:") {
         return;
     }
     if let Some(k) = key.strip_prefix("go:#") {

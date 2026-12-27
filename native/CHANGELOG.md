@@ -2,7 +2,7 @@
 
 ### Cherche un joueur dans chaque jeu
 <!-- o-stats -->
-La barre du haut cherche maintenant un joueur dans presque tous les jeux. Pour League, TFT, VALORANT, Dota 2, Deadlock, CS2 et les échecs, elle propose des pseudos pendant que tu écris.
+La barre du haut cherche maintenant un joueur dans presque tous les jeux. Pour League, TFT, VALORANT, Dota 2, Deadlock, CS2 et les échecs, elle propose des pseudos pendant que tu écris. Clique sur l'étoile pour garder un joueur en favori.
 
 ### Ton Score Kairo sur chaque profil
 <!-- v-profil -->

@@ -115,6 +115,9 @@ msgstr "Makes all of Kairo bigger or smaller, on top of Windows scaling."
 msgid "Ajoute un champion, un build ou une partie avec l'étoile en haut à droite."
 msgstr "Add a champion, a build or a game with the star at the top right."
 
+msgid "Ajouter aux favoris : "
+msgstr "Add to favorites: "
+
 msgid "Ajouter aux souhaits : "
 msgstr "Add to wishlist: "
 
@@ -1256,6 +1259,9 @@ msgstr "Link your Riot account"
 
 msgid "Retirer"
 msgstr "Remove"
+
+msgid "Retirer des favoris : "
+msgstr "Remove from favorites: "
 
 msgid "Retirer des souhaits : "
 msgstr "Remove from wishlist: "

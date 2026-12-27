@@ -2,7 +2,7 @@
 
 ### Find a player in every game
 <!-- o-stats -->
-The top bar now finds players in almost every game. For League, TFT, VALORANT, Dota 2, Deadlock, CS2 and chess, it suggests names as you type.
+The top bar now finds players in almost every game. For League, TFT, VALORANT, Dota 2, Deadlock, CS2 and chess, it suggests names as you type. Click the star to keep a player as a favorite.
 
 ### Your Kairo score on every profile
 <!-- v-profil -->

@@ -5,6 +5,10 @@ wait 3000
 type Un pseudo|Miracle-
 waitfor Joué|12000
 snap 1-dota-liste
+invoke Ajouter aux favoris : 
+wait 400
+expect Favoris
+snap 1-dota-favori
 key Return
 waitfor Stats du joueur|15000
 waitfor Parties récentes|20000

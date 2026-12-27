@@ -45,6 +45,67 @@ pub fn keep(game: &str, route: &str, name: &str, icon: &str) {
     store::save(&slot(game), &all);
 }
 
+fn favs(game: &str) -> Vec<Value> {
+    store::load(&format!("rw-fav-joueurs-{game}")).unwrap_or_default()
+}
+
+pub fn starred(game: &str, t: &str) -> Vec<Found> {
+    let s = |x: &Value, k: &str| x[k].as_str().unwrap_or_default().to_string();
+    favs(game).iter().filter(|x| t.is_empty() || fold(&format!("{}#{}", s(x, "name"), s(x, "tag"))).contains(t)).take(8).map(|x| found(s(x, "key"), &s(x, "name"), &s(x, "tag"), String::new(), &s(x, "icon"))).collect()
+}
+
+pub fn star(game: &str, key: &str, opt: &SearchOpt) {
+    let mut all = favs(game);
+    let n = all.len();
+    all.retain(|x| x["key"] != key);
+    if all.len() == n {
+        all.insert(0, json!({"key": key, "name": opt.label.as_str(), "tag": opt.tag.as_str(), "icon": opt.icon.as_str()}));
+        all.truncate(30);
+    }
+    store::save(&format!("rw-fav-joueurs-{game}"), &all);
+}
+
+fn person(key: &str) -> bool {
+    key.starts_with("riot:") || key.starts_with("go:") && (key.contains("/j:") || ["go:v-profil/", "go:profil/", "go:t-profil/"].iter().any(|p| key.starts_with(p)))
+}
+
+pub fn arrange(game: &str, t: &str, keys: &mut Vec<String>, opts: &mut Vec<SearchOpt>) -> i32 {
+    let starred_now = favs(game);
+    let mut all: Vec<(u8, String, SearchOpt)> = vec![];
+    for (k, mut o) in starred(game, t).into_iter().map(|f| (f.key, f.opt)).chain(keys.drain(..).zip(opts.drain(..))) {
+        if all.iter().any(|x| x.1 == k) {
+            continue;
+        }
+        let fav = starred_now.iter().any(|x| x["key"] == k);
+        let sub = o.sub.as_str();
+        let typed = [tr!("Chercher ", "Look up ")].iter().any(|w| sub.starts_with(w));
+        let past = [tr!("Vu ", "Seen "), tr!("Croisé ", "Met "), tr!("Joueur récent", "Recent player"), tr!("Joueur épinglé", "Pinned player")].iter().any(|w| sub.starts_with(w));
+        let group = if fav { 0 } else if !person(&k) && k.starts_with("go:") { if t.is_empty() { 2 } else { 1 } } else if past { if t.is_empty() { 1 } else { 2 } } else { 3 };
+        o.star = if !person(&k) || typed && !fav { 0 } else { 1 + i32::from(fav) };
+        o.head = ss(match group {
+            0 => tr!("Favoris", "Favorites"),
+            _ if !person(&k) && k.starts_with("go:") => if game == "valo" { tr!("Agents et cartes", "Agents and maps") } else { "Champions" },
+            1 | 2 => tr!("Récents", "Recent"),
+            _ => tr!("Joueurs", "Players"),
+        });
+        all.push((group, k, o));
+    }
+    all.sort_by_key(|x| x.0);
+    all.truncate(12);
+    let (mut last, mut heads) = (String::new(), 0);
+    for (_, k, mut o) in all {
+        if o.head == last.as_str() {
+            o.head = ss("");
+        } else {
+            last = o.head.to_string();
+            heads += 1;
+        }
+        keys.push(k);
+        opts.push(o);
+    }
+    heads
+}
+
 pub fn name_of(route: &str) -> Option<String> {
     let game = crate::page_jeux::game_of(route)?;
     let known = seen(game).iter().find(|x| x["route"] == route).and_then(|x| x["name"].as_str().map(String::from));
@@ -258,6 +319,16 @@ fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn results_are_in_groups() {
+        let o = |l: &str, s: &str| SearchOpt { label: ss(l), sub: ss(s), ..Default::default() };
+        let mut keys: Vec<String> = ["riot:euw:Ahri#1", "go:champion/103", "go:profil/x", "lookup:a#b"].map(String::from).into();
+        let mut opts = vec![o("Ahri", "EUW"), o("Ahri", "Build"), o("Ahri2", "Joueur récent"), o("a#b", "Chercher ce joueur")];
+        let heads = arrange("essai", "ahri", &mut keys, &mut opts);
+        assert_eq!((heads, keys.iter().map(String::as_str).collect::<Vec<_>>()), (3, vec!["go:champion/103", "go:profil/x", "riot:euw:Ahri#1", "lookup:a#b"]));
+        assert_eq!(opts.iter().map(|o| (o.head.as_str(), o.star)).collect::<Vec<_>>(), [("Champions", 0), ("Récents", 1), ("Joueurs", 1), ("", 0)]);
+    }
 
     #[test]
     fn pages_speak_of_the_other_player() {

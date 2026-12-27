@@ -730,7 +730,12 @@ component SearchResults inherits Rectangle {
                     color: Theme.muted;
                     wrap: word-wrap;
                 }
-                for o in Data.search-opts: Rectangle {
+                for o[i] in Data.search-opts: VerticalLayout {
+                if o.head != "": Rectangle {
+                    height: 28px;
+                    Text { x: 8px; width: parent.width - 16px; height: parent.height; text: o.head; color: Theme.muted; font-size: 12px; font-weight: 600; vertical-alignment: center; }
+                }
+                Rectangle {
                     height: 44px;
                     border-radius: 8px;
                     background: o.on ? Theme.panel2 : transparent;
@@ -760,11 +765,53 @@ component SearchResults inherits Rectangle {
                         HorizontalLayout {
                             spacing: 1px;
                             T { text: o.label; font-weight: 700; font-size: 14px; horizontal-stretch: 0; }
-                            if o.tag != "": Small { text: "#" + o.tag; font-size: 14px; horizontal-stretch: 0; }
+                            if o.tag != "": VerticalLayout {
+                                alignment: center;
+                                horizontal-stretch: 0;
+                                padding-left: 5px;
+                                Rectangle {
+                                    height: 20px;
+                                    border-radius: 6px;
+                                    background: Theme.ink.with-alpha(0.08);
+                                    HorizontalLayout {
+                                        padding-left: 6px;
+                                        padding-right: 6px;
+                                        Small { text: "#" + o.tag; font-size: 12px; }
+                                    }
+                                }
+                            }
                             Rectangle { horizontal-stretch: 1; }
                         }
                         Small { text: o.sub; horizontal-stretch: 0; }
+                        if o.star > 0: VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            Rectangle {
+                                width: 28px;
+                                height: 28px;
+                                border-radius: 8px;
+                                background: st.has-hover ? Theme.ink.with-alpha(0.08) : transparent;
+                                accessible-role: button;
+                                accessible-label: (o.star == 2 ? @tr("Retirer des favoris : ") : @tr("Ajouter aux favoris : ")) + o.label;
+                                accessible-action-default => { Act.act("search-fav:" + i); }
+                                Path {
+                                    width: 15px;
+                                    height: 15px;
+                                    viewbox-width: 16;
+                                    viewbox-height: 16;
+                                    commands: "M8 2l1.8 3.7 4 .6-2.9 2.8.7 4L8 11.2 4.4 13.1l.7-4L2.2 6.3l4-.6z";
+                                    stroke: o.star == 2 ? Theme.accent : Theme.muted;
+                                    stroke-width: 1.3px;
+                                    fill: o.star == 2 ? Theme.accent : transparent;
+                                }
+                                st := TouchArea {
+                                    mouse-cursor: pointer;
+                                    pointer-event(e) => { if (e.kind == PointerEventKind.down) { Act.act("search-fav:" + i); } }
+                                }
+                            }
+                        }
                     }
+                }
                 }
             }
         }
@@ -1791,7 +1838,7 @@ export component AppWindow inherits Window {
             x: head.search-x;
             y: 56px;
             width: max(head.search-w, 390px);
-            height: Data.search-opts.length * 44px + 12px + (Data.search-empty != "" ? 60px : 0px);
+            height: Data.search-opts.length * 44px + Data.search-heads * 28px + 12px + (Data.search-empty != "" ? 60px : 0px);
             open: Data.search-open;
         }
         if root.account: AccountMenu {

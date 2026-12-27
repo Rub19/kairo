@@ -197,7 +197,7 @@ export struct VcData {
     party-state: string, party-text: string, asks: [VcItem], marks: [VcLine], marks-left: string, day: [VcLine], day-sum: string, week: [VcLine], week-sum: string,
     pass: VcLine, pass-text: string, pass-next: VcItem, pass-free: [VcItem], rank-name: string, rank-pic: string, goal-pic: string, goal-part: float, has-xp: bool, xp: LpData,
 }
-export struct SearchOpt { label: string, tag: string, sub: string, icon: string, letter: string, key: string, on: bool }
+export struct SearchOpt { label: string, tag: string, sub: string, icon: string, letter: string, key: string, on: bool, head: string, star: int }
 export struct AvatarItem { name: string, url: string, on: bool }
 export struct AvatarSection { title: string, count: string, rows: [[AvatarItem]] }
 export struct PickerData { open: bool, choice: string, count: string, tabs: [Opt], sections: [AvatarSection] }
@@ -284,6 +284,7 @@ export global Data {
     in property <int> search-sel;
     in property <[SearchOpt]> search-opts;
     in property <string> search-empty;
+    in property <int> search-heads;
     in property <bool> search-open;
     in property <string> client-text;
     in property <bool> client-on;

@@ -193,6 +193,8 @@ pub fn run_search(a: &mut App) {
             opts.push(f.opt.clone());
         }
     }
+    let heads = crate::joueurs::arrange(&a.game, &t, &mut keys, &mut opts);
+    a.data().set_search_heads(heads);
     if !opts.is_empty() {
         a.data().set_search_empty(ss(""));
     } else if a.search.busy && a.search.focused {
@@ -1358,6 +1360,12 @@ pub fn action(a: &mut App, key: &str) -> bool {
         run_search(a);
     } else if key == "search-enter" {
         search_pick(a, a.search.sel);
+    } else if let Some(i) = key.strip_prefix("search-fav:").and_then(|k| k.parse::<usize>().ok()) {
+        use slint::Model;
+        if let (Some(k), Some(o)) = (a.search.keys.get(i).cloned(), a.data().get_search_opts().row_data(i)) {
+            crate::joueurs::star(&a.game, &k, &o);
+            run_search(a);
+        }
     } else if let Some(k) = key.strip_prefix("search-pick:") {
         search_pick(a, k.parse().unwrap_or(0));
     } else if key == "ov-tab" && std::env::var("KAIRO_SNAP").is_ok() {
