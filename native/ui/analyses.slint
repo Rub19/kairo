@@ -694,6 +694,7 @@ export component AnalysesView inherits Rectangle {
                         for s in Data.an.tiles: StatBox { s: s; size: 24px; }
                     }
                 }
+                if Data.an.blocks.length > 0: ColumnGrid { blocks: Data.an.blocks; }
                 VerticalLayout {
                     spacing: 12px;
                     HorizontalLayout {
@@ -704,7 +705,6 @@ export component AnalysesView inherits Rectangle {
                     }
                     if Data.an.cards.length > 0: CardGrid { cards: Data.an.cards; per: 3; }
                 }
-                if Data.an.blocks.length > 0: ColumnGrid { blocks: Data.an.blocks; }
                 TablesView { }
             }
             if !Data.an.loading && Data.an.tab == "amis": VerticalLayout {

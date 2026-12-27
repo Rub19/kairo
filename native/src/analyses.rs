@@ -350,9 +350,8 @@ pub fn render(a: &mut App) {
                     duo(&cx, &mut out);
                 }
                 if let Some(b) = pairs(&cx) {
-                    let mut l: Vec<AnBlock> = slint::Model::iter(&out.blocks).collect();
-                    l.push(b);
-                    out.blocks = ms(l);
+                    let l: Vec<AnTable> = std::iter::once(b).chain(slint::Model::iter(&out.tables)).collect();
+                    out.tables = ms(l);
                 }
             }
             _ => resume(&cx, &mut out),
@@ -761,7 +760,7 @@ fn best_pairs(seen: Vec<((String, String, String), bool)>) -> Vec<((String, Stri
     l
 }
 
-fn pairs(c: &Ctx) -> Option<AnBlock> {
+fn pairs(c: &Ctx) -> Option<AnTable> {
     let fulls: Vec<Arc<Game>> = c.f.iter().filter_map(|x| x.full.clone()).collect();
     let mates: Vec<_> = played_with(fulls.iter().map(|g| &**g), &c.st.who).into_iter().filter(|m| m.ally >= 3).collect();
     let mut seen = vec![];
@@ -775,14 +774,15 @@ fn pairs(c: &Ctx) -> Option<AnBlock> {
             }
         }
     }
-    let bars: Vec<AnBar> = best_pairs(seen)
+    let rows: Vec<crate::TRow> = best_pairs(seen)
         .iter()
         .map(|((name, mine, theirs), w, n)| {
             let r = *w as f64 / *n as f64;
-            bar(name, r, pct0(r), tf!("Toi {}, lui {}, {}", "You {}, them {}, {}", role_name(mine), role_name(theirs), plural(*n, tr!("partie", "game"))), good(r >= 0.5))
+            row(vec![txt(name), txt(role_name(mine)), txt(role_name(theirs)), txt(n.to_string()), toned(pct0(r), good(r >= 0.5))], String::new())
         })
         .collect();
-    (!bars.is_empty()).then(|| block(tr!("Vos meilleurs postes", "Your best roles together"), tr!("Au moins 3 parties ensemble avec ces postes.", "At least 3 games together in these roles."), bars))
+    let cols = vec![col(tr!("Joueur", "Player"), 0.0), col(tr!("Ton poste", "Your role"), 110.0), col(tr!("Son poste", "Their role"), 110.0), col(tr!("Ensemble", "Together"), 90.0), col(tr!("Victoires", "Wins"), 90.0)];
+    (!rows.is_empty()).then(|| table(tr!("Vos meilleurs postes", "Your best roles together"), tr!("Au moins 3 parties ensemble avec ces postes.", "At least 3 games together in these roles."), cols, rows))
 }
 
 fn pool_for(c: &[Fact]) -> (Vec<bilan::Pool>, String) {

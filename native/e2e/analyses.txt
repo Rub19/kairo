@@ -48,6 +48,9 @@ snap 07-contre
 go analyses/amis
 wait 900
 snap 08-amis
+scrollto Vos meilleurs postes|700,600
+expect Son poste
+snap 08b-postes
 click Profil
 waitfor Session du jour|20000
 click 30:00
