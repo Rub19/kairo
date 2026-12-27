@@ -21,6 +21,7 @@ const FLEX: &str = "03a572de-4234-31ed-d344-ababa488f981";
 const AGENT: &str = "01bb38e1-da47-4e6a-9b3d-945fe4655707";
 const WISH: &str = "rw-vwish";
 const STEP: usize = 60;
+const LEVEL: i64 = 5000;
 const PLAIN: u32 = 0x9d95a3;
 const PAGES: [&str; 8] = ["v-boutique", "v-equipement", "v-groupe", "v-missions", "v-passe", "v-objectifs", "v-profil", "v-maitrise"];
 const TIMED: [&str; 3] = ["v-boutique", "v-missions", "v-passe"];
@@ -357,7 +358,7 @@ fn load(a: &App, page: String) {
                 }
             }
             if page == "v-profil" && c.xp["Progress"].is_object() {
-                track(c, json!({"level": c.xp["Progress"]["Level"]}));
+                track(c, json!({"level": c.xp["Progress"]["Level"], "xp": c.xp["Progress"]["XP"]}));
             }
             render(a);
             if page == "v-groupe" {
@@ -585,6 +586,47 @@ pub fn note_day(all: &Value, me: &str, day: i64, with: &Value) -> Value {
 
 fn track(c: &CompteState, with: Value) {
     crate::net::write_json(&track_file(), &note_day(&read(track_file()), &c.me, now_ms() / 86_400_000, &with));
+}
+
+fn level_points(xp: &Value, days: &Value, me: &str, now: i64) -> Vec<crate::page_profile::LpPt> {
+    use crate::page_profile::LpPt;
+    let at = |p: &Value| Some(p["Level"].as_i64().filter(|l| *l > 0)? * LEVEL + int(&p["XP"]).clamp(0, LEVEL - 1));
+    let mut l: Vec<LpPt> = list(&xp["History"])
+        .filter_map(|m| Some(LpPt { t: chrono::DateTime::parse_from_rfc3339(m["MatchStart"].as_str()?).ok()?.timestamp_millis(), v: at(&m["EndProgress"])? }))
+        .filter(|p| p.t > 0 && p.t <= now)
+        .collect();
+    l.sort_by_key(|p| (p.t, p.v));
+    let from = l.first().map_or(i64::MAX, |p| p.t);
+    let mut all: Vec<LpPt> = list(days)
+        .filter(|d| d["me"] == me && d["level"].is_number())
+        .map(|d| LpPt { t: int(&d["day"]) * 86_400_000, v: int(&d["level"]) * LEVEL + int(&d["xp"]).clamp(0, LEVEL - 1) })
+        .filter(|p| p.t + 86_400_000 <= from.min(now))
+        .collect();
+    all.sort_by_key(|p| p.t);
+    all.extend(l);
+    if let Some(v) = at(&xp["Progress"]).filter(|v| all.last().is_none_or(|p| p.v < *v)) {
+        all.push(LpPt { t: now, v });
+    }
+    let mut top = 0;
+    all.retain(|p| {
+        let keep = p.v >= top;
+        top = top.max(p.v);
+        keep
+    });
+    all.drain(..all.len().saturating_sub(120));
+    all
+}
+
+fn level_curve(pts: &[crate::page_profile::LpPt]) -> Option<crate::LpData> {
+    use slint::Model;
+    let (a, b) = (pts.first()?, pts.last()?);
+    if a.v == b.v {
+        return None;
+    }
+    let mut out = crate::page_profile::lp_data(pts, "XP");
+    out.total = ss(format!("+{} XP", fr(b.v - a.v)));
+    out.points = ms(out.points.iter().zip(pts).map(|(p, x)| crate::LpPoint { tip: ss(tf!("{} : niveau {}, {} XP", "{}: level {}, {} XP", crate::text::date_short(x.t), x.v / LEVEL, fr(x.v % LEVEL))), ..p }).collect());
+    Some(out)
 }
 
 fn since(all: &Value, me: &str, key: &str) -> String {
@@ -1114,6 +1156,9 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
     out.act_left = ss(act.map(|x| left((x.2 - now) / 1000)).unwrap_or_default());
     let mut heads = vec![];
     let xp = &c.xp["Progress"];
+    if let Some(l) = level_curve(&level_points(&c.xp, &read(track_file()), &c.me, now)) {
+        (out.has_xp, out.xp) = (true, l);
+    }
     if xp.is_object() {
         heads.push(VcLine { name: ss(tr!("Niveau de compte", "Account level")), sub: ss([tf!("{} / 5\u{202f}000 XP", "{} / 5,000 XP", fr(int(&xp["XP"]))), since(&read(track_file()), &c.me, "level")].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")), value: ss(fr(int(&xp["Level"]))), part: share(int(&xp["XP"]), 5000), ..Default::default() });
     }
@@ -1587,6 +1632,14 @@ mod tests {
         let l = note_day(&l, "me", 10, &json!({"vp": 100}));
         assert_eq!(l, json!([{"me": "me", "day": 10, "level": 5, "vp": 100}]));
         let l = note_day(&l, "me", 12, &json!({"level": 8}));
+        let now = 1_800_000_000_000;
+        let done = |at: &str, level: i64, xp: i64| json!({"MatchStart": at, "EndProgress": {"Level": level, "XP": xp}});
+        let seen = json!({"Progress": {"Level": 9, "XP": 200}, "History": [done("2026-12-20T10:00:00Z", 9, 100), done("2026-12-19T10:00:00Z", 8, 4000), done("2026-12-18T10:00:00Z", 0, 0), done("bizarre", 9, 9)]});
+        let pts = level_points(&seen, &l, "me", now);
+        assert_eq!(pts.iter().map(|p| p.v).collect::<Vec<_>>(), [25_000, 40_000, 44_000, 45_100, 45_200]);
+        let curve = level_curve(&pts).unwrap();
+        assert_eq!(curve.total, format!("+{} XP", fr(20_200)));
+        assert!(level_curve(&pts[..1]).is_none() && level_points(&json!({}), &l, "x", now).is_empty());
         assert!(since(&l, "me", "level").starts_with("+3 depuis le ") && since(&l, "me", "vp").is_empty() && since(&l, "x", "level").is_empty());
         assert!(pace(100, &[20, 20, -10]).contains("10 parties") && pace(0, &[]).contains("atteint") && pace(50, &[-10]).contains("perds"));
     }

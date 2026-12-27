@@ -1,5 +1,6 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme, PlayBtn, Chevron, Motion, Act, Press, Pic, T, Small, Num, Bar, Card, CardTitle, Ghost, Primary, LinkBtn, Seg, Select, SearchBox, Skeleton, Empty, Notice, PageHead, Page } from "theme.slint";
+import { LpChart } from "pages_lol.slint";
 import { Data, VcItem, VcLine, VcRack, VcCoin } from "data.slint";
 
 component Star inherits Rectangle {
@@ -1269,6 +1270,16 @@ export component VProgress inherits VerticalLayout {
                     Small { text: Data.vc.goal-text; font-size: 13.5px; }
                 }
                 Select { options: Data.vc.goals; label: Data.vc.goal; width: 180px; }
+            }
+        }
+        if Data.vc.has-xp: Card {
+            VerticalLayout {
+                padding: 14px;
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 8px;
+                T { text: @tr("Ton niveau de compte"); font-size: 15px; font-weight: 600; }
+                LpChart { lp: Data.vc.xp; }
             }
         }
         if Data.vc.honors.length > 0: Head { title: @tr("Distinctions de l'acte"); }

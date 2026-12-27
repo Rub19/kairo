@@ -987,6 +987,9 @@ msgstr "OP.GG has no recent competitive stats on this map."
 msgid "OP.GG ne répond pas"
 msgstr "OP.GG isn't responding"
 
+msgid "Ton niveau de compte"
+msgstr "Your account level"
+
 msgid "Objectif de l'acte"
 msgstr "Act goal"
 

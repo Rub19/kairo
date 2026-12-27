@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### VALORANT: your level curve
+<!-- v-profil -->
+Your profile shows your account level and XP game after game.
+
 ### Pro matches
 <!-- matchs -->
 Upcoming League matches and the latest results, in your PC's time.

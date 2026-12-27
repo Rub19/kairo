@@ -144,7 +144,7 @@ d["valo:glz:/parties/v1/parties/party1"] = {"ID": "party1", "State": "DEFAULT", 
 menus = base64.b64encode(json.dumps({"matchPresenceData": {"sessionLoopState": "MENUS"}}).encode()).decode()
 d["valo:local:/chat/v4/presences"]["presences"].append({"puuid": "ami1", "product": "valorant", "private": menus})
 d["valo:local:/chat/v4/friends"] = {"friends": [{"puuid": "ami1", "game_name": "AmiPrêt", "game_tag": "EUW"}, {"puuid": "v1", "game_name": "Valo1", "game_tag": "000"}, {"puuid": "ami2", "game_name": "AmiAbsent", "game_tag": "FR"}]}
-d["valo:pd:/account-xp/v1/players/vme"] = {"Progress": {"Level": 214, "XP": 3200}}
+d["valo:pd:/account-xp/v1/players/vme"] = {"Progress": {"Level": 214, "XP": 3200}, "History": [{"ID": f"m{i}", "MatchStart": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 3600 - i * 40000)), "EndProgress": {"Level": 214 - (i * 1700 + 1799) // 5000, "XP": (3200 - i * 1700) % 5000}} for i in range(14)]}
 d["valo:pd:/daily-ticket/v1/vme"] = {"DailyRewards": {"RemainingLifetimeSeconds": 25000, "Milestones": [{"Progress": 4, "BonusApplied": True}, {"Progress": 2, "BonusApplied": False}, {"Progress": 0, "BonusApplied": False}, {"Progress": 0, "BonusApplied": False}]}}
 d["valo:pd:/contracts/v1/contracts/vme"] = {"Contracts": [{"ContractDefinitionID": "d18b7d8f-4971-2f89-5613-248257830e11", "ProgressionLevelReached": 21, "ProgressionTowardsNextLevel": 9000}], "Missions": [{"ID": x, "Objectives": {"o": n}, "Complete": False} for x, n in MISSIONS]}
 def bonsai(i, *v): return {"BonsaiID": i, "Flourish": dict(zip(("ShortLevel", "LongLevel", "Points"), v))}

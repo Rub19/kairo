@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### VALORANT : la courbe de ton niveau
+<!-- v-profil -->
+Ton profil montre ton niveau de compte et ton XP au fil des parties.
+
 ### Matchs pro
 <!-- matchs -->
 Les prochains matchs League et les derniers résultats, à l'heure de ton PC.

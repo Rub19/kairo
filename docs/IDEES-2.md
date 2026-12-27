@@ -51,8 +51,8 @@ Effort : **S** quelques heures, **M** un ou deux jours, **L** plus long.
 
 ## État au 27 décembre 2026
 
-- **Codées** : 1 à 15, 19, 20, 21, 22, 23, 24, 25. Les tests sont en cours.
-- **Déjà dans l'app** : 16 et 17. La 18 l'est en partie : le niveau du compte est affiché avec son évolution, sans graphique.
+- **Codées** : 1 à 15, 18, 19, 20, 21, 22, 23, 24, 25. Les tests sont en cours.
+- **Déjà dans l'app** : 16 et 17.
 - **3, classement entre amis** : version sans serveur, sur les parties League jouées ensemble.
 - **13, calendrier des matchs pro** : League seulement, avec les données d'OP.GG que le site reçoit déjà. Aucune clé.
 - **19, stats FACEIT** : codée et testée avec de fausses données. Elle s'affiche dans Mes stats de CS2 quand le secret `FACEIT_KEY` est sur le site et que le site est publié. Conditions de FACEIT à lire avant.
