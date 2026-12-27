@@ -7,9 +7,14 @@ snap spire
 scroll Ce qui te bat|-900
 wait 600
 expect Tes meilleures reliques
-expect cartes à prendre
-expect Quand tu joues le mieux
 expect Abandon
+scrollto cartes à prendre|1000,300
+wait 600
+expect cartes à prendre
+snap spire-cartes
+scrollto Quand tu joues le mieux|1000,300
+wait 600
+expect Quand tu joues le mieux
 snap spire-bas
 click Passer en anglais
 wait 1500
