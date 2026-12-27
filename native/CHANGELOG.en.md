@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Pro matches
+<!-- matchs -->
+Upcoming League matches and the latest results, in your PC's time.
+
 ### Monthly ranking with friends
 <!-- analyses/amis -->
 In Analysis, Friends: who plays best in your League group this month.

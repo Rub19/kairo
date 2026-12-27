@@ -83,6 +83,23 @@ assert.deepEqual(JSON.parse(pv).matches, ["m-1"]);
 assert.ok(!pv.includes("inutile") && JSON.parse(pv).ranked.squad.currentRankPoint === 2250);
 await call("stats-pubg?name=Autre", { PUBG_KEY: "secret" });
 assert.equal(seen.length, 9);
+seen.length = 0;
+const face = "11111111-2222-3333-4444-555555555555";
+assert.equal((await call("stats-faceit?" + id)).status, 501);
+assert.equal((await call("stats-faceit?id=12", { FACEIT_KEY: "secret" })).status, 400);
+assert.equal(seen.length, 0);
+reply = () => {
+  const u = seen.at(-1)[0];
+  if (u.includes("/players?")) return Response.json({ player_id: face, nickname: "Joueur", inutile: 1, games: { cs2: { skill_level: 7, faceit_elo: 1450 } } });
+  if (u.endsWith("/stats/cs2")) return Response.json({ lifetime: { Matches: "120", "Win Rate %": "53", "Average K/D Ratio": "1.12", "Average Headshots %": "47" } });
+  return Response.json({ items: [{ stats: { Map: "de_mirage", Result: "1", Kills: "20", Deaths: "15", Score: "13 / 8", "Match Finished At": 1790000000000 } }] });
+};
+const fc = await call("stats-faceit?" + id, { FACEIT_KEY: "secret" });
+const fv = await fc.text();
+assert.ok(fc.status === 200 && !fv.includes("secret") && !fv.includes("inutile") && seen.length === 3 && seen.every(([u, o]) => u.startsWith("https://open.faceit.com/data/v4/players") && !u.includes("secret") && o.headers.authorization === "Bearer secret"));
+assert.deepEqual(JSON.parse(fv), { name: "Joueur", level: 7, elo: 1450, matches: 120, wins: 53, kd: 1.12, heads: 47, games: [{ at: 1790000000000, map: "de_mirage", win: true, kills: 20, deaths: 15, score: "13 / 8" }] });
+reply = () => new Response("", { status: 404 });
+assert.equal((await call("stats-faceit?" + id, { FACEIT_KEY: "secret" })).status, 404);
 assert.ok(swept.length === 1 && swept[0].startsWith("DELETE FROM compteurs WHERE jour <"));
 
 assert.equal(keyOf(new URL("https://x.test/api/player?tag=B&piege=1&name=A")).url, "https://x.test/api/player?name=A&tag=B");

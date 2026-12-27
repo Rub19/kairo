@@ -1,0 +1,17 @@
+# Calendrier des matchs pro, avec les vraies données du site
+wait 3000
+key Ctrl+1
+wait 1000
+go matchs
+waitfor Derniers résultats|20000
+expect Données d'OP.GG Esports.
+wait 2500
+snap matchs
+act matchs:LEC
+wait 1200
+snap matchs-lec
+act matchs:
+click Passer en anglais
+wait 2500
+expect Latest results
+snap matchs-en

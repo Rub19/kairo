@@ -1,5 +1,6 @@
 import { reserve } from "./reserve.js";
 import { count, mesure } from "./mesure.js";
+import { faceit } from "./faceit.js";
 import { NAME as PUBG_NAME, PLATS, pubg } from "./pubg.js";
 
 const ROLES = ["top", "jungle", "mid", "adc", "support"];
@@ -189,6 +190,11 @@ const API = {
     const [name, plat] = [word(q, "name", PUBG_NAME), one(q, "plat", PLATS, "steam")];
     const head = { ...env, PUBG_KEY: env.PUBG_KEY && "Bearer " + env.PUBG_KEY.trim() };
     return pubg((url, query) => relay(head, "PUBG_KEY", url, query, "authorization", "application/vnd.api+json"), name, plat);
+  }],
+  "stats-faceit": [900, (q, env) => {
+    const steam = word(q, "id", /^7656\d{13}$/);
+    const head = { ...env, FACEIT_KEY: env.FACEIT_KEY && "Bearer " + env.FACEIT_KEY.trim() };
+    return faceit((url, query) => relay(head, "FACEIT_KEY", url, query, "authorization"), steam);
   }],
   "stats-rivals": [600, (q) => rivals(word(q, "name", NAME))],
   pros: [1800, async (q, env, url) => {

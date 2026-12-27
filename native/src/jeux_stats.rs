@@ -266,6 +266,11 @@ fn sources(st: &StatsState) -> Vec<Source> {
         }
         _ => {}
     }
+    if let Some(id) = me.filter(|_| game == "cs2") {
+        if let Some(url) = address(&format!("{RELAY}faceit"), &[("id", (id + BASE_ID).to_string().as_str())]) {
+            out.push(Source { key: "faceit", disk: format!("stats:faceit:{id}"), job: Job::Json(url, None), must: false });
+        }
+    }
     if let Some(id) = me.filter(|_| ["cs2", "apex", "rivals"].contains(&game)) {
         out.push(Source { key: "steam", disk: format!("stats:steam:{id}"), job: Job::Profile(id), must: false });
         if game != "cs2" {
@@ -1154,12 +1159,33 @@ fn counter_strike(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, games: &[P
     if !bans.is_empty() {
         right.insert(0, GsList { title: ss(tr!("Quelle carte bannir ?", "Which map to ban?")), note: ss(tr!("Tes victoires en Premier et en Compétitif, avec Kairo ouvert. 3 parties au moins par carte.", "Your Premier and Competitive wins, with Kairo open. At least 3 games per map.")), lines: ms(bans) });
     }
+    if let Some(l) = cs_faceit(&get("faceit")) {
+        right.insert(0, l);
+    }
     (out.left, out.right) = (ms(left), ms(right));
     out.note = ss(if n.is_empty() || cs_sane(&n) {
         tr!("Le jeu ne donne pas ton rang ni ta note Premier. Les parties récentes sont celles jouées avec Kairo ouvert.", "The game doesn't share your rank or Premier rating. Recent games are the ones played with Kairo open.")
     } else {
         tr!("Certains compteurs Steam de ce compte se contredisent : Kairo cache le K/D et les victoires calculés avec. Le jeu ne donne pas ton rang ni ta note Premier.", "Some Steam counters of this account contradict each other: Kairo hides the K/D and wins computed from them. The game doesn't share your rank or Premier rating.")
     });
+}
+
+fn cs_faceit(v: &Value) -> Option<GsList> {
+    let at = |k: &str| num(&v[k]);
+    if at("level") < 1.0 {
+        return None;
+    }
+    let mut lines = vec![GsLine { title: ss(tf!("Niveau {}", "Level {}", at("level") as i64)), sub: ss(text(&v["name"])), value: ss(fr(at("elo") as i64)), note: ss("ELO"), ..Default::default() }];
+    if at("matches") > 0.0 {
+        lines.push(GsLine { title: ss(tr!("Victoires", "Wins")), sub: ss(count(at("matches"), tr!("partie", "game"))), value: ss(pct0(at("wins") / 100.0)), tone: good(at("wins") >= 50.0), bar: (at("wins") / 100.0) as f32, ..Default::default() });
+        lines.push(GsLine { title: ss("K/D"), sub: ss(tf!("{} de tirs à la tête", "{} headshots", pct0(at("heads") / 100.0))), value: ss(d2(at("kd"))), tone: good(at("kd") >= 1.0), ..Default::default() });
+    }
+    lines.extend(list(&v["games"]).take(5).map(|g| {
+        let when = num(&g["at"]) as i64;
+        let score = text(&g["score"]).replace(" / ", " - ");
+        GsLine { title: ss(place(text(&g["map"]))), sub: ss(if when > 0 { format!("{score}, {}", ago(when)) } else { score }), value: ss(format!("{} / {}", num(&g["kills"]), num(&g["deaths"]))), note: ss(if truth(&g["win"]) { tr!("gagnée", "won") } else { tr!("perdue", "lost") }), tone: if truth(&g["win"]) { 1 } else { 2 }, ..Default::default() }
+    }));
+    Some(GsList { title: ss("FACEIT"), note: ss(tr!("D'après FACEIT, avec ton compte Steam.", "From FACEIT, using your Steam account.")), lines: ms(lines) })
 }
 
 fn cs_bans(games: &[Played]) -> Vec<GsLine> {
@@ -1471,6 +1497,15 @@ mod tests {
         let line = out.right.row_data(0).unwrap().lines.row_data(0).unwrap();
         assert_eq!((line.title.as_str(), line.icon.as_str(), line.sub.as_str()), ("Doctor Strange", "f", "20 parties, KDA 4,00"));
         assert_eq!((out.big.value.as_str(), out.games.row_data(0).unwrap().result), ("60,0%", 1));
+    }
+
+    #[test]
+    fn faceit_shows_only_with_a_level() {
+        use slint::Model;
+        assert!(cs_faceit(&Value::Null).is_none() && cs_faceit(&json!({"level": 0})).is_none());
+        let l = cs_faceit(&json!({"name": "J", "level": 7, "elo": 1450, "matches": 120, "wins": 53, "kd": 1.12, "heads": 47, "games": [{"at": 0, "map": "de_mirage", "win": true, "kills": 20, "deaths": 15, "score": "13 / 8"}]})).unwrap();
+        assert_eq!(l.lines.iter().map(|x| x.value.to_string()).collect::<Vec<_>>(), [fr(1450), pct0(0.53), d2(1.12), "20 / 15".to_string()]);
+        assert_eq!(l.lines.row_data(3).unwrap().sub, "13 - 8");
     }
 
     #[test]

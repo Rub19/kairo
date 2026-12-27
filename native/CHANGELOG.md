@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Matchs pro
+<!-- matchs -->
+Les prochains matchs League et les derniers résultats, à l'heure de ton PC.
+
 ### Classement du mois entre amis
 <!-- analyses/amis -->
 Dans Analyses, Amis : qui joue le mieux dans ton groupe League ce mois-ci.
