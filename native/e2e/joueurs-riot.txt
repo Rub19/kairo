@@ -1,0 +1,27 @@
+# Vrais joueurs League, TFT et VALORANT, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:lol
+wait 2500
+type Rechercher|Hide on bush#KR1
+waitfor KR|20000
+snap 1-lol-liste
+key Return
+waitfor Score Kairo|45000
+wait 2000
+snap 2-lol-joueur
+act game:tft
+wait 2500
+type Un pseudo|whyyoumadpro
+waitfor niveau|20000
+snap 3-tft-liste
+key Return
+wait 12000
+snap 4-tft-joueur
+act game:valo
+wait 2500
+type Rechercher|TenZ
+waitfor Compte Riot|20000
+snap 5-valo-liste
+key Return
+wait 15000
+snap 6-valo-joueur

@@ -1,0 +1,38 @@
+# Vrais joueurs CS2, Fortnite, Apex et Marvel Rivals, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:cs2
+wait 2500
+type Un pseudo|shroud
+waitfor Compte Steam|20000
+snap 1-cs2-liste
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+snap 2-cs2-joueur
+act game:fortnite
+wait 2500
+type Un pseudo|Ninja
+wait 600
+expect Chercher sur Epic
+snap 3-fortnite-liste
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+snap 4-fortnite-joueur
+act game:apex
+wait 2500
+type Un pseudo|ImperialHal
+wait 600
+expect Chercher sur PC
+key Return
+waitfor Stats du joueur|15000
+wait 8000
+snap 5-apex-joueur
+act game:rivals
+wait 2500
+type Un pseudo|Necros
+wait 600
+key Return
+waitfor Stats du joueur|15000
+wait 8000
+snap 6-rivals-joueur
