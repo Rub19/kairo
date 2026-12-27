@@ -9,7 +9,7 @@
 - [x] Site en ligne : `https://kairo.ethone.dev/api/stats-pubg?name=chocoTaco&plat=steam` répond.
 - [x] Phrase sur la marque PUBG dans les mentions légales du site.
 - [x] Page PUBG testée dans l'app avec de fausses parties, puis envoyée sur GitHub.
-- [ ] Version 0.7.2 publiée avec la page PUBG.
+- [x] Version 0.7.2 publiée avec la page PUBG, le 27 décembre 2026.
 - [ ] Demande de hausse de limite envoyée par Rub19.
 - [ ] Réponse de PUBG reçue. Il n'y a rien à changer dans le code : la nouvelle limite s'applique à la même clé.
 

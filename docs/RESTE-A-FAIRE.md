@@ -1,6 +1,6 @@
 # Reprise de Kairo
 
-État du 26 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`, avec PUBG, TFT et les petits overlays League. Les 303 tests passent. La version 0.7.2 n'est pas publiée : il manque la signature. Le site est en ligne.
+État du 27 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. La version 0.7.3 est la dernière publiée. Le site est en ligne.
 
 Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE.md` du dépôt Rub19/kairo, branche `refonte-lol`, et branche tout ».
 
@@ -12,24 +12,21 @@ Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE
 - Dans les essais, ne rien écrire dans les vrais clients de jeu : `KAIRO_READONLY=1` et `KAIRO_OFFSCREEN=1`.
 - Ne jamais recréer un dépôt nommé `ethra` : les anciennes versions de Kairo passent par sa redirection.
 
-## 1. Publier la version, avant le 6 janvier 2027
+## 1. Prochaine version : 0.7.4
 
-La saison 2026 de League finit le 6 janvier 2027 à 23 h 59. Le rang 2026 d'un joueur n'est gardé que s'il ouvre la nouvelle version avec League lancé avant cette date.
+La 0.7.2 et la 0.7.3 sont publiées depuis le 27 décembre 2026. Demandé par Rub19 pour la 0.7.4 :
 
-Rub19 a donné son accord pour publier la 0.7.2 le 25 décembre 2026. Il ne manque que la clé de signature : sans elle, les Kairo déjà installés refusent la mise à jour.
+- [ ] Statut Discord allumé de base, avec une petite fenêtre qui prévient et un bouton pour le couper. Une fois affiché, on ne redemande plus.
+- [ ] Un meilleur clic droit sur l'icône de Kairo, près de l'heure : un menu aux couleurs de Kairo, avec le logo et des raccourcis (accueil, partie en direct, overlays, paramètres, quitter), au lieu du menu blanc de Windows.
 
-**Le plus simple** : suivre « signer une version publique » dans le `README.md` du dépôt privé `Rub19/kairo-prive`. Sur le PC qui a la clé, l'enregistrer une fois comme secret chiffré ; GitHub compile et signe ensuite tout seul. Ne jamais mettre le fichier de la clé dans un dépôt, même privé.
+**Publier une version**, sur le PC qui a `kairo-updater.key` dans le dossier `.tauri` du compte Windows :
 
-**Ou tout faire sur le PC qui a la clé :**
-
-1. Vérifier que `kairo-updater.key` est dans le dossier `.tauri` du compte Windows. Elle n'est pas sur le PC où ce travail a été fait.
-2. `git fetch`, puis `git switch refonte-lol` et `git pull`.
-3. À la racine : `npm install`, pour l'outil de signature.
-4. Dans `native` : `cargo test`.
-5. Dans `native` : `powershell -NoProfile -ExecutionPolicy Bypass -File release.ps1 -Notes "…"`. Les textes sont dans `native/CHANGELOG.md`, version 0.7.2. Changer la date en haut du bloc.
-6. Essayer l'installeur sur ce PC.
-7. Avec l'accord de Rub19, créer la version `v0.7.2` sur GitHub avec les mêmes fichiers que la 0.7.1 : l'installeur, sa signature, `latest.json` et une copie de l'installeur nommée `Kairo-Setup.exe`. Le bouton de téléchargement du site et du README a besoin de cette copie.
-8. Vérifier que `releases/latest/download/latest.json` donne bien 0.7.2, puis qu'une 0.7.1 installée se met à jour.
+1. `native/Cargo.toml`, `CHANGELOG.md`, `CHANGELOG.en.md`, puis la copie `site/public/data/nouveautes.md` sans les commentaires.
+2. Dans `native` : `cargo test`.
+3. Compiler vite (6 à 8 minutes au lieu de 25) : `CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=134217728 cargo build --release -j 16`. Il faut environ 12 Go de mémoire libre. L'app fait alors 47 Mo au lieu de 39.
+4. `powershell -NoProfile -ExecutionPolicy Bypass -File release.ps1 -SkipBuild -Notes "…"` emballe et signe. Contrôler avec `outils/verifier.py` du dépôt privé.
+5. Avec l'accord de Rub19, créer la version sur GitHub avec l'installeur, sa signature, `latest.json` et une copie nommée `Kairo-Setup.exe`.
+6. Vérifier `releases/latest/download/latest.json`, puis mettre le site en ligne.
 
 ## 2. Mettre le site en ligne
 
