@@ -226,8 +226,8 @@ mod tests {
         assert!(!p.pos.as_ref().unwrap().white && p.best().is_some());
         assert_eq!(p.touch(3), None);
         assert_eq!(p.sel, Some(3));
-        let other = p.touch(12);
-        assert_eq!((other, p.sel), (None, Some(12).filter(|_| p.pos.as_ref().unwrap().b[12] < 0)));
+        let other = p.touch(11);
+        assert_eq!((other, p.sel), (None, Some(11)));
         p.sel = Some(3);
         let near = p.touch(21).unwrap();
         assert_eq!((near.from, near.to, p.state), (3, 21, State::Check));
