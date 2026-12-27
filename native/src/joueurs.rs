@@ -216,7 +216,7 @@ fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
             if game == "lol" && !tier.is_empty() {
                 sub.push(crate::lol::title_tier(tier));
             } else if let Some(l) = p["level"].as_i64() {
-                sub.push(tf!("niveau {}", "level {}", fr(l as f64)));
+                sub.push(tf!("niveau {}", "level {}", fr(l)));
             }
             found(format!("riot:{region}:{name}#{mark}"), name, mark, sub.join(" · "), text(&p["profile_image_url"]))
         })
