@@ -106,8 +106,11 @@ pub fn run_search(a: &mut App) {
     let q = a.search.q.trim().to_string();
     let mut opts: Vec<SearchOpt> = vec![];
     let mut keys: Vec<String> = vec![];
+    let mut late: Vec<crate::joueurs::Found> = vec![];
     if crate::joueurs::page(&a.game).is_some() {
-        for f in crate::joueurs::recent(&a.game, &t).into_iter().chain(crate::joueurs::direct(&a.game, &q)) {
+        let (guess, sure): (Vec<_>, Vec<_>) = crate::joueurs::direct(&a.game, &q).into_iter().partition(|f| f.key.starts_with("steam:") && !q.contains('/'));
+        late = guess;
+        for f in crate::joueurs::recent(&a.game, &t).into_iter().chain(sure) {
             if !keys.contains(&f.key) {
                 keys.push(f.key);
                 opts.push(f.opt);
@@ -182,8 +185,10 @@ pub fn run_search(a: &mut App) {
         }
         a.data().set_search_empty(ss(if a.search.focused && !t.is_empty() && opts.is_empty() { if tft { tr!("Aucun joueur trouvé. Écris Nom#TAG.", "No player found. Type Name#TAG.") } else { tr!("Aucun champion trouvé. Pour un joueur, écris Nom#TAG.", "No champion found. For a player, type Name#TAG.") } } else { "" }));
     }
-    for f in &a.search.found {
-        if opts.len() < 12 && !keys.contains(&f.key) && fold(&f.opt.label).contains(t.split('#').next().unwrap_or_default().trim()) {
+    for f in a.search.found.iter().chain(&late) {
+        if let Some(i) = keys.iter().position(|k| *k == f.key).filter(|i| !opts[*i].sub.starts_with(tr!("Vu ", "Seen "))) {
+            opts[i] = f.opt.clone();
+        } else if opts.len() < 12 && !keys.contains(&f.key) && fold(&f.opt.label).contains(t.split('#').next().unwrap_or_default().trim()) {
             keys.push(f.key.clone());
             opts.push(f.opt.clone());
         }

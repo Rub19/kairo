@@ -2,7 +2,7 @@
 wait 2500
 act game:dota
 wait 3000
-type Chercher un joueur|Miracle-
+type Un pseudo|Miracle-
 waitfor Joué|12000
 snap 1-dota-liste
 key Return
@@ -12,7 +12,7 @@ expect Revenir à mes stats
 snap 2-dota-joueur
 act game:deadlock
 wait 3000
-type Chercher un joueur|faker
+type Un pseudo|faker
 waitfor Compte Steam|12000
 snap 3-deadlock-liste
 key Return
@@ -21,16 +21,16 @@ wait 6000
 snap 4-deadlock-joueur
 act game:echecs
 wait 1500
-type Chercher un joueur|hikaru
+type Un pseudo|hikaru
 waitfor Chess.com · GM|20000
 snap 5-echecs-liste
 click Chess.com · GM
 waitfor Stats du joueur|15000
-waitfor Score Kairo|20000
+waitfor GM Hikaru|20000
 snap 6-echecs-joueur
 act game:tetrio
 wait 1500
-type Chercher un joueur|osk
+type Un pseudo|osk
 wait 600
 key Return
 waitfor Stats du joueur|15000
@@ -38,33 +38,33 @@ wait 6000
 snap 7-tetrio-joueur
 act game:pubg
 wait 1500
-type Chercher un joueur|chocoTaco
+type Un pseudo|chocoTaco
 wait 600
 expect Chercher sur Steam
 snap 8-pubg-liste
 key Return
 waitfor Dégâts par partie|25000
 snap 9-pubg-joueur
-type Chercher un joueur|choco
+type Un pseudo|choco
 wait 600
 expect Vu
 snap 10-pubg-vus
 key Escape
 act game:cs2
 wait 3000
-type Chercher un joueur|miracle
+type Un pseudo|miracle
 waitfor Compte Steam|12000
 snap 11-cs2-liste
 key Escape
 act game:fortnite
 wait 3000
-type Chercher un joueur|ninja
+type Un pseudo|ninja
 wait 600
 snap 12-fortnite-liste
 key Escape
 act game:tft
 wait 3000
-type Chercher un joueur|rekkles
+type Un pseudo|rekkles
 waitfor niveau|15000
 snap 13-tft-liste
 key Escape

@@ -51,6 +51,11 @@ pub fn name_of(route: &str) -> Option<String> {
     known.or_else(|| Some(route.split_once("/j:")?.1).filter(|_| !STEAM.contains(&game)).and_then(|x| x.split_once(':')).map(|x| dec(x.1)))
 }
 
+pub fn of_them(s: &str) -> String {
+    let pairs = [("Tes", "Ses"), ("tes", "ses"), ("Ton", "Son"), ("ton", "son"), ("Ta", "Sa"), ("ta", "sa"), ("Your", "Their"), ("your", "their")];
+    s.split(' ').map(|w| pairs.iter().find(|p| p.0 == w).map_or(w, |p| p.1)).collect::<Vec<_>>().join(" ")
+}
+
 pub fn direct(game: &str, q: &str) -> Vec<Found> {
     let Some(page) = page(game).filter(|_| !q.is_empty() && q.chars().count() <= 64) else { return vec![] };
     let look = tr!("Chercher ce joueur", "Look up this player");
@@ -109,6 +114,14 @@ pub fn stop(a: &mut App) {
     LAST.fetch_add(1, Ordering::SeqCst);
     a.search.found.clear();
     a.search.busy = false;
+}
+
+pub fn clear(a: &mut App) {
+    stop(a);
+    a.search.q.clear();
+    a.search.sel = 0;
+    a.data().set_search_text(ss(""));
+    a.data().set_search_open(false);
 }
 
 async fn read(base: &str, query: &[(&str, &str)]) -> Value {
@@ -226,6 +239,11 @@ fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pages_speak_of_the_other_player() {
+        assert_eq!((of_them("Tes héros"), of_them("Depuis tes débuts"), of_them("Le reste")), ("Ses héros".into(), "Depuis ses débuts".into(), "Le reste".into()));
+    }
 
     #[test]
     fn each_game_has_its_page() {

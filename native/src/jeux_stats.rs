@@ -1397,6 +1397,11 @@ fn build(st: &StatsState) -> GsData {
         out.error = ss(tr!("Ouvre Steam une première fois sur ce PC pour que Kairo trouve ton compte.", "Open Steam once on this PC so Kairo can find your account."));
     }
     if st.other.is_some() {
+        use slint::Model;
+        use crate::joueurs::of_them;
+        let lists = |m: slint::ModelRc<GsList>| ms(m.iter().map(|l| GsList { title: ss(of_them(&l.title)), note: ss(of_them(&l.note)), ..l }).collect::<Vec<_>>());
+        (out.left, out.right) = (lists(out.left), lists(out.right));
+        out.periods = ms(out.periods.iter().map(|o| crate::Opt { label: ss(of_them(&o.label)), ..o }).collect::<Vec<_>>());
         (out.button, out.button_key) = (ss(tr!("Revenir à mes stats", "Back to my stats")), ss(format!("go:{}", crate::joueurs::page(game).unwrap_or_default())));
     }
     let main = if game == "deadlock" { "parties" } else { "joueur" };

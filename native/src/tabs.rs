@@ -76,6 +76,7 @@ fn load(a: &mut App, i: usize) {
     let owner = if let Some(g) = crate::page_jeux::game_of(&page) { g } else if page.starts_with("v-") { "valo" } else if page.starts_with("t-") { "tft" } else if ["reglages", "nouveautes", "semaine"].contains(&page.as_str()) { "" } else { "lol" };
     if !owner.is_empty() && owner != a.game {
         a.game = owner.to_string();
+        crate::joueurs::clear(a);
         store::set("rw-game", owner.to_string());
         a.ui.global::<Theme>().set_game(ss(owner));
         a.data().set_game(ss(owner));

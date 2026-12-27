@@ -313,6 +313,7 @@ impl App {
             return;
         }
         self.game = g.to_string();
+        joueurs::clear(self);
         store::set("rw-game", g.to_string());
         self.ui.global::<Theme>().set_game(ss(g));
         self.data().set_game(ss(g));
@@ -512,7 +513,7 @@ impl App {
         let year = wrapped::wrap_year();
         d.set_wrap_year(ss(year.map(|y| y.to_string()).unwrap_or_default()));
         d.set_wrap_here(year.is_some_and(|y| annee::known(y, &self.game)));
-        d.set_search_hint(ss(if tft || autre { tr!("Chercher un joueur", "Find a player") } else { tr!("Rechercher", "Search") }));
+        d.set_search_hint(ss(if tft || autre { tr!("Un pseudo", "A player") } else { tr!("Rechercher", "Search") }));
         let connected = if valo { self.vopen } else { self.phase.is_some() };
         d.set_client_on(connected);
         d.set_client_text(ss(if valo {
