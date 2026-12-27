@@ -1,37 +1,23 @@
-import { Theme, Card, T, Small, Num, Bar } from "theme.slint";
+import { Theme, Small, Num } from "theme.slint";
 import { HomeData } from "data.slint";
 
-export component ScoreCard inherits Card {
+export component ScoreBadge inherits VerticalLayout {
     in property <HomeData> h;
+    in property <color> ink: Theme.muted;
+    alignment: center;
+    spacing: 4px;
+    horizontal-stretch: 0;
     HorizontalLayout {
-        padding: 14px;
-        padding-left: 20px;
-        padding-right: 20px;
-        spacing: 20px;
-        ScoreRing { score: root.h.score; arc: root.h.score-arc; }
-        VerticalLayout {
-            alignment: center;
-            spacing: 3px;
-            horizontal-stretch: 0;
-            Small { text: @tr("Score Kairo"); }
-            T { text: root.h.score-title; font-weight: 700; font-size: 16px; }
-            Small { text: root.h.score-sub; }
-        }
-        for mt in root.h.metrics: VerticalLayout {
-            alignment: center;
-            spacing: 5px;
-            horizontal-stretch: 1;
-            min-width: 0px;
-            Small { text: mt.label; font-size: 13px; }
-            HorizontalLayout {
-                spacing: 7px;
-                alignment: start;
-                Num { text: mt.value; font-size: 19px; font-weight: 700; }
-                Small { text: mt.delta; font-size: 12.5px; vertical-alignment: center; color: mt.tone == 1 ? Theme.teal : mt.tone == 2 ? Theme.loss : Theme.muted; }
-            }
-            Bar { value: mt.part; fill: mt.part >= 0.6 ? Theme.teal : mt.part >= 0.4 ? #e3b34c : Theme.loss; }
+        alignment: center;
+        Rectangle {
+            width: 84px;
+            height: 84px;
+            border-radius: 42px;
+            background: Theme.bg.with-alpha(0.82);
+            ScoreRing { score: root.h.score; arc: root.h.score-arc; }
         }
     }
+    Small { text: @tr("Score Kairo"); color: root.ink; horizontal-alignment: center; }
 }
 
 export component ScoreRing inherits Rectangle {

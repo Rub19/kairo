@@ -1094,17 +1094,7 @@ fn tft_score(s: &crate::history::TftSummary) -> crate::HomeData {
     if s.games == 0 {
         return Default::default();
     }
-    let n = s.games as f64;
-    let firsts = s.wins as f64 / n;
-    crate::score::card(
-        tf!("{} de top 4", "{} top 4", pct0(s.top4)),
-        n,
-        vec![
-            (tr!("Place moyenne", "Average place"), d2(s.average), crate::score::part(8.0 - s.average, 3.5)),
-            ("Top 4", pct0(s.top4), s.top4 * 100.0),
-            (tr!("1res places", "1st places"), pct0(firsts), crate::score::part(firsts, 0.125)),
-        ],
-    )
+    crate::score::badge(&[crate::score::part(8.0 - s.average, 3.5), s.top4 * 100.0, crate::score::part(s.wins as f64 / s.games as f64, 0.125)])
 }
 
 fn render_tft_profile(a: &mut App) {

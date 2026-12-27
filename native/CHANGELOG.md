@@ -2,7 +2,7 @@
 
 ### Ton Score Kairo sur chaque profil
 <!-- v-profil -->
-Une note sur 100 résume tes parties, avec le détail à côté. Elle est sur les profils League, VALORANT et TFT, et dans les stats des autres jeux.
+Une note sur 100 résume tes parties. Son badge est en haut des profils League, VALORANT et TFT, et des stats des autres jeux.
 
 ### VALORANT : la courbe de ton niveau
 <!-- v-profil -->

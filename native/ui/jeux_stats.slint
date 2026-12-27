@@ -1,6 +1,6 @@
 import { Theme, Act, Press, Pic, T, Small, Num, Primary, Ghost, Seg, Select, Bar, Card, Skeleton, Empty, Page } from "theme.slint";
 import { Data, GsLine, GsList, GsMode, GsGame } from "data.slint";
-import { ScoreCard } from "score.slint";
+import { ScoreBadge } from "score.slint";
 import { WrapBanner } from "wrapped.slint";
 
 component DarkStat inherits VerticalLayout {
@@ -16,7 +16,7 @@ component DarkStat inherits VerticalLayout {
 
 component Head inherits Rectangle {
     property <bool> full: Data.gs.big.value != "" || Data.gs.stats.length > 0;
-    height: root.full ? 286px : 148px;
+    height: root.full ? 296px : 158px;
     border-radius: 18px;
     clip: true;
     background: #14121a;
@@ -29,7 +29,7 @@ component Head inherits Rectangle {
         padding: 26px;
         spacing: 18px;
         HorizontalLayout {
-            height: 96px;
+            height: 106px;
             spacing: 18px;
             if Data.gs.avatar != "": Pic { url: Data.gs.avatar; width: 96px; height: 96px; radius: 18px; back: #ffffff14; }
             VerticalLayout {
@@ -40,6 +40,7 @@ component Head inherits Rectangle {
                 Text { text: Data.gs.name; font-family: Theme.num; font-size: 38px; font-weight: 700; color: Theme.on-dark; overflow: elide; }
                 if Data.gs.sub != "": Text { text: Data.gs.sub; font-size: 14px; color: Theme.on-dark.with-alpha(0.82); overflow: elide; }
             }
+            if Data.gs.score.score-arc != "" && !Data.gs.setup && !Data.gs.loading: ScoreBadge { h: Data.gs.score; ink: Theme.on-dark.with-alpha(0.82); }
             if Data.gs.rank != "": HorizontalLayout {
                 horizontal-stretch: 0;
                 spacing: 12px;
@@ -354,7 +355,6 @@ export component GameStatsView inherits Rectangle {
             if Data.gs.tip-title != "": Tip { }
             if Data.gs.setup: Setup { room: root.room; }
             if Data.gs.loading: Skeleton { rows: 5; row-height: 72px; }
-            if Data.gs.score.metrics.length > 0 && !Data.gs.setup && !Data.gs.loading: ScoreCard { h: Data.gs.score; }
             if Data.gs.modes.length > 0: HorizontalLayout {
                 spacing: 14px;
                 for m[i] in Data.gs.modes: ModeCard { m: m; first: i == 0; preferred-width: 200px; min-width: 0px; horizontal-stretch: i == 0 ? 1.4 : 1; }

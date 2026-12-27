@@ -213,16 +213,7 @@ pub fn stats(out: &mut GsData, v: &Value, recent: bool) {
     out.big = stat(fr(t.wins as i64), if t.wins >= 2.0 { tr!("Victoires", "Wins") } else { tr!("Victoire", "Win") }, 0);
     let deaths = (t.games - t.wins).max(1.0);
     let (wr, top, kd, damage) = (t.wins / t.games, t.top10 / t.games, t.kills / deaths, t.damage / t.games);
-    out.score = crate::score::card(
-        tf!("{} de victoires", "{} win rate", pct1(wr)),
-        t.games,
-        vec![
-            (tr!("Victoires", "Wins"), pct1(wr), crate::score::part(wr, 0.05)),
-            ("Top 10", pct1(top), crate::score::part(top, 0.35)),
-            ("K/D", d2(kd), crate::score::part(kd, 1.0)),
-            (tr!("Dégâts par partie", "Damage per game"), fr(damage.round() as i64), crate::score::part(damage, 200.0)),
-        ],
-    );
+    out.score = crate::score::badge(&[crate::score::part(wr, 0.05), crate::score::part(top, 0.35), crate::score::part(kd, 1.0), crate::score::part(damage, 200.0)]);
     out.stats = ms(vec![
         stat(pct1(t.wins / t.games), tr!("de victoires", "win rate"), 0),
         stat(pct1(t.top10 / t.games), "Top 10", 0),

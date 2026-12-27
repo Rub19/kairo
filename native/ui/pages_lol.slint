@@ -1,5 +1,5 @@
 import { Theme, Badge, Motion, Act, Api, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, LinkBtn, Seg, Select, AutoSwitch, Bar, Strip, StatBox, BadgeView, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Toggle, PageHead, SearchBox, Page, Opt, Chip, PartyTag } from "theme.slint";
-import { ScoreRing, ScoreCard } from "score.slint";
+import { ScoreRing, ScoreBadge } from "score.slint";
 import { Data, MatchRow, PlayerChip, LpData, ChartData, ShareData, RuneTree, ItemStep, IOptRow, CounterCell, JungleData, PlayerCard, DmgBar, MuChamp, FavItem, CollCard, Ability, LivePick, LiveTile, PickSheet, SavedCard } from "data.slint";
 import { CardGrid } from "analyses.slint";
 import { WrapBanner } from "wrapped.slint";
@@ -412,6 +412,7 @@ export component ProfilePage inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
+                    if Data.profile.score.score-arc != "": ScoreBadge { h: Data.profile.score; }
                     if Data.profile.pin-label != "": VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 0;
@@ -477,7 +478,6 @@ export component ProfilePage inherits Rectangle {
                     }
                 }
             }
-            if Data.profile.show-filters && Data.profile.score.metrics.length > 0: ScoreCard { h: Data.profile.score; }
             Rectangle { height: 6px; }
             HorizontalLayout {
                 spacing: 16px;

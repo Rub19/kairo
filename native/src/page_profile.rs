@@ -584,7 +584,7 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
     let recent: Vec<&Game> = played.iter().take(20).rev().cloned().collect();
     let metrics = METRICS
         .iter()
-        .filter_map(|(label, f, dec, reference)| {
+        .filter_map(|(label, f, dec, _)| {
             let vals: Vec<f64> = recent.iter().filter_map(|g| f(g)).collect();
             if vals.is_empty() {
                 return None;
@@ -599,7 +599,6 @@ fn home_data(played: &[&Game], games: &[Game], filter: &HistoryFilter, wins: usi
                 delta: ss(delta.map(|d| crate::lang::dec(format!("{}{d:.*}", if d >= 0.0 { "+" } else { "" }, dec))).unwrap_or_default()),
                 tone: delta.map(|d| good(d >= 0.0)).unwrap_or(0),
                 path: ss(spark(&vals, 304.0, 36.0)),
-                part: crate::score::part(avg, *reference) as f32 / 100.0,
             })
         })
         .collect();

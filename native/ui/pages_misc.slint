@@ -1,6 +1,6 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Opt, Motion, Act, Stars, PerfRow, Press, Pic, T, Small, Num, Card, CardTitle, Ghost, Primary, LinkBtn, Select, Seg, SearchBox, Toggle, Bar, StatBox, RankView, Skeleton, Empty, Notice, PageHead, Page, Reveal } from "theme.slint";
-import { ScoreCard } from "score.slint";
+import { ScoreBadge } from "score.slint";
 import { Data, SetRow, TftDeckV, TftUnitV, TftTraitV, TftRow } from "data.slint";
 
 component ThemeCard inherits Rectangle {
@@ -826,9 +826,10 @@ export component TftProfileView inherits Rectangle {
                             for s in Data.tft-profile.quick: StatBox { s: s; }
                         }
                     }
+                    Rectangle { horizontal-stretch: 1; }
+                    if Data.tft-profile.score.score-arc != "": ScoreBadge { h: Data.tft-profile.score; }
                 }
             }
-            if Data.tft-profile.score.metrics.length > 0: ScoreCard { h: Data.tft-profile.score; }
             HorizontalLayout {
                 spacing: 16px;
                 VerticalLayout {

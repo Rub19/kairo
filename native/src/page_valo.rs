@@ -773,7 +773,7 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
     let mut avgs = vec![];
     let metrics = METRICS
         .iter()
-        .map(|(label, f, dec, reference)| {
+        .map(|(label, f, dec, _)| {
             let vals: Vec<f64> = recent.iter().map(|s| f(s)).collect();
             let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len().max(1) as f64;
             let (old, new) = vals.split_at(vals.len().saturating_sub(5));
@@ -785,7 +785,6 @@ fn home_view(mine: &Mine, who: &str, all: &Sum) -> HomeData {
                 delta: ss(delta.map(|d| crate::lang::dec(format!("{d:+.*}", dec))).unwrap_or_default()),
                 tone: delta.map(|d| good(d >= 0.0)).unwrap_or(0),
                 path: ss(spark(&vals, 304.0, 36.0)),
-                part: crate::score::part(mean(&vals), *reference) as f32 / 100.0,
             }
         })
         .collect();

@@ -1,5 +1,5 @@
 import { Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
-import { ScoreCard } from "score.slint";
+import { ScoreBadge } from "score.slint";
 import { VMini } from "carte.slint";
 import { VHeads, VProgress } from "valo_compte.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -256,7 +256,7 @@ export component VProfileView inherits Rectangle {
                 clip: true;
                 Pic {
                     url: Data.vprofile.portrait;
-                    x: parent.width - self.width - 190px;
+                    x: parent.width - self.width - (Data.vprofile.home.score-arc != "" ? 300px : 190px);
                     width: 400px;
                     height: 440px;
                     y: 4px;
@@ -304,6 +304,8 @@ export component VProfileView inherits Rectangle {
                         }
                     }
                     Rectangle { horizontal-stretch: 1; }
+                    if Data.vprofile.home.score-arc != "": ScoreBadge { h: Data.vprofile.home; }
+                    if Data.vprofile.home.score-arc != "": Rectangle { width: 26px; }
                     if Data.vprofile.rank-icon != "": VerticalLayout {
                         alignment: center;
                         spacing: 2px;
@@ -322,7 +324,6 @@ export component VProfileView inherits Rectangle {
                     }
                 }
             }
-            if Data.vprofile.home.metrics.length > 0: ScoreCard { h: Data.vprofile.home; }
             if Data.vprofile.own: VHeads { padding-top: 6px; }
             HorizontalLayout {
                 spacing: 22px;
