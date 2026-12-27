@@ -2,8 +2,8 @@
 wait 2500
 act game:lol
 wait 2500
-type Rechercher|Hide on bush#KR1
-waitfor KR|20000
+type Rechercher|Rekkles
+waitfor Los Ratones|20000
 snap 1-lol-liste
 key Return
 waitfor Score Kairo|45000
@@ -15,13 +15,13 @@ type Un pseudo|whyyoumadpro
 waitfor niveau|20000
 snap 3-tft-liste
 key Return
-wait 12000
+waitfor Score Kairo|30000
 snap 4-tft-joueur
 act game:valo
 wait 2500
-type Rechercher|TenZ
-waitfor Compte Riot|20000
+type Rechercher|benjyfishy
+waitfor Top|20000
 snap 5-valo-liste
 key Return
-wait 15000
+waitfor Score Kairo|40000
 snap 6-valo-joueur

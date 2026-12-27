@@ -166,8 +166,27 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
                     (region, v)
                 }
             };
-            let (region, v) = list(home.clone()).await;
-            let mut out = riot(&v, game, &region, tag.trim());
+            let known = async {
+                if game == "valo" {
+                    let q = fold(name.trim());
+                    let top = crate::public::valo_top().await;
+                    return top.into_iter().filter(|p| fold(&p.0).contains(&q) && fold(&p.1).starts_with(&fold(tag.trim()))).take(4).map(|(n, t, r, rank)| found(format!("go:v-profil/gg:{n}#{t}"), &n, &t, format!("Top {} · {r}", fr(rank)), "")).collect::<Vec<_>>();
+                }
+                if !tag.is_empty() {
+                    return vec![];
+                }
+                crate::public::pro(name.trim(), &home).await.map(|(n, t, label, r)| found(format!("riot:{r}:{n}#{t}"), &n, &t, label, "")).into_iter().collect()
+            };
+            let (first, (region, v)) = tokio::join!(tokio::time::timeout(Duration::from_secs(8), known), list(home.clone()));
+            let mut out = first.unwrap_or_default();
+            let add = |out: &mut Vec<Found>, more: Vec<Found>| {
+                for f in more {
+                    if out.iter().all(|o| o.key != f.key) {
+                        out.push(f);
+                    }
+                }
+            };
+            add(&mut out, riot(&v, game, &region, tag.trim()));
             if out.len() < 3 {
                 let mut set = tokio::task::JoinSet::new();
                 for r in ["euw", "na", "kr"].into_iter().filter(|r| *r != home) {
@@ -176,7 +195,7 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
                 let mut more = set.join_all().await;
                 more.sort_by(|x, y| x.0.cmp(&y.0));
                 for (region, v) in more {
-                    out.extend(riot(&v, game, &region, tag.trim()).into_iter().take(3));
+                    add(&mut out, riot(&v, game, &region, tag.trim()).into_iter().take(3).collect());
                 }
             }
             out.truncate(8);

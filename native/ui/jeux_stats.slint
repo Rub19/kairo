@@ -178,7 +178,7 @@ component Tip inherits Rectangle {
             spacing: 4px;
             horizontal-stretch: 1;
             Text { text: Data.gs.tip-title; font-size: 16px; font-weight: 600; color: Theme.text; }
-            Text { text: Data.gs.tip-text; font-size: 14px; color: Theme.muted; wrap: word-wrap; }
+            if Data.gs.tip-text != "": Text { text: Data.gs.tip-text; font-size: 14px; color: Theme.muted; wrap: word-wrap; }
         }
         if Data.gs.tip-button != "": VerticalLayout {
             alignment: center;

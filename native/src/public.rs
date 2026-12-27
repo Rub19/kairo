@@ -285,6 +285,56 @@ fn note(puuid: &str, v: &Value) {
     }
 }
 
+fn tft_games(v: &Value, puuid: &str) -> Value {
+    let n = |v: &Value| v.as_f64().or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0);
+    let games: Vec<Value> = v["items"]["data"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|g| g["summary"].is_object())
+        .map(|g| {
+            let (i, me) = (&g["info"], &g["summary"]);
+            let traits: Vec<Value> = me["traits"].as_array().into_iter().flatten().map(|t| json!({"name": t["name"], "num_units": t["numUnits"], "style": t["style"]})).collect();
+            json!({"metadata": {"match_id": g["metadata"]["matchId"]}, "json": {"game_datetime": n(&i["gameDatetime"]) as i64, "game_length": n(&i["gameLength"]), "queue_id": n(&i["queueId"]) as i64, "participants": [{"puuid": puuid, "placement": me["placement"], "level": me["level"], "units": me["units"], "traits": traits}]}})
+        })
+        .collect();
+    json!({ "games": games })
+}
+
+pub async fn pro(name: &str, region: &str) -> Option<(String, String, String, String)> {
+    let v = ask("lol_get_pro_player_riot_id", json!({"player_name": name, "region": region, "return_suggestions": false})).await.ok()?;
+    let p = &v["data"]["player"];
+    let s = |v: &Value| v.as_str().unwrap_or_default().to_string();
+    let team = s(&p["team"]["name"]);
+    let label = if team.is_empty() { s(&p["nickname"]) } else { format!("{} · {team}", s(&p["nickname"])) };
+    Some((s(&p["riot_id"]["game_name"]), s(&p["riot_id"]["tagline"]), label, s(&p["region"]))).filter(|x| !x.0.is_empty() && !x.1.is_empty())
+}
+
+pub async fn valo_top() -> Vec<(String, String, String, i64)> {
+    static KEPT: tokio::sync::Mutex<Option<(Instant, Vec<(String, String, String, i64)>)>> = tokio::sync::Mutex::const_new(None);
+    let mut kept = KEPT.lock().await;
+    if let Some((_, l)) = kept.as_ref().filter(|k| k.0.elapsed() < Duration::from_secs(3600)) {
+        return l.clone();
+    }
+    let mut set = tokio::task::JoinSet::new();
+    for r in ["eu", "na", "ap", "kr", "br", "latam"] {
+        set.spawn(async move { (r, ask("valorant_list_leaderboard", json!({"region": r, "desired_output_fields": ["data[].{gameName,tagLine,leaderboardRank}"]})).await.unwrap_or(Value::Null)) });
+    }
+    let mut out = vec![];
+    for (r, v) in set.join_all().await {
+        for p in v["data"].as_array().into_iter().flatten() {
+            if let (Some(n), Some(t)) = (p["gameName"].as_str().filter(|n| !n.is_empty()), p["tagLine"].as_str().filter(|t| !t.is_empty())) {
+                out.push((n.to_string(), t.to_string(), r.to_uppercase(), int(&p["leaderboardRank"])));
+            }
+        }
+    }
+    out.sort_by_key(|p| p.3);
+    if !out.is_empty() {
+        *kept = Some((Instant::now(), out.clone()));
+    }
+    out
+}
+
 async fn lookup(name: &str, tag: &str) -> Option<Value> {
     let region = region_of(name, tag).await?;
     profile_in(&region, name, tag).await.ok()
@@ -316,6 +366,18 @@ pub async fn lol(path: &str) -> Option<Value> {
         let v = queue_map(&lookup(&n, &t).await?);
         write_json(&crate::images::disk(&format!("lcu:{path}")), &v);
         return Some(v);
+    }
+    if let Some((p, query)) = path.strip_prefix("/lol-match-history/v1/products/tft/").and_then(|x| x.split_once('/')) {
+        if let Some(v) = disk_json(&format!("lcu:{path}")) {
+            return Some(v);
+        }
+        if !query.contains("begin=0&") {
+            return Some(json!({"games": []}));
+        }
+        let (n, t) = who(p)?;
+        let region = region_of(&n, &t).await?;
+        let id = profile_in(&region, &n, &t).await.ok()?["puuid"].clone();
+        return Some(tft_games(&ask("tft_get_play_style", json!({"region": region, "puuid": id})).await.ok()?, p));
     }
     if let Some(p) = path.strip_prefix("/lol-match-history/v1/products/lol/").and_then(|x| x.split('/').next()) {
         let (n, t) = who(p)?;
@@ -495,6 +557,13 @@ pub async fn valo(host: &str, path: &str, body: Option<&Value>) -> Option<Value>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tft_shapes() {
+        let v = json!({"items": {"data": [{"metadata": {"matchId": "EUW1_1"}, "info": {"gameDatetime": "1798313099633", "gameLength": "2111.4", "queueId": "1100"}, "summary": {"placement": 4, "level": 8, "traits": [{"name": "DA_EDM19", "numUnits": 2, "style": 4}], "units": [{"characterId": "DA_Lillia19", "rarity": 0, "tier": 3}]}}, {"summary": null}]}});
+        let g = crate::history::parse_tft_games(&tft_games(&v, "moi"), "moi");
+        assert_eq!((g.len(), g[0].placement, g[0].queue_id, g[0].at, g[0].units.len(), g[0].traits[0].num_units), (1, 4, 1100, 1_798_313_099_633, 1, 2));
+    }
 
     #[test]
     fn lol_shapes() {

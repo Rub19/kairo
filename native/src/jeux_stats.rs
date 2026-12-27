@@ -512,6 +512,8 @@ fn load(a: &mut App) {
                     Ok(v) => {
                         a.gs.data.insert(k, Arc::new(v));
                     }
+                    Err(e) if must && a.gs.other.is_some() && e.starts_with("403") => a.gs.err = tr!("Ce joueur garde ses stats privées.", "This player keeps their stats private.").into(),
+                    Err(e) if must && a.gs.other.is_some() && e.starts_with("404") => a.gs.err = tr!("Joueur introuvable. Vérifie le pseudo et la plateforme.", "Player not found. Check the name and platform.").into(),
                     Err(e) if must => a.gs.err = explain(&game, &e),
                     Err(_) => {}
                 }
@@ -1401,6 +1403,9 @@ fn build(st: &StatsState) -> GsData {
         use crate::joueurs::of_them;
         let lists = |m: slint::ModelRc<GsList>| ms(m.iter().map(|l| GsList { title: ss(of_them(&l.title)), note: ss(of_them(&l.note)), ..l }).collect::<Vec<_>>());
         (out.left, out.right) = (lists(out.left), lists(out.right));
+        out.tip_text = ss("");
+        (out.tip_button, out.tip_key) = Default::default();
+        out.note = ss(if st.err.is_empty() { of_them(&out.note) } else { String::new() });
         out.periods = ms(out.periods.iter().map(|o| crate::Opt { label: ss(of_them(&o.label)), ..o }).collect::<Vec<_>>());
         (out.button, out.button_key) = (ss(tr!("Revenir à mes stats", "Back to my stats")), ss(format!("go:{}", crate::joueurs::page(game).unwrap_or_default())));
     }

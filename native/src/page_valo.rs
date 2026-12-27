@@ -935,7 +935,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     if !a.valo.err.is_empty() {
         let e = &a.valo.err;
         let ask = !a.route().contains('/') && e.contains("_CLOSED");
-        a.data().set_vprofile(VProfileData { ask, error: ss(if ask { crate::public::ask_text("valo") } else { crate::text::friendly_error(e) }), ..Default::default() });
+        a.data().set_vprofile(VProfileData { ask, error: ss(if ask { crate::public::ask_text("valo") } else if a.route().contains('/') && e.contains("_CLOSED") { tr!("Aucune partie VALORANT trouvée pour ce joueur.", "No VALORANT games found for this player.").into() } else { crate::text::friendly_error(e) }), ..Default::default() });
         return;
     }
     let Some(d) = a.valo.d.clone() else { return };

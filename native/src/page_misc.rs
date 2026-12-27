@@ -188,7 +188,7 @@ pub fn run_search(a: &mut App) {
     for f in a.search.found.iter().chain(&late) {
         if let Some(i) = keys.iter().position(|k| *k == f.key).filter(|i| !opts[*i].sub.starts_with(tr!("Vu ", "Seen "))) {
             opts[i] = f.opt.clone();
-        } else if opts.len() < 12 && !keys.contains(&f.key) && fold(&f.opt.label).contains(t.split('#').next().unwrap_or_default().trim()) {
+        } else if opts.len() < 12 && !keys.contains(&f.key) && fold(&format!("{} {}", f.opt.label, f.opt.sub)).contains(t.split('#').next().unwrap_or_default().trim()) {
             keys.push(f.key.clone());
             opts.push(f.opt.clone());
         }
@@ -1130,7 +1130,7 @@ pub fn open_tft_profile(a: &mut App, puuid: Option<String>) {
                     render_tft_profile(a);
                     a.render_tabs();
                 }
-                Err(e) => a.data().set_tft_profile(TftProfileData { error: ss(crate::text::friendly_error(&e)), ..Default::default() }),
+                Err(e) => a.data().set_tft_profile(TftProfileData { error: ss(if other && e.contains("_CLOSED") { tr!("Aucune partie TFT trouvée pour ce joueur.", "No TFT games found for this player.").into() } else { crate::text::friendly_error(&e) }), ..Default::default() }),
             }
         });
     });
@@ -1205,7 +1205,7 @@ fn render_tft_profile(a: &mut App) {
             emblem: ss(img_emblem(q.filter(|_| placed).map_or("unranked", |q| q.tier.as_str()))),
             has: placed,
             label: ss(tr!("Classé TFT", "TFT rank")),
-            value: ss(rank_label(q)),
+            value: ss(if q.is_none() && a.phase.is_none() { tr!("Rang inconnu", "Unknown rank").to_string() } else { rank_label(q) }),
             color: if placed { tier_color(&q.unwrap().tier) } else { crate::lol::plain_color() },
             sub: ss(q.filter(|x| x.wins + x.losses > 0).map(|x| tf!("{} top 1, {} parties", "{} top 1, {} games", x.wins, x.wins + x.losses)).unwrap_or_default()),
         },
