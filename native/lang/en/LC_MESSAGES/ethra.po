@@ -1533,11 +1533,11 @@ msgstr "Your achievements"
 msgid "Tes tirs à la tête, partie par partie"
 msgstr "Your headshots, game by game"
 
-msgid "Tes traits les plus joués"
-msgstr "Your most played traits"
+msgid "Traits les plus joués"
+msgstr "Most played traits"
 
-msgid "Tes unités les plus jouées"
-msgstr "Your most played units"
+msgid "Unités les plus jouées"
+msgstr "Most played units"
 
 msgid "Tes victoires"
 msgstr "Your wins"

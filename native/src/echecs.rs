@@ -258,7 +258,7 @@ pub fn stats(out: &mut GsData, v: &Value, site: &str, mine: bool) {
         .filter(|x| !x.1.is_empty())
         .map(|(title, l)| GsList { title: ss(title), note: ss(tr!("Vert : elle te réussit. Rouge : à éviter ou à revoir.", "Green: it works for you. Red: avoid it or study it.")), lines: ms(l) });
     let own = own_tips(&games);
-    let own = (!own.is_empty()).then(|| GsList { title: ss(tr!("Conseils pour toi", "Tips for you")), note: ss(tr!("Tirés de tes dernières parties.", "From your latest games.")), lines: ms(own) });
+    let own = (mine && !own.is_empty()).then(|| GsList { title: ss(tr!("Conseils pour toi", "Tips for you")), note: ss(tr!("Tirés de tes dernières parties.", "From your latest games.")), lines: ms(own) });
     if !lines.is_empty() {
         out.right = ms(own.into_iter().chain([GsList { title: ss(tr!("Blancs ou noirs ?", "White or black?")), note: ss(tr!("Sur tes dernières parties.", "Over your latest games.")), lines: ms(lines) }]).chain(books).collect());
     }

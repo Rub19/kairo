@@ -30,7 +30,8 @@ waitfor Chess.com · GM|20000
 snap 5-echecs-liste
 click Chess.com · GM
 waitfor Stats du joueur|15000
-waitfor GM Hikaru|20000
+waitfor GM hikaru|20000
+absent Conseils pour toi
 snap 6-echecs-joueur
 act game:tetrio
 wait 1500
