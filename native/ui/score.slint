@@ -1,25 +1,6 @@
 import { Theme, Small, Num } from "theme.slint";
 import { HomeData } from "data.slint";
 
-export component ScoreBadge inherits VerticalLayout {
-    in property <HomeData> h;
-    in property <color> ink: Theme.muted;
-    alignment: center;
-    spacing: 4px;
-    horizontal-stretch: 0;
-    HorizontalLayout {
-        alignment: center;
-        Rectangle {
-            width: 84px;
-            height: 84px;
-            border-radius: 42px;
-            background: Theme.bg.with-alpha(0.82);
-            ScoreRing { score: root.h.score; arc: root.h.score-arc; }
-        }
-    }
-    Small { text: @tr("Score Kairo"); color: root.ink; horizontal-alignment: center; }
-}
-
 export component ScoreRing inherits Rectangle {
     in property <string> score;
     in property <string> arc;
@@ -53,4 +34,23 @@ export component ScoreRing inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
+}
+
+export component ScoreBadge inherits VerticalLayout {
+    in property <HomeData> h;
+    in property <color> ink: Theme.muted;
+    alignment: center;
+    spacing: 4px;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        alignment: center;
+        Rectangle {
+            width: 84px;
+            height: 84px;
+            border-radius: 42px;
+            background: Theme.bg.with-alpha(0.82);
+            ScoreRing { score: root.h.score; arc: root.h.score-arc; }
+        }
+    }
+    Small { text: @tr("Score Kairo"); color: root.ink; horizontal-alignment: center; }
 }
