@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Monthly ranking with friends
+<!-- analyses/amis -->
+In Analysis, Friends: who plays best in your League group this month.
+
 ### CS2: your money and your rounds
 <!-- c-stats -->
 Kairo remembers your loadout value and tells you how many rounds you win with it.

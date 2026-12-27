@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Classement du mois entre amis
+<!-- analyses/amis -->
+Dans Analyses, Amis : qui joue le mieux dans ton groupe League ce mois-ci.
+
 ### CS2 : ton argent et tes manches
 <!-- c-stats -->
 Kairo retient la valeur de ton équipement et te dit combien de manches tu gagnes avec.

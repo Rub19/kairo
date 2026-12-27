@@ -51,6 +51,9 @@ snap 07-contre
 go analyses/amis
 wait 900
 snap 08-amis
+scrollto Classement du mois|700,200
+wait 500
+snap 08c-classement
 scrollto Vos meilleurs postes|700,600
 expect Son poste
 snap 08b-postes

@@ -239,6 +239,50 @@ fn members(seen: &[Seen], mates: &[Mate], d: &DD) -> AnTable {
     }
 }
 
+fn month_of(t: i64) -> Option<(i32, u32)> {
+    use chrono::{Datelike, TimeZone};
+    chrono::Local.timestamp_millis_opt(t).single().map(|d| (d.year(), d.month()))
+}
+
+fn ranks(seen: &[Seen], count: usize, now: i64) -> Vec<(Option<usize>, usize, f64, f64)> {
+    let mut by: BTreeMap<Option<usize>, Vec<(f64, f64)>> = BTreeMap::new();
+    for s in seen.iter().filter(|s| month_of(s.x.at) == month_of(now)) {
+        let Some(g) = s.x.full.as_deref() else { continue };
+        let own = g.participants.iter().find(|p| p.participant_id == s.x.me.participant_id).map(|p| (None, p));
+        for (who, p) in own.into_iter().chain(s.with.iter().filter(|w| w.0 < count).map(|w| (Some(w.0), w.1))) {
+            if let Some(note) = bilan::note(g, p) {
+                by.entry(who).or_default().push((note as f64, (n(&p.stats, "kills") + n(&p.stats, "assists")) / n(&p.stats, "deaths").max(1.0)));
+            }
+        }
+    }
+    let mean = |l: &[(f64, f64)], k: fn(&(f64, f64)) -> f64| l.iter().map(k).sum::<f64>() / l.len().max(1) as f64;
+    let mut out: Vec<_> = by.into_iter().filter(|x| x.1.len() >= TOGETHER).map(|(w, l)| (w, l.len(), mean(&l, |x| x.0), mean(&l, |x| x.1))).collect();
+    out.sort_by(|a, b| b.2.total_cmp(&a.2).then(b.1.cmp(&a.1)));
+    out
+}
+
+fn ladder(seen: &[Seen], mates: &[Mate], now: i64) -> Option<AnTable> {
+    let l = ranks(seen, mates.len(), now);
+    if l.len() < 2 {
+        return None;
+    }
+    let rows = l
+        .iter()
+        .take(10)
+        .enumerate()
+        .map(|(i, (who, games, note, kda))| {
+            let name = who.map_or(tr!("Toi", "You"), |k| short(&mates[k].name));
+            row(vec![toned((i + 1).to_string(), if i == 0 { 1 } else { 4 }), txt(name), txt(games.to_string()), toned(format!("{note:.0} / 100"), good(*note >= 50.0)), txt(d2(*kda))], who.map_or(String::new(), |k| format!("profil/{}", mates[k].puuid)))
+        })
+        .collect();
+    Some(AnTable {
+        title: ss(tr!("Classement du mois", "Ranking of the month")),
+        note: ss(tr!("Sur vos parties ensemble, d'après la note Kairo. Il repart à zéro chaque mois.", "On your games together, based on the Kairo score. It resets every month.")),
+        cols: ms(vec![col(tr!("Place", "Rank"), 70.0), col(tr!("Joueur", "Player"), 0.0), col(tr!("Parties", "Games"), 90.0), col(tr!("Note", "Score"), 110.0), col("KDA", 80.0)]),
+        rows: ms(rows),
+    })
+}
+
 pub fn bande(f: &[Fact], who: &str, d: &DD, loading: bool, out: &mut AnData) {
     let mates = mates(f, who);
     let known: Vec<&Fact> = f.iter().filter(|x| x.full.is_some()).collect();
@@ -262,7 +306,7 @@ pub fn bande(f: &[Fact], who: &str, d: &DD, loading: bool, out: &mut AnData) {
         AnBlock { title: ss(tr!("Avec ou sans la bande", "With or without the squad")), note: ss(tr!("Tes victoires", "Your wins")), bars: ms(vec![bar(tr!("Avec la bande", "With the squad"), &group), bar(tr!("Sans la bande", "Without the squad"), &alone)]) },
         AnBlock { title: ss(tr!("Selon le nombre d'amis", "By number of friends")), note: ss(tr!("Amis présents dans ton équipe", "Friends on your team")), bars: ms(vec![bar(tr!("Avec 1 ami", "With 1 friend"), &size(1, 1)), bar(tr!("Avec 2 amis", "With 2 friends"), &size(2, 2)), bar(tr!("Avec 3 amis ou plus", "With 3 friends or more"), &size(3, 9))]) },
     ]);
-    out.tables = ms(vec![members(&seen, &mates, d)]);
+    out.tables = ms(ladder(&seen, &mates, crate::text::now_ms()).into_iter().chain([members(&seen, &mates, d)]).collect());
     if let Some(n) = night(f, who) {
         out.more_title = ss(tf!("Fin de soirée : votre session du {}", "End of the night: your session on {}", date_long(n.at)));
         out.more_text = ss(tf!("{}, {} V - {} D. Un titre par joueur, tiré de ses propres chiffres.", "{}, {}W - {}L. One title per player, based on their own numbers.", n.line(), n.wins, n.games - n.wins));
@@ -572,6 +616,17 @@ mod tests {
         assert!(n.stars[1].text.ends_with("sur 3 parties"));
         assert!(night(&f[1..3], "moi").is_none());
         assert_eq!(mates(&f, "moi").iter().map(|m| m.name.as_str()).collect::<Vec<_>>(), vec!["ami"]);
+    }
+
+    #[test]
+    fn the_ranking_only_counts_this_month() {
+        let now = 1_700_000_000_000;
+        let f: Vec<Fact> = (0..8).map(|i| game(i, now - i * if i < 4 { HOUR } else { 24 * 40 * HOUR }, true, &["a", "b", "c"])).collect();
+        let m = mates(&f, "moi");
+        let l = ranks(&seen(&f, &m), m.len(), now);
+        assert_eq!((l.len(), l.iter().all(|x| x.1 == 4)), (4, true));
+        assert!(l.windows(2).all(|w| w[0].2 >= w[1].2));
+        assert!(ladder(&seen(&f, &m), &m, now).is_some() && ladder(&seen(&f, &m), &m, now + 60 * 24 * HOUR).is_none());
     }
 
     #[test]
