@@ -149,7 +149,11 @@ fn range(s: &Shown) -> String {
 
 pub fn open(a: &mut App) {
     let s = read(a);
-    a.data().set_gs(show(&s));
+    let mut out = show(&s);
+    if let Some(l) = crate::seances::list(a, &s.game) {
+        out.right = ms(slint::Model::iter(&out.right).chain([l]).collect());
+    }
+    a.data().set_gs(out);
 }
 
 fn show(s: &Shown) -> GsData {

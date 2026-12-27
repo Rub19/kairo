@@ -55,11 +55,13 @@ pub fn start() {
     spawn(async {
         let mut before: Vec<&'static str> = vec![];
         let mut steam: Option<i64> = None;
+        let mut watch = crate::seances::Watch::default();
         loop {
             let now = tokio::task::spawn_blocking(running).await.unwrap_or_default();
             if let Some(g) = opened(&before, &now) {
                 on_ui(move |a| follow(a, g));
             }
+            crate::seances::keep(watch.see(&now, crate::text::now_ms()));
             PLAYING.store(playing(&now), Ordering::SeqCst);
             crate::temps::tick(&now.iter().copied().filter(|g| *g != "lol" || LEAGUE.load(Ordering::SeqCst)).collect::<Vec<_>>());
             before = now;

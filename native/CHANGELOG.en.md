@@ -1,5 +1,8 @@
 ## 0.7.2, December 24, 2026
 
+### Your session summary
+When you leave a game, Kairo tells you how long you played and your wins.
+
 ### Your mistakes become puzzles
 <!-- e-problemes -->
 In chess, review a game: Kairo keeps your mistakes and lets you replay them.

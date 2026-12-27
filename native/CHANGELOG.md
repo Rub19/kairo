@@ -1,5 +1,8 @@
 ## 0.7.2, 24 décembre 2026
 
+### Résumé de ta session
+Quand tu quittes un jeu, Kairo te dit combien de temps tu as joué et tes victoires.
+
 ### Tes erreurs deviennent des problèmes
 <!-- e-problemes -->
 Aux échecs, relis une partie : Kairo garde tes erreurs et te les fait rejouer.

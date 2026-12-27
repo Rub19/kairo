@@ -75,6 +75,7 @@ mod public;
 mod riot_web;
 mod screen;
 mod semaine;
+mod seances;
 mod problemes;
 mod defis;
 mod ranger;
