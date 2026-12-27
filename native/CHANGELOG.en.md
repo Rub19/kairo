@@ -27,7 +27,7 @@ Settings show how much memory Kairo takes, with a button to slim it down.
 
 ### Your week
 <!-- semaine -->
-The small calendar at the top shows your games of the day, week or month, across all games or just one. Pick a win goal per game and share it all as an image.
+The small calendar at the top shows your games of the day, week, month or year, across all games or just one. Pick a win goal per game and share it all as an image.
 
 ### When you play best
 <!-- s-stats -->

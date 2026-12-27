@@ -27,7 +27,7 @@ Les paramètres disent combien de mémoire prend Kairo, avec un bouton pour l'al
 
 ### Ta semaine
 <!-- semaine -->
-Le petit calendrier en haut montre tes parties du jour, de la semaine ou du mois, tous jeux réunis ou un seul. Choisis un objectif de victoires par jeu et partage le tout en image.
+Le petit calendrier en haut montre tes parties du jour, de la semaine, du mois ou de l'année, tous jeux réunis ou un seul. Choisis un objectif de victoires par jeu et partage le tout en image.
 
 ### Quand tu joues le mieux
 <!-- s-stats -->

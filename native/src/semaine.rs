@@ -15,6 +15,7 @@ enum Span {
     Week,
     Before,
     Month,
+    Year,
 }
 
 thread_local! {
@@ -43,6 +44,10 @@ fn bounds(now: NaiveDate, span: Span) -> [NaiveDate; 3] {
     match span {
         Span::Day => [now - Duration::days(1), now, now + Duration::days(1)],
         Span::Month => [first(first(now) - Duration::days(1)), first(now), first(first(now) + Duration::days(32))],
+        Span::Year => {
+            let y = |k: i32| NaiveDate::from_ymd_opt(now.year() + k, 1, 1).unwrap_or(now);
+            [y(-1), y(0), y(1)]
+        }
         _ => {
             let from = monday(now, i64::from(span == Span::Before));
             [from - Duration::days(7), from, from + Duration::days(7)]
@@ -52,7 +57,12 @@ fn bounds(now: NaiveDate, span: Span) -> [NaiveDate; 3] {
 
 fn build(all: &[(&'static str, Vec<Past>)], [prior, from, to]: [NaiveDate; 3]) -> Week {
     let (prior, start, end) = (at(prior), at(from), at(to));
-    let long = (to - from).num_days() > 7;
+    let days = (to - from).num_days();
+    let bucket = |d: NaiveDate| match days {
+        0..=7 => d,
+        8..=40 => monday(d, 0).max(from),
+        _ => d.with_day(1).unwrap_or(d),
+    };
     let mut w = Week::default();
     let mut order: Vec<(i64, bool)> = vec![];
     for (game, list) in all {
@@ -66,7 +76,7 @@ fn build(all: &[(&'static str, Vec<Past>)], [prior, from, to]: [NaiveDate; 3]) -
             }
             n += 1;
             let date = Local.timestamp_millis_opt(p.at).single().map_or(from, |d| d.date_naive());
-            let day = w.days.entry(if long { monday(date, 0).max(from) } else { date }).or_default();
+            let day = w.days.entry(bucket(date)).or_default();
             day.0 += 1;
             if matches!(p.win, 1 | 2) {
                 counted += 1;
@@ -89,6 +99,12 @@ fn build(all: &[(&'static str, Vec<Past>)], [prior, from, to]: [NaiveDate; 3]) -
 
 fn streak(l: &[bool]) -> usize {
     l.split(|x| !x).map(<[bool]>::len).max().unwrap_or(0)
+}
+
+fn month_name(i: usize) -> String {
+    let t = crate::text::MONTHS[i].get();
+    let mut c = t.chars();
+    c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
 }
 
 fn rate(won: usize, n: usize) -> f64 {
@@ -125,6 +141,7 @@ fn read(a: &App) -> Shown {
         all.retain(|x| x.0 == game);
     }
     let time = crate::temps::between(dates[1], dates[2] - Duration::days(1)).iter().filter(|x| game.is_empty() || *x.0 == game).map(|x| x.1).sum();
+    let time = if span == Span::Year { crate::temps::year(now.year()).iter().filter(|x| game.is_empty() || *x.0 == game).map(|x| x.1).sum() } else { time };
     Shown { w: build(&all, dates), span, game, dates, time, known, goals }
 }
 
@@ -164,6 +181,7 @@ fn show(s: &Shown) -> GsData {
         title: ss(match s.span {
             Span::Day => tr!("Ta journée", "Your day"),
             Span::Month => tr!("Ton mois", "Your month"),
+            Span::Year => tr!("Ton année", "Your year"),
             _ => tr!("Ta semaine", "Your week"),
         }),
         name: ss(if s.game.is_empty() { tr!("Tous tes jeux", "All your games") } else { annee::label(&s.game) }),
@@ -173,6 +191,7 @@ fn show(s: &Shown) -> GsData {
             period(Span::Week, "0", tr!("Cette semaine", "This week")),
             period(Span::Before, "1", tr!("La semaine d'avant", "Last week")),
             period(Span::Month, "mois", tr!("Ce mois-ci", "This month")),
+            period(Span::Year, "annee", tr!("Cette année", "This year")),
         ]),
         note: ss(tr!("Compté avec les parties que Kairo connaît sur ce PC. Le temps compte seulement quand Kairo est ouvert.", "Counted from the games Kairo knows on this PC. Time only counts while Kairo is open.")),
         ..Default::default()
@@ -241,7 +260,7 @@ fn show(s: &Shown) -> GsData {
             .days
             .iter()
             .map(|(day, (n, won, counted))| GsLine {
-                title: ss(if month { tf!("Semaine du {}", "Week of {}", date_short(at(*day))) } else { names[day.weekday().num_days_from_monday() as usize].into() }),
+                title: ss(if s.span == Span::Year { month_name(day.month0() as usize) } else if month { tf!("Semaine du {}", "Week of {}", date_short(at(*day))) } else { names[day.weekday().num_days_from_monday() as usize].into() }),
                 sub: ss(games_text(*n)),
                 value: ss(if *counted > 0 { pct0(rate(*won, *counted)) } else { "–".into() }),
                 note: ss(tr!("victoires", "wins")),
@@ -250,7 +269,7 @@ fn show(s: &Shown) -> GsData {
                 ..Default::default()
             })
             .collect();
-        out.left = ms(vec![GsList { title: ss(if month { tr!("Semaine par semaine", "Week by week") } else { tr!("Jour par jour", "Day by day") }), note: ss(tr!("La barre montre le nombre de parties.", "The bar shows the number of games.")), lines: ms(lines) }]);
+        out.left = ms(vec![GsList { title: ss(if s.span == Span::Year { tr!("Mois par mois", "Month by month") } else if month { tr!("Semaine par semaine", "Week by week") } else { tr!("Jour par jour", "Day by day") }), note: ss(tr!("La barre montre le nombre de parties.", "The bar shows the number of games.")), lines: ms(lines) }]);
     }
     out
 }
@@ -276,6 +295,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 "jour" => Span::Day,
                 "1" => Span::Before,
                 "mois" => Span::Month,
+                "annee" => Span::Year,
                 _ => Span::Week,
             }
         });
@@ -295,6 +315,7 @@ fn card(s: &Shown) -> BandeData {
         title: ss(match s.span {
             Span::Day => tr!("Ma journée de jeu", "My day in games"),
             Span::Month => tr!("Mon mois de jeu", "My month in games"),
+            Span::Year => tr!("Ma carte de joueur", "My player card"),
             _ => tr!("Ma semaine de jeu", "My week in games"),
         }),
         result: ss(games_text(s.w.count)),
@@ -334,6 +355,7 @@ mod tests {
         assert_eq!(bounds(now, Span::Before), [day(2026, 12, 28), day(2027, 1, 4), day(2027, 1, 11)]);
         assert_eq!(bounds(now, Span::Month), [day(2026, 12, 1), day(2027, 1, 1), day(2027, 2, 1)]);
         assert_eq!(bounds(day(2027, 1, 31), Span::Month)[2], day(2027, 2, 1));
+        assert_eq!(bounds(now, Span::Year), [day(2026, 1, 1), day(2027, 1, 1), day(2028, 1, 1)]);
         assert_eq!([after(0), after(5), after(15)], [3, 10, 0]);
     }
 
@@ -354,5 +376,7 @@ mod tests {
         s.w = Week::default();
         assert_eq!(show(&s).tip_title.as_str(), "Aucune partie sur cette période");
         assert_eq!(build(&all, bounds(from, Span::Month)).days.len(), 3);
+        assert_eq!(build(&all, bounds(from, Span::Year)).days.len(), 1);
+        assert_eq!(month_name(7), "Août");
     }
 }

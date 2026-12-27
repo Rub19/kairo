@@ -28,3 +28,8 @@ wait 1500
 scrollto Mémoire utilisée|700,500
 expect Mémoire utilisée
 snap memoire
+go semaine
+act semaine:annee
+wait 800
+expect Ton année
+snap annee
