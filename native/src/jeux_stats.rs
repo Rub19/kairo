@@ -1285,6 +1285,11 @@ pub fn render(a: &mut App) {
         if let Some(l) = crate::horaires::list(&games) {
             out.right = ms(out.right.iter().chain([l]).collect());
         }
+        if a.gs.game == "cs2" {
+            if let Some(l) = crate::cs2::economy(&crate::cs2::games()) {
+                out.right = ms(out.right.iter().chain([l]).collect());
+            }
+        }
     }
     a.data().set_gs(out);
 }

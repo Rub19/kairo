@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### CS2: your money and your rounds
+<!-- c-stats -->
+Kairo remembers your loadout value and tells you how many rounds you win with it.
+
 ### Your session summary
 When you leave a game, Kairo tells you how long you played and your wins.
 

@@ -35,6 +35,7 @@ pub struct Played {
     pub score: i64,
     pub heads: Option<i64>,
     pub weapons: BTreeMap<String, i64>,
+    pub rounds: Vec<(i64, bool)>,
 }
 
 #[derive(Default)]
@@ -50,10 +51,44 @@ struct Track {
     over: bool,
     weapons: BTreeMap<String, i64>,
     me: Value,
+    gear: Option<i64>,
+    score: Option<(i64, i64)>,
+    rounds: Vec<(i64, bool)>,
 }
 
 pub fn games() -> Vec<Played> {
     crate::store::load(SAVED).unwrap_or_default()
+}
+
+const GEAR: [i64; 3] = [1500, 3500, i64::MAX];
+
+fn purse(gear: i64) -> usize {
+    GEAR.iter().position(|m| gear < *m).unwrap_or(2)
+}
+
+fn by_purse(all: &[Played]) -> [(usize, usize); 3] {
+    let mut out = [(0, 0); 3];
+    for (gear, won) in all.iter().flat_map(|p| p.rounds.iter()) {
+        let x = &mut out[purse(*gear)];
+        x.0 += 1;
+        x.1 += usize::from(*won);
+    }
+    out
+}
+
+pub fn economy(all: &[Played]) -> Option<crate::GsList> {
+    let names = [tr!("Équipement léger", "Light loadout"), tr!("Équipement moyen", "Medium loadout"), tr!("Équipement complet", "Full loadout")];
+    let limits = [tr!("moins de 1 500 $", "under $1,500"), tr!("de 1 500 à 3 500 $", "$1,500 to $3,500"), tr!("plus de 3 500 $", "over $3,500")];
+    let lines: Vec<crate::GsLine> = by_purse(all)
+        .into_iter()
+        .enumerate()
+        .filter(|x| x.1 .0 >= 5)
+        .map(|(i, (n, won))| {
+            let r = won as f64 / n as f64;
+            crate::GsLine { title: ss(names[i]), sub: ss(tf!("{}, {n} manches", "{}, {n} rounds", limits[i])), value: ss(crate::text::pct0(r)), note: ss(tr!("gagnées", "won")), tone: crate::good(r >= 0.5), bar: r as f32, ..Default::default() }
+        })
+        .collect();
+    (!lines.is_empty()).then(|| crate::GsList { title: ss(tr!("Ton argent et tes manches", "Your money and your rounds")), note: ss(tr!("Tes victoires selon la valeur de ton équipement au début de la manche.", "Your wins by loadout value at the start of the round.")), lines: ms(lines) })
 }
 
 pub fn installed() -> bool {
@@ -89,6 +124,17 @@ fn track(slot: &mut Option<Track>, v: &Value, now: i64) -> Option<Played> {
         (t.kills, t.round_heads, t.me) = (kills, heads, me.clone());
     }
     let t = slot.as_mut()?;
+    if t.gear.is_none() && v["round"]["phase"] == "live" && me["steamid"] == who {
+        t.gear = me["state"]["equip_value"].as_i64().filter(|x| *x > 0);
+    }
+    let sides = (n(&map["team_ct"]["score"]), n(&map["team_t"]["score"]));
+    let now_score = if t.me["team"] == "T" { (sides.1, sides.0) } else { sides };
+    if let Some(old) = t.score.filter(|o| now_score.0 + now_score.1 > o.0 + o.1) {
+        if let Some(gear) = t.gear.take().filter(|_| now_score.0 + now_score.1 == old.0 + old.1 + 1) {
+            t.rounds.push((gear, now_score.0 > old.0));
+        }
+    }
+    t.score = Some(now_score);
     (t.round, t.over) = (round, over);
     if !over {
         return None;
@@ -96,7 +142,7 @@ fn track(slot: &mut Option<Track>, v: &Value, now: i64) -> Option<Played> {
     let (ct, terro) = (n(&map["team_ct"]["score"]), n(&map["team_t"]["score"]));
     let (us, them) = if t.me["team"] == "T" { (terro, ct) } else { (ct, terro) };
     let s = &t.me["match_stats"];
-    Some(Played { who: t.who.clone(), start: t.start, end: now, map: t.map.clone(), mode: map["mode"].as_str().unwrap_or_default().into(), us, them, kills: n(&s["kills"]), deaths: n(&s["deaths"]), assists: n(&s["assists"]), mvps: n(&s["mvps"]), score: n(&s["score"]), heads: t.whole.then_some(t.heads), weapons: t.weapons.clone() })
+    Some(Played { who: t.who.clone(), start: t.start, end: now, map: t.map.clone(), mode: map["mode"].as_str().unwrap_or_default().into(), us, them, kills: n(&s["kills"]), deaths: n(&s["deaths"]), assists: n(&s["assists"]), mvps: n(&s["mvps"]), score: n(&s["score"]), heads: t.whole.then_some(t.heads), weapons: t.weapons.clone(), rounds: t.rounds.clone() })
 }
 
 fn add(all: &mut Vec<Played>, mut p: Played) -> bool {
@@ -325,6 +371,12 @@ fn fill(out: &mut JeuxData, v: &Value, me: &Value, guns: &Value) {
         stat(format!("{} $", fr(n(&st["money"]))), tr!("Argent", "Silver"), 0),
         stat(format!("{} $", fr(n(&st["equip_value"]))), tr!("Équipement", "Loadout"), 0),
     ]);
+    let gear = n(&st["equip_value"]);
+    let (seen, won) = by_purse(&games())[purse(gear)];
+    if gear > 0 && seen >= 10 {
+        let r = won as f64 / seen as f64;
+        out.text = ss(tf!("{} Avec un équipement comme celui-ci, tu gagnes {} de tes manches.", "{} With a loadout like this one, you win {} of your rounds.", out.text, crate::text::pct0(r)));
+    }
     let mut held: Vec<&Value> = me["weapons"].as_object().into_iter().flatten().map(|(_, w)| w).collect();
     held.sort_by_key(|w| (w["state"] != "active", w["ammo_clip"].is_null()));
     out.guns = ms(held.into_iter().map(|w| {
@@ -395,6 +447,21 @@ mod tests {
         track(&mut t, &at("live", 0, "1", 6, 0, "weapon_awp"), 200);
         assert_eq!(track(&mut t, &at("gameover", 20, "1", 6, 0, "weapon_awp"), 300).unwrap().heads, None);
         assert_eq!((place("de_dust2"), place("workshop/12/de_aim_map")), ("Dust2".into(), "Aim_map".into()));
+    }
+
+    #[test]
+    fn rounds_remember_the_loadout() {
+        let at = |phase: &str, ct: i64, t: i64, gear: i64, map: &str| json!({"provider": {"steamid": "1"}, "map": {"name": "de_nuke", "mode": "premier", "phase": map, "round": ct + t, "team_ct": {"score": ct}, "team_t": {"score": t}}, "round": {"phase": phase}, "player": {"steamid": "1", "team": "CT", "match_stats": {"kills": 0}, "state": {"equip_value": gear}}});
+        let mut t = None;
+        for v in [at("freezetime", 0, 0, 200, "live"), at("live", 0, 0, 1000, "live"), at("live", 0, 0, 300, "live"), at("over", 1, 0, 300, "live"), at("live", 1, 0, 5000, "live"), at("over", 1, 1, 200, "live")] {
+            assert!(track(&mut t, &v, 10).is_none());
+        }
+        let p = track(&mut t, &at("over", 1, 1, 200, "gameover"), 99).unwrap();
+        assert_eq!(p.rounds, [(1000, true), (5000, false)]);
+        assert_eq!(by_purse(&[p.clone()]), [(1, 1), (0, 0), (1, 0)]);
+        assert!(economy(&[p.clone()]).is_none());
+        let many = Played { rounds: vec![(2000, true); 6], ..p };
+        assert!(economy(&[many]).is_some());
     }
 
     #[test]

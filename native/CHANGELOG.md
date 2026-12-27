@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### CS2 : ton argent et tes manches
+<!-- c-stats -->
+Kairo retient la valeur de ton équipement et te dit combien de manches tu gagnes avec.
+
 ### Résumé de ta session
 Quand tu quittes un jeu, Kairo te dit combien de temps tu as joué et tes victoires.
 
