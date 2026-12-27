@@ -4,9 +4,10 @@ key Ctrl+1
 wait 1000
 go matchs
 waitfor Derniers résultats|20000
-expect Données d'OP.GG Esports.
 wait 2500
 snap matchs
+scrollto Données d'OP.GG Esports.|700,600
+expect Données d'OP.GG Esports.
 act matchs:LEC
 wait 1200
 snap matchs-lec

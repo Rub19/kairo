@@ -23,6 +23,7 @@ enum Look {
     Wide { ratio: u32, x: u32, y: u32 },
     Small(u32),
     Trim,
+    Team,
     Hex(u32),
 }
 
@@ -134,6 +135,9 @@ fn parse_look(url: &str) -> (Look, &str) {
     if let Some(u) = url.strip_prefix("logo:") {
         return (Look::Trim, u);
     }
+    if let Some(u) = url.strip_prefix("equipe:") {
+        return (Look::Team, u);
+    }
     if let Some(rest) = url.strip_prefix("hexa:") {
         if let (Some(n), Some(u)) = (numbers(rest, 1), rest.splitn(2, ':').nth(1)) {
             return (Look::Hex(n[0].clamp(16, 256)), u);
@@ -207,6 +211,31 @@ fn solid_box(im: &image::RgbaImage) -> [u32; 4] {
     if x1 > x0 && y1 > y0 { [x0, y0, x1 - x0, y1 - y0] } else { [0, 0, w, h] }
 }
 
+fn team(logo: image::RgbaImage) -> image::RgbaImage {
+    const SIDE: u32 = 96;
+    const PLATE: [u8; 3] = [233, 230, 224];
+    let (mut light, mut solid) = (0.0, 0.0);
+    for p in logo.pixels() {
+        let a = p.0[3] as f64;
+        light += (0.2126 * p.0[0] as f64 + 0.7152 * p.0[1] as f64 + 0.0722 * p.0[2] as f64) * a;
+        solid += a;
+    }
+    let dark = solid > 0.0 && light / solid < 62.0;
+    let logo = if dark { fit(logo, SIDE - 20, SIDE - 20) } else { fit(logo, SIDE, SIDE) };
+    let mut out = image::RgbaImage::new(SIDE, SIDE);
+    if dark {
+        let (side, rad) = (SIDE as f32, 18.0);
+        for (x, y, p) in out.enumerate_pixels_mut() {
+            let far = |v: f32| (rad - v).max(v - (side - rad)).max(0.0);
+            let (dx, dy) = (far(x as f32 + 0.5), far(y as f32 + 0.5));
+            let cover = (rad - (dx * dx + dy * dy).sqrt() + 0.5).clamp(0.0, 1.0);
+            *p = image::Rgba([PLATE[0], PLATE[1], PLATE[2], (255.0 * cover) as u8]);
+        }
+    }
+    image::imageops::overlay(&mut out, &logo, ((SIDE - logo.width()) / 2).into(), ((SIDE - logo.height()) / 2).into());
+    out
+}
+
 fn styled(bytes: &[u8], look: Look) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     let crop = |im: image::RgbaImage, [x, y, w, h]: [u32; 4]| if (w, h) == im.dimensions() { im } else { image::imageops::crop_imm(&im, x, y, w, h).to_image() };
     let out = match look {
@@ -227,6 +256,11 @@ fn styled(bytes: &[u8], look: Look) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
             let im = image::load_from_memory(bytes).ok()?.into_rgba8();
             let area = solid_box(&im);
             fit(crop(im, area), MAX_DIM, MAX_DIM)
+        }
+        Look::Team => {
+            let im = image::load_from_memory(bytes).ok()?.into_rgba8();
+            let area = solid_box(&im);
+            team(crop(im, area))
         }
     };
     Some(SharedPixelBuffer::clone_from_slice(out.as_raw(), out.width(), out.height()))
@@ -510,5 +544,7 @@ mod tests {
         logo.put_pixel(19, 9, image::Rgba([255; 4]));
         let b = styled(&png(logo), Look::Trim).unwrap();
         assert_eq!((b.width(), b.height()), (10, 5));
+        let corner = |c: [u8; 4]| team(image::RgbaImage::from_pixel(40, 20, image::Rgba(c))).get_pixel(48, 4).0;
+        assert_eq!((corner([0, 0, 0, 255]), corner([240, 200, 30, 255])), ([233, 230, 224, 255], [0; 4]));
     }
 }

@@ -39,7 +39,7 @@ fn one(x: &Value) -> Option<Match> {
         league: x["league"].as_str().unwrap_or_default().into(),
         home: team("homeTeam")?,
         away: team("awayTeam")?,
-        icon: x["homeTeam"]["image_url"].as_str().filter(|u| u.starts_with("https://")).unwrap_or_default().into(),
+        icon: x["homeTeam"]["image_url"].as_str().filter(|u| u.starts_with("https://")).map(|u| format!("equipe:{u}")).unwrap_or_default(),
         score: (x["homeScore"].as_i64().unwrap_or(0), x["awayScore"].as_i64().unwrap_or(0)),
         best_of: x["numberOfGames"].as_i64().unwrap_or(0),
         live: !["FINISHED", "NOT_STARTED", ""].contains(&status),
