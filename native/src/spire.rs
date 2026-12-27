@@ -222,7 +222,7 @@ fn show(out: &mut GsData, all: &[Run]) {
     let heroes: Vec<(String, Vec<GsLine>)> = grouped(&l, &|r| vec![r.hero.as_str()])
         .into_iter()
         .take(4)
-        .map(|(k, g)| (k.to_string(), best(&g, |r| &r.cards).into_iter().filter(|x| f64::from(x.bar) > share(&g)).collect::<Vec<_>>()))
+        .map(|(k, g)| (k.to_string(), best(&g, |r| &r.cards).into_iter().filter(|x| f64::from(x.bar) > share(&g)).map(|x| GsLine { tone: 1, ..x }).collect::<Vec<_>>()))
         .filter(|x| !x.1.is_empty())
         .collect();
     let per_hero = heroes.into_iter().map(|(k, lines)| GsList { title: ss(tf!("{k} : cartes à prendre", "{k}: cards to pick")), note: ss(tr!("Tu gagnes plus souvent avec elles, dans au moins 3 parties.", "You win more often with them, in at least 3 runs.")), lines: ms(lines) });

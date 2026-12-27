@@ -102,7 +102,7 @@ fn show(l: &[Task], pick: &str) -> GsData {
     let near: Vec<&&Task> = kept.iter().take(12).collect();
     let mut small: Vec<&&Task> = kept.iter().skip(12).filter(|t| t.left <= 3.0).collect();
     small.sort_by(|a, b| a.left.total_cmp(&b.left));
-    out.left = ms(vec![GsList { title: ss(tr!("Presque finis", "Almost done")), note: ss(tr!("La barre montre le chemin vers le prochain palier.", "The bar shows the way to the next tier.")), lines: ms(near.into_iter().map(|t| line(t)).collect()) }]);
+    out.left = ms(vec![GsList { title: ss(tr!("Les plus proches", "The closest ones")), note: ss(tr!("La barre montre le chemin vers le prochain palier.", "The bar shows the way to the next tier.")), lines: ms(near.into_iter().map(|t| line(t)).collect()) }]);
     if !small.is_empty() {
         out.right = ms(vec![GsList { title: ss(tr!("Il reste très peu", "Very little left")), note: ss(tr!("Trois ou moins à faire.", "Three or fewer to do.")), lines: ms(small.into_iter().take(12).map(|t| line(t)).collect()) }]);
     }

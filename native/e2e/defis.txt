@@ -13,14 +13,15 @@ snap range
 act home-show:time
 act home-edit
 go defis
-waitfor Presque finis|15000
+waitfor Les plus proches|15000
 expect Chasseur de têtes
 absent Déjà fini
 absent Famille entière
 snap defis
 go analyses/habitudes
-waitfor Où tu meurs|20000
-wait 3000
+waitfor Ce qui te fait gagner|20000
+wait 1500
 scrollto Où tu meurs|700,300
+scroll Où tu meurs|-600
 wait 800
 snap morts

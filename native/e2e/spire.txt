@@ -8,7 +8,7 @@ scroll Ce qui te bat|-900
 wait 600
 expect Tes meilleures reliques
 expect Abandon
-scrollto cartes à prendre|1000,300
+scrollto Silent : cartes à prendre|1000,300
 wait 600
 expect cartes à prendre
 snap spire-cartes
