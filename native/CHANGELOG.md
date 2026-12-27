@@ -1,4 +1,4 @@
-## 0.7.2, 24 décembre 2026
+## 0.7.2, 27 décembre 2026
 
 ### Cherche un joueur dans chaque jeu
 <!-- o-stats -->

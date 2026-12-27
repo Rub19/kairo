@@ -1,4 +1,4 @@
-## 0.7.2, December 24, 2026
+## 0.7.2, December 27, 2026
 
 ### Find a player in every game
 <!-- o-stats -->

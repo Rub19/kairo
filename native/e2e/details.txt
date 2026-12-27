@@ -33,7 +33,7 @@ expect Mode lecture seule : le Discord
 click Signaler un bug
 expect Mode lecture seule : le formulaire de bug
 click Accueil
-waitfor Score Kairo|20000
+waitfor Ranger les cartes|20000
 wait 1500
 scrollto Ajoute un champion|1000,600
 snap 02-cartes

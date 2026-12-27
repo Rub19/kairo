@@ -2,9 +2,11 @@ wait 3000
 key Ctrl+1
 waitfor Testeur|20000
 wait 1500
+go accueil
+wait 1500
 act home-edit
 wait 800
-expect Ranger les cartes
+scrollto Ranger les cartes|700,600
 snap ranger
 act home-up:favs
 act home-show:time
@@ -19,7 +21,7 @@ absent Déjà fini
 absent Famille entière
 snap defis
 go analyses/habitudes
-waitfor Ce qui te fait gagner|20000
+waitfor Tes victoires|20000
 wait 1500
 scrollto Où tu meurs|700,300
 scroll Où tu meurs|-600

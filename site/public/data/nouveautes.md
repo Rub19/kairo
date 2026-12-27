@@ -1,3 +1,224 @@
+## 0.7.2, 27 décembre 2026
+
+### Cherche un joueur dans chaque jeu
+La barre du haut cherche maintenant un joueur dans presque tous les jeux. Pour League, TFT, VALORANT, Dota 2, Deadlock, CS2 et les échecs, elle propose des pseudos pendant que tu écris. Clique sur l'étoile pour garder un joueur en favori.
+
+### Ton Score Kairo sur chaque profil
+Une note sur 100 résume tes parties. Son badge est en haut des profils League, VALORANT et TFT, et des stats des autres jeux.
+
+### VALORANT : la courbe de ton niveau
+Ton profil montre ton niveau de compte et ton XP au fil des parties.
+
+### Matchs pro
+Les prochains matchs League et les derniers résultats, à l'heure de ton PC.
+
+### Classement du mois entre amis
+Dans Analyses, Amis : qui joue le mieux dans ton groupe League ce mois-ci.
+
+### CS2 : ton argent et tes manches
+Kairo retient la valeur de ton équipement et te dit combien de manches tu gagnes avec.
+
+### Résumé de ta session
+Quand tu quittes un jeu, Kairo te dit combien de temps tu as joué et tes victoires.
+
+### Tes erreurs deviennent des problèmes
+Aux échecs, relis une partie : Kairo garde tes erreurs et te les fait rejouer.
+
+### Où tu meurs
+Dans Analyses, une carte de la Faille montre l'endroit de tes morts, avant et après 14 minutes.
+
+### Tes défis League
+Une page montre les défis que tu peux finir vite, avec ce qu'il te manque.
+
+### Range ton accueil
+Choisis l'ordre des cartes de droite et cache celles qui ne te servent pas.
+
+### Ce qui t'amène dans le top 4
+Sur ton profil TFT, Kairo compare tes parties et montre ce qui va avec un bon classement.
+
+### Mémoire utilisée
+Les paramètres disent combien de mémoire prend Kairo, avec un bouton pour l'alléger.
+
+### Ta semaine
+Le petit calendrier en haut montre tes parties du jour, de la semaine, du mois ou de l'année, tous jeux réunis ou un seul. Choisis un objectif de victoires par jeu et partage le tout en image.
+
+### Quand tu joues le mieux
+Dans Mes stats de plusieurs jeux, vois tes victoires selon le moment de la journée, ton meilleur jour et ton moins bon. Il faut au moins 20 parties.
+
+### Échecs : tes ouvertures
+Avec les blancs et avec les noirs, celles qui te réussissent et celles à revoir.
+
+### Tout marche ?
+Dans Réglages, Données : Kairo dit quel service ne répond pas et depuis quand.
+
+### League : quoi jouer, et avec qui
+Dans Analyses, tes champions sont rangés en « À jouer », « À travailler » et « À laisser ». L'onglet Amis montre les postes où vous gagnez le plus ensemble.
+
+### Slay the Spire 2 : les cartes à prendre
+Pour chaque personnage, les cartes avec lesquelles tu gagnes le plus souvent.
+
+### Kairo en anglais
+Clique sur le petit drapeau dans la barre du haut pour passer du français à l'anglais.
+
+### Tes onglets reviennent
+Kairo se rouvre avec tes onglets, et sa fenêtre là où tu l'avais laissée. Un onglet fermé par erreur ? Ctrl Maj T le rouvre.
+
+### Là où tu en étais
+Quand tu reviens sur une page, tu retombes au même endroit.
+
+### Clavier et zoom
+Page haut, Page bas, Début et Fin font défiler la page. Ctrl + molette agrandit ou réduit l'interface, Ctrl 0 remet la taille normale.
+
+### Raccourcis AZERTY
+Ctrl 1 à 8 change de jeu aussi sur un clavier AZERTY, sans appuyer sur Maj.
+
+### Plus léger
+Les pages s'ouvrent plus vite. Kairo libère de la mémoire quand il est réduit ou pendant ta partie.
+
+### Prêt pour la saison 2027 de League
+Ton rang 2026 reste sur ton profil après la remise à zéro, avec les LP qu'il te manque pour le retrouver. La courbe de LP repart avec la nouvelle saison, au lieu de montrer une chute.
+
+### Ce qui change à chaque patch
+La page Changements, pour League et TFT, range ce qui est amélioré, affaibli ou ajusté, avec les chiffres avant et après. Pour TFT, Kairo montre surtout les objets : les chiffres des champions du set 19 ne sont pas publiés.
+
+### TFT : les meilleurs trios d'objets
+Choisis un champion et vois les 3 objets qui vont bien ensemble sur lui.
+
+### TFT : ta tier list
+Range les champions, les traits ou les decks de S à D, puis partage ta liste avec un code à copier.
+
+### TFT : tes compos
+Pose tes champions et leurs objets sur un plateau. Kairo compte les traits, garde plusieurs compos et les partage avec un code.
+
+### TFT : les decks en français
+Les noms des decks suivent maintenant la langue de Kairo.
+
+### Un conseil contre tes ennemis
+En jeu, l'ordre d'achat est maintenant affiché de base. Il montre le prochain objet du build le plus joué, puis un conseil contre l'équipe en face, comme « Vie contre Darius ». Tu peux couper le conseil, ou le bloc, dans Overlays.
+
+### Overlays League plus petits, avec l'essentiel
+Les blocs en jeu ont été redessinés, bien plus petits. De base, il en reste quatre : objectifs, performances, ordre d'achat et prochain sort. Chacun se cache quand il n'a rien d'utile à dire. Les autres se rallument dans Overlays. Tes réglages déjà enregistrés ne changent pas : « Tout réinitialiser » met les nouveaux.
+
+### Les noms cachés restent cachés
+Pendant une partie de League, Kairo montre seulement les noms que le jeu affiche. Un joueur en mode streamer garde son nom caché, et son profil ne s'ouvre pas.
+
+### PUBG
+Écris ton pseudo : Kairo montre ton rang, tes stats en solo, duo et squad, et tes 12 dernières parties.
+
+### Slay the Spire 2
+Le nouveau jeu dans Kairo. Tes parties sont lues sur ton PC, sans compte ni clé : victoires par héros, ce qui te bat, tes meilleures reliques et tes meilleures cartes.
+
+### Entraînement aux CS
+Dans Analyses, Progression : choisis un palier et vois si tu le tiens à 5, 10 et 15 minutes. Kairo te dit à quel moment tu en perds le plus.
+
+### Une fiche à imprimer
+Sur la page d'un champion, le bouton Imprimer ouvre une fiche avec les runes, les objets et l'ordre des sorts. Pratique sur un second écran.
+
+### Team-ups de Marvel Rivals
+Choisis ton héros et vois avec qui jouer, et ce que chaque duo débloque.
+
+### Si Kairo ne démarre pas
+Kairo explique maintenant ce qui bloque et propose de repartir avec les réglages d'origine. Tes parties sont gardées. Dans Paramètres, Données, tu peux aussi copier un diagnostic pour demander de l'aide.
+
+### Rocket League
+Un nouveau jeu : le score en direct, puis tes buts, passes, arrêts, victoires et records, partie après partie. C'est le jeu lui-même qui envoie ces chiffres à ton PC, par sa méthode officielle. Clique sur « Relier le jeu » pour commencer. En partie, une petite ligne compare ton score à ta moyenne et compte les victoires de ta session. Tu choisis son coin, ou tu la caches.
+
+### Ton année, jeu par jeu
+Le Wrapped existe maintenant pour chaque jeu, avec un récap global de tous tes jeux : parties, heures, personnages préférés, meilleures parties et heures de jeu. Il apparaît du 1er décembre au 14 janvier. Toute l'année, Kairo garde sur ton PC un petit résumé de tes parties pour préparer le suivant.
+
+### Un accueil pour TFT
+Les decks les plus sûrs pour finir dans le top 4 et les objets les plus posés sur les carrys, dès l'ouverture.
+
+### Pages plus propres
+Les images qui chargent ont une forme qui les attend, au lieu d'un trou vide. Le classement Deadlock a un podium et le héros le plus joué de chacun. Les pages de stats encore vides prennent moins de place.
+
+### Rush Classé
+L'accueil League prépare la saison 2027 : ce qui change, ton rang 2026 à garder, puis tes LP gagnés depuis Fer IV et tes missions de victoires classées. Au début de la saison, Kairo rappelle que les rangs affichés trompent.
+
+### VALORANT : cartes et économie
+L'onglet Cartes montre tes manches en attaque et en défense, et ton meilleur agent sur chaque carte. L'onglet Économie dit combien de manches tu gagnes selon ton achat.
+
+### TFT : « j'ai ces objets »
+Dans Decks méta, choisis jusqu'à trois objets : Kairo garde les decks qui s'en servent.
+
+### Fortnite : être prévenu
+Clique sur un objet de la boutique ou des nouveautés. Kairo te prévient quand il est en boutique.
+
+### Tes données te suivent
+Paramètres, Données : sauvegarde tout dans un fichier et retrouve-le sur un autre PC. Tu y vois aussi ton temps de jeu, avec une limite à choisir, et ce que Kairo lit sur ton PC.
+
+### Annonces à voix haute
+La voix de Windows peut prévenir avant dragon et Nashor. Coupé au départ, à activer dans les paramètres League.
+
+### Tableaux serrés
+Dans Apparence : des lignes moins hautes, pour en voir plus d'un coup.
+
+### Retrouver et comparer tes parties
+Une recherche au-dessus de ton historique League : champion, joueur, date ou mot de tes notes. Dans une partie, l'onglet Comparer la met face à une autre partie récente, sur le même champion en priorité.
+
+### Rocket League : ton rang
+Le jeu ne donne pas le rang : note-le dans Mes stats, Kairo garde tes montées et tes descentes.
+
+### Kairo à ta façon
+Dans Apparence : choisis la couleur des boutons, et cache les cartes de l'accueil League qui ne te servent pas.
+
+### Mes fiches : lineups et grenades
+Dans VALORANT et CS2, ajoute tes captures d'écran et écris comment lancer. Kairo les garde sur ton PC et les retrouve par mot.
+
+### Deadlock et Dota 2
+La liste des héros Deadlock montre qui monte et qui descend sur 7 jours. Tes parties Dota 2 affichent leur durée.
+
+### Revois tes parties d'échecs
+Dans Mes stats, clique sur une partie finie : Kairo la relit coup par coup, montre tes erreurs et le coup qu'il fallait jouer. Les flèches du clavier avancent dans la partie.
+
+### Counter-Strike : la carte à bannir
+Kairo classe tes cartes selon tes victoires en Premier et en Compétitif, avec les parties jouées quand il est ouvert. Il en faut 3 par carte.
+
+### Les mots expliqués
+Passe la souris sur KP, ACS, ADR ou RR en haut d'un tableau : Kairo dit ce que ça veut dire.
+
+### Nouveau : les échecs
+Écris ton pseudo Chess.com ou Lichess : Kairo montre ton classement, tes cadences, tes dernières parties et si tu gagnes plus avec les blancs ou les noirs. Une page Conseils aide contre les bots, dans l'ouverture et en finale, et Kairo repère ce qui te fait perdre. Un échiquier te laisse jouer contre un bot ou recopier ta partie contre un bot en ligne : la case à jouer s'allume, avec la raison, et Kairo dit si ton coup était bon.
+
+### Nouveau : TETR.IO
+Ton rang, tes records en 40 lignes et en Blitz, et tes derniers duels.
+
+### Dota 2
+Tes parties récentes montrent maintenant tes objets de fin de partie.
+
+### Ton logo
+Dans Paramètres, choisis le logo de Kairo ou mets ta propre image.
+
+### Jeux offerts
+Une page montre les jeux PC à récupérer gratuitement en ce moment, d'après GamerPower.com.
+
+### Couleurs pour daltoniens
+Dans Paramètres, Apparence : les victoires et les bons chiffres passent du vert au bleu.
+
+### Dota 2
+Un nouveau jeu : tous les héros avec leurs sorts, leur winrate par rang et les objets achetés par les pros. Écris ton pseudo ou ton numéro d'ami pour voir tes stats.
+
+### Tier list par rang
+Choisis un rang en haut de la tier list de League pour voir les champions qui y gagnent. La première lecture prend quelques secondes.
+
+### Mes builds
+Enregistre un build qui te plaît, donne-lui un nom et retrouve-le sur la page du champion, prêt à importer.
+
+### Sensibilité et viseurs
+Convertis ta sensibilité entre VALORANT, CS2 et Apex, et garde tes codes de viseur au même endroit.
+
+### Visée VALORANT
+Après une partie, l'onglet Visée compare tes tirs à la tête, au corps et aux jambes à tes parties d'avant.
+
+### Overlays : ton objectif et ton carnet de duel
+Deux nouveaux blocs pour League, coupés au départ : l'objectif choisi sur l'accueil, et ta note contre le champion en face. L'ordre d'achat peut aussi garder un build fixe.
+
+### Picks conseillés plus justes
+Quand le client donne le rôle des adversaires, Kairo l'utilise pour trouver ton vrai face-à-face.
+
+### Joueurs VALORANT masqués
+Kairo ne montre plus le rang, le niveau, la forme ni les stats d'un joueur qui se cache. Son nom l'était déjà.
+
 ## 0.7.1, 24 décembre 2026
 
 ### Overlay VALORANT refait

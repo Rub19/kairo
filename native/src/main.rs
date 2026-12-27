@@ -353,9 +353,9 @@ impl App {
             d.set_view(ss(""));
             d.set_jeu_view(false);
             d.set_stats_view(false);
-            let v = view.clone();
-            slint::Timer::single_shot(Duration::from_millis(0), move || {
+            slint::Timer::single_shot(Duration::from_millis(0), || {
                 with_app(|a| {
+                    let v = a.page();
                     a.data().set_view(ss(&v));
                     a.data().set_stats_view(["semaine", "defis", "matchs"].contains(&v.as_str()) || page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
                     a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));

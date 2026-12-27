@@ -169,7 +169,7 @@ snap 07b-valo-groupes
 click Paramètres
 wait 1500
 click Données
-waitfor Exporter mes parties|3000
+waitfor Sur ce PC|3000
 scrollto Exporter : Exporter mes parties VALORANT|900,500
 invoke Exporter : Exporter mes parties VALORANT
 wait 800
