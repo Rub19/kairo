@@ -1,4 +1,5 @@
 import { Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
+import { VMini } from "carte.slint";
 import { VHeads, VProgress } from "valo_compte.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Data, VDayHead, VDot, VCallout, VRowV, VLiveRow, VLiveTeam, VGearItem, PlayerChip } from "data.slint";
@@ -53,50 +54,6 @@ component Em {
             font-weight: 600;
             color: root.fg;
         }
-    }
-}
-
-export component VMini inherits Rectangle {
-    in property <string> url;
-    in property <[VCallout]> callouts;
-    in property <[VDot]> dots;
-    in property <length> size: 460px;
-    width: size;
-    height: size;
-    border-radius: 16px;
-    border-width: 1px;
-    border-color: Theme.line-soft;
-    background: #15131a;
-    Pic {
-        x: 10px;
-        y: 10px;
-        width: root.size - 20px;
-        height: root.size - 20px;
-        url: root.url;
-        fit: ImageFit.contain;
-        dim: 0.75;
-    }
-    for c in root.callouts: Text {
-        x: 10px + (root.size - 20px) * c.x - self.width / 2;
-        y: 10px + (root.size - 20px) * c.y - self.height / 2;
-        width: self.preferred-width;
-        text: c.name;
-        font-size: 10.5px;
-        font-weight: 600;
-        color: Theme.on-dark;
-        stroke: #15131a;
-        stroke-width: 2px;
-        stroke-style: outside;
-    }
-    for d in root.dots: Rectangle {
-        x: 10px + (root.size - 20px) * d.x - 6px;
-        y: 10px + (root.size - 20px) * d.y - 6px;
-        width: 12px;
-        height: 12px;
-        border-radius: 6px;
-        background: d.tone == 1 ? #5fd4a8 : #ff5470;
-        border-width: 2px;
-        border-color: #15131a;
     }
 }
 

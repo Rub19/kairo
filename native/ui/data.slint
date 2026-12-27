@@ -18,6 +18,7 @@ export struct AnGame { icon: string, win: bool, route: string }
 export struct AnHabit { icon: string, title: string, advice: string, seen: float, seen-text: string, rest: float, rest-text: string, gain: string, trust: string, tone: int, key: string, open: bool, games: [AnGame] }
 export struct AnDuel { label: string, mine: string, usual: string, tone: int }
 export struct AnLast { icon: string, title: string, sub: string, note: string, tone: int, route: string, duels: [AnDuel] }
+export struct VDot { x: float, y: float, tone: int }
 export struct AnData {
     loading: bool, ask: bool, error: string, busy: string, name: string, tag: string, tab: string, tabs: [Opt], filters: [Opt], pick: [Opt], pick-label: string, copy: string,
     title: string, text: string, tiles: [Stat], strip: [bool], cards: [AnCard], blocks: [AnBlock], lines: [AnLine], more-title: string, more-text: string, more: [AnCard], tables: [AnTable],
@@ -145,7 +146,6 @@ export struct VProfileData { own: bool,
 export struct VRoundBtn { path: string, won: bool, selected: bool, eco: string, eco-tone: int, key: string }
 export struct VKillV { time: string, killer: string, killer-icon: string, killer-ally: bool, victim: string, victim-icon: string, victim-ally: bool, weapon-icon: string, weapon-text: string }
 export struct VHalf { label: string, rounds: [VRoundBtn] }
-export struct VDot { x: float, y: float, tone: int }
 export struct VRd { n: string, won: bool, a: [string], b: [string], value: string, me: float, avg: float }
 export struct VAimPart { label: string, value: string, count: string, sub: string, tone: int }
 export struct VAimGame { route: string, value: string, part: float, here: bool }
