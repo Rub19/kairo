@@ -1,5 +1,13 @@
 ## 0.7.2, December 24, 2026
 
+### Your League challenges
+<!-- defis -->
+A page shows the challenges you can finish soon, with what's left to do.
+
+### Arrange your home page
+<!-- accueil -->
+Choose the order of the cards on the right and hide the ones you don't need.
+
 ### What gets you into the top 4
 On your TFT profile, Kairo compares your games and shows what goes with a good placement.
 

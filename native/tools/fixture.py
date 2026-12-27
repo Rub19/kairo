@@ -42,6 +42,13 @@ for i in range(1, 10):
     d[f"lcu:/lol-match-history/v1/products/lol/p{i}/matches?begIndex=0&endIndex=19"] = {"games": {"games": [games[1], games[2]] if i in (1, 2) else [dict(g, gameId=g["gameId"] + 1000 * i) for g in games]}}
 d["lcu:/lol-summoner/v2/summoners/puuid/me"] = d["lcu:/lol-summoner/v1/current-summoner"]
 d["lcu:/lol-champ-select/v1/session"] = {"localPlayerCellId": 0, "myTeam": [{"cellId": i, "puuid": "me" if i == 0 else f"p{i}", "championId": ids[i], "assignedPosition": ["middle", "jungle", "top", "bottom", "utility"][i], "gameName": ""} for i in range(5)], "theirTeam": [{"cellId": 5 + i, "puuid": "", "championId": ids[5 + i], "assignedPosition": "", "gameName": ""} for i in range(5)]}
+def defi(i, nom, texte, niveau, avant, valeur, apres, cat, **k): return {"id": i, "name": nom, "description": texte, "currentLevel": niveau, "currentThreshold": avant, "currentValue": valeur, "nextThreshold": apres, "nextLevel": "GOLD", "category": cat, "isCapstone": False, "isReverseDirection": False, "retireTimestamp": 0, **k}
+d["lcu:/lol-challenges/v1/challenges/local-player"] = {str(x["id"]): x for x in (
+    defi(1, "Chasseur de têtes", "Obtenez des éliminations", "SILVER", 100, 290, 300, "COMBAT"),
+    defi(2, "Vision parfaite", "Posez des balises", "GOLD", 500, 900, 1000, "EXPERTISE"),
+    defi(3, "Longue route", "Gagnez des parties", "IRON", 0, 5, 500, "VETERANCY"),
+    defi(4, "Famille entière", "Un groupe de défis", "GOLD", 0, 99, 100, "COMBAT", isCapstone=True),
+    defi(5, "Déjà fini", "Tout est fait", "CHALLENGER", 10, 50, 10, "COMBAT"))}
 d["lcu:/lol-champ-select/v1/current-champion"] = 103
 if variant == "roles":
     d["lcu:/lol-champ-select/v1/session"]["theirTeam"][2]["championId"] = 50

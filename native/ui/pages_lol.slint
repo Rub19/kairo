@@ -1466,149 +1466,168 @@ export component HomeView inherits Rectangle {
                             Toggle { title: @tr("Accepter les parties"); help: @tr("Kairo accepte pour toi. Tu as 2 secondes pour refuser."); key: "set:autoAccept"; on: Data.auto-accept; sep: false; }
                         }
                     }
-                    if !Data.home-hide.goal: Card {
-                        VerticalLayout {
-                            padding: 18px;
-                            spacing: 8px;
-                            HorizontalLayout {
-                                CardTitle { text: @tr("Un seul objectif"); }
-                                LinkBtn { label: @tr("Suivi"); clicked => { Act.act("go:analyses/suivi"); } }
-                            }
-                            if Data.plus.goal.title != "": T { text: Data.plus.goal.title; font-weight: 600; font-size: 15px; wrap: word-wrap; }
-                            if Data.plus.goal.text != "": Small { text: Data.plus.goal.text; wrap: word-wrap; }
-                            if Data.plus.goal.proof != "": T { text: Data.plus.goal.proof; wrap: word-wrap; font-size: 13.5px; }
-                            Select { label: Data.plus.goal.key != "" ? @tr("Changer d'objectif") : @tr("Choisir un objectif"); options: Data.plus.goal-opts; }
-                        }
+                    HorizontalLayout {
+                        Rectangle { horizontal-stretch: 1; }
+                        LinkBtn { label: Data.home-edit ? @tr("Terminé") : @tr("Ranger les cartes"); clicked => { Act.act("home-edit"); } }
                     }
-                    if !Data.home-hide.time: Card {
-                        VerticalLayout {
-                            padding: 18px;
-                            spacing: 10px;
-                            CardTitle { text: @tr("J'ai le temps ?"); }
-                            Select { label: Data.plus.times-label; options: Data.plus.times-opts; }
-                            for t in Data.plus.times: VerticalLayout {
-                                spacing: 1px;
-                                HorizontalLayout {
-                                    spacing: 8px;
-                                    T { text: t.label; font-size: 14px; horizontal-stretch: 1; overflow: elide; }
-                                    T { text: t.text; font-size: 14px; font-weight: 600; color: t.tone == 0 ? Theme.accent : Theme.tone(t.tone); }
-                                }
-                                Small { text: t.sub; wrap: word-wrap; }
-                            }
-                            if Data.plus.times-note != "": Small { text: Data.plus.times-note; wrap: word-wrap; }
-                        }
-                    }
-                    if !Data.home-hide.perf: Card {
-                        VerticalLayout {
-                            padding: 18px;
-                            spacing: 10px;
-                            CardTitle { text: "Performance"; }
-                            HorizontalLayout {
-                                spacing: 16px;
-                                ScoreRing {
-                                    score: Data.home.score;
-                                    arc: Data.home.score-arc;
-                                }
-                                VerticalLayout {
-                                    alignment: center;
-                                    spacing: 3px;
-                                    Small { text: @tr("Score Kairo"); }
-                                    T { text: Data.home.score-title; font-weight: 700; font-size: 16px; }
-                                    Small { text: Data.home.score-sub; }
-                                }
-                            }
-                            for mt in Data.home.metrics: MetricRow {
-                                label: mt.label;
-                                value: mt.value;
-                                delta: mt.delta;
-                                tone: mt.tone;
-                                path: mt.path;
-                            }
-                            Small {
-                                text: @tr("Écart : tes 5 dernières parties comparées aux précédentes.");
-                                font-size: 12px;
-                                wrap: word-wrap;
-                            }
-                        }
-                    }
-                    if Data.profile.perfs.length > 0 && !Data.home-hide.champs: Card {
-                        VerticalLayout {
-                            padding: 16px;
-                            spacing: 6px;
-                            HorizontalLayout {
-                                CardTitle { text: "Champions"; }
-                                LinkBtn {
-                                    label: @tr("Tout voir");
-                                    clicked => { Act.act("go:profil"); }
-                                }
-                            }
-                            for f[i] in Data.profile.perfs: VerticalLayout {
-                                if i < 4: PerfRow { f: f; }
-                            }
-                        }
-                    }
-                    Card {
+                    if Data.home-edit: Card {
                         VerticalLayout {
                             padding: 16px;
                             spacing: 10px;
-                            HorizontalLayout {
+                            CardTitle { text: @tr("Ranger les cartes"); }
+                            for o[i] in Data.home-rows: HorizontalLayout {
+                                spacing: 22px;
+                                T { text: o.label; font-size: 14px; horizontal-stretch: 1; opacity: o.on ? 1 : 0.55; }
+                                if i > 0: LinkBtn { label: @tr("Monter"); clicked => { Act.act("home-up:" + o.key); } }
+                                LinkBtn { label: o.on ? @tr("Cacher") : @tr("Montrer"); clicked => { Act.act("home-show:" + o.key); } }
+                            }
+                        }
+                    }
+                    for k in Data.home-order: VerticalLayout {
+                        if k == "goal": Card {
+                            VerticalLayout {
+                                padding: 18px;
                                 spacing: 8px;
-                                CardTitle { text: "Clips"; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    Rectangle {
-                                        width: 8px;
-                                        height: 8px;
-                                        border-radius: 4px;
-                                        background: Data.clips.alert ? Theme.loss : Data.clips.running ? Theme.teal : Data.clips.installed ? Theme.muted : Theme.loss;
+                                HorizontalLayout {
+                                    CardTitle { text: @tr("Un seul objectif"); }
+                                    LinkBtn { label: @tr("Suivi"); clicked => { Act.act("go:analyses/suivi"); } }
+                                }
+                                if Data.plus.goal.title != "": T { text: Data.plus.goal.title; font-weight: 600; font-size: 15px; wrap: word-wrap; }
+                                if Data.plus.goal.text != "": Small { text: Data.plus.goal.text; wrap: word-wrap; }
+                                if Data.plus.goal.proof != "": T { text: Data.plus.goal.proof; wrap: word-wrap; font-size: 13.5px; }
+                                Select { label: Data.plus.goal.key != "" ? @tr("Changer d'objectif") : @tr("Choisir un objectif"); options: Data.plus.goal-opts; }
+                            }
+                        }
+                        if k == "time": Card {
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 10px;
+                                CardTitle { text: @tr("J'ai le temps ?"); }
+                                Select { label: Data.plus.times-label; options: Data.plus.times-opts; }
+                                for t in Data.plus.times: VerticalLayout {
+                                    spacing: 1px;
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        T { text: t.label; font-size: 14px; horizontal-stretch: 1; overflow: elide; }
+                                        T { text: t.text; font-size: 14px; font-weight: 600; color: t.tone == 0 ? Theme.accent : Theme.tone(t.tone); }
+                                    }
+                                    Small { text: t.sub; wrap: word-wrap; }
+                                }
+                                if Data.plus.times-note != "": Small { text: Data.plus.times-note; wrap: word-wrap; }
+                            }
+                        }
+                        if k == "perf": Card {
+                            VerticalLayout {
+                                padding: 18px;
+                                spacing: 10px;
+                                CardTitle { text: "Performance"; }
+                                HorizontalLayout {
+                                    spacing: 16px;
+                                    ScoreRing {
+                                        score: Data.home.score;
+                                        arc: Data.home.score-arc;
+                                    }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        spacing: 3px;
+                                        Small { text: @tr("Score Kairo"); }
+                                        T { text: Data.home.score-title; font-weight: 700; font-size: 16px; }
+                                        Small { text: Data.home.score-sub; }
                                     }
                                 }
-                                LinkBtn {
-                                    label: @tr("Tout voir");
-                                    clicked => { Act.act("go:clips"); }
+                                for mt in Data.home.metrics: MetricRow {
+                                    label: mt.label;
+                                    value: mt.value;
+                                    delta: mt.delta;
+                                    tone: mt.tone;
+                                    path: mt.path;
                                 }
-                            }
-                            if Data.clips.loading: Skeleton { rows: 1; }
-                            if !Data.clips.loading && Data.clips.last != "": VerticalLayout {
-                                spacing: 2px;
-                                Small { text: Data.clips.session > 0 ? @tr("Dernier clip, ") + Data.clips.session + @tr(" depuis le lancement") : @tr("Dernier clip"); font-size: 12px; }
-                                T { text: Data.clips.last; font-weight: 600; font-size: 14px; overflow: elide; }
-                            }
-                            if !Data.clips.loading: Small {
-                                text: Data.clips.state;
-                                font-size: 12.5px;
-                                wrap: word-wrap;
-                            }
-                            if !Data.clips.loading: HorizontalLayout {
-                                alignment: start;
-                                if Data.clips.installed: Ghost {
-                                    label: Data.clips.running ? @tr("Ouvrir mes clips") : @tr("Activer");
-                                    clicked => { Act.act("clip-open"); }
-                                }
-                                if !Data.clips.installed: Ghost {
-                                    label: @tr("Découvrir Ethone Clip");
-                                    clicked => { Act.act("go:clips"); }
+                                Small {
+                                    text: @tr("Écart : tes 5 dernières parties comparées aux précédentes.");
+                                    font-size: 12px;
+                                    wrap: word-wrap;
                                 }
                             }
                         }
-                    }
-                    Card {
-                        VerticalLayout {
-                            padding: 16px;
-                            spacing: 4px;
-                            HorizontalLayout {
-                                CardTitle { text: @tr("Favoris"); }
-                                LinkBtn {
-                                    label: @tr("Tout voir");
-                                    clicked => { Act.act("go:favoris"); }
+                        if k == "champs" && Data.profile.perfs.length > 0: Card {
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 6px;
+                                HorizontalLayout {
+                                    CardTitle { text: "Champions"; }
+                                    LinkBtn {
+                                        label: @tr("Tout voir");
+                                        clicked => { Act.act("go:profil"); }
+                                    }
+                                }
+                                for f[i] in Data.profile.perfs: VerticalLayout {
+                                    if i < 4: PerfRow { f: f; }
                                 }
                             }
-                            if Data.home-favs.length == 0: Small {
-                                text: @tr("Ajoute un champion, un build ou une partie avec l'étoile en haut à droite.");
-                                font-size: 12.5px;
-                                wrap: word-wrap;
+                        }
+                        if k == "clips": Card {
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 10px;
+                                HorizontalLayout {
+                                    spacing: 8px;
+                                    CardTitle { text: "Clips"; }
+                                    VerticalLayout {
+                                        alignment: center;
+                                        Rectangle {
+                                            width: 8px;
+                                            height: 8px;
+                                            border-radius: 4px;
+                                            background: Data.clips.alert ? Theme.loss : Data.clips.running ? Theme.teal : Data.clips.installed ? Theme.muted : Theme.loss;
+                                        }
+                                    }
+                                    LinkBtn {
+                                        label: @tr("Tout voir");
+                                        clicked => { Act.act("go:clips"); }
+                                    }
+                                }
+                                if Data.clips.loading: Skeleton { rows: 1; }
+                                if !Data.clips.loading && Data.clips.last != "": VerticalLayout {
+                                    spacing: 2px;
+                                    Small { text: Data.clips.session > 0 ? @tr("Dernier clip, ") + Data.clips.session + @tr(" depuis le lancement") : @tr("Dernier clip"); font-size: 12px; }
+                                    T { text: Data.clips.last; font-weight: 600; font-size: 14px; overflow: elide; }
+                                }
+                                if !Data.clips.loading: Small {
+                                    text: Data.clips.state;
+                                    font-size: 12.5px;
+                                    wrap: word-wrap;
+                                }
+                                if !Data.clips.loading: HorizontalLayout {
+                                    alignment: start;
+                                    if Data.clips.installed: Ghost {
+                                        label: Data.clips.running ? @tr("Ouvrir mes clips") : @tr("Activer");
+                                        clicked => { Act.act("clip-open"); }
+                                    }
+                                    if !Data.clips.installed: Ghost {
+                                        label: @tr("Découvrir Ethone Clip");
+                                        clicked => { Act.act("go:clips"); }
+                                    }
+                                }
                             }
-                            for f in Data.home-favs: FavRow { f: f; compact: true; }
+                        }
+                        if k == "favs": Card {
+                            VerticalLayout {
+                                padding: 16px;
+                                spacing: 4px;
+                                HorizontalLayout {
+                                    CardTitle { text: @tr("Favoris"); }
+                                    LinkBtn {
+                                        label: @tr("Tout voir");
+                                        clicked => { Act.act("go:favoris"); }
+                                    }
+                                }
+                                if Data.home-favs.length == 0: Small {
+                                    text: @tr("Ajoute un champion, un build ou une partie avec l'étoile en haut à droite.");
+                                    font-size: 12.5px;
+                                    wrap: word-wrap;
+                                }
+                                for f in Data.home-favs: FavRow { f: f; compact: true; }
+                            }
                         }
                     }
                 }

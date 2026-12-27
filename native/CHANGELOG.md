@@ -1,5 +1,13 @@
 ## 0.7.2, 24 décembre 2026
 
+### Tes défis League
+<!-- defis -->
+Une page montre les défis que tu peux finir vite, avec ce qu'il te manque.
+
+### Range ton accueil
+<!-- accueil -->
+Choisis l'ordre des cartes de droite et cache celles qui ne te servent pas.
+
 ### Ce qui t'amène dans le top 4
 Sur ton profil TFT, Kairo compare tes parties et montre ce qui va avec un bon classement.
 

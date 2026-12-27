@@ -1,0 +1,20 @@
+wait 3000
+key Ctrl+1
+waitfor Testeur|20000
+wait 1500
+act home-edit
+wait 800
+expect Ranger les cartes
+snap ranger
+act home-up:favs
+act home-show:time
+wait 800
+snap range
+act home-show:time
+act home-edit
+go defis
+waitfor Presque finis|15000
+expect Chasseur de têtes
+absent Déjà fini
+absent Famille entière
+snap defis

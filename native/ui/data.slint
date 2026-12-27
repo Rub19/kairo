@@ -117,7 +117,7 @@ export struct SettingsData {
 export struct TftUnitV { icon: string, name: string, stars: string, color: color, core: bool, items: [string] }
 export struct TftTraitV { icon: string, n: string, name: string, style: int }
 export struct TftDeckV { tier: string, tier-tone: int, name: string, tags: [string], stats: [Stat], units: [[TftUnitV]], traits: [[TftTraitV]] }
-export struct HomeHide { news: bool, goal: bool, time: bool, perf: bool, champs: bool }
+export struct HomeHide { news: bool }
 export struct TftDecksData { held: [Opt], held-label: string, none: bool, loading: bool, error: string, sub: string, text: string, decks: [TftDeckV] }
 export struct TftRow { place: string, top: bool, queue: string, when: string, level: string, units: [TftUnitV], traits: [TftTraitV] }
 export struct TftProfileData { loading: bool, error: string, avatar: string, level: string, name: string, tag: string, quick: [Stat], rank: RankRow, top-traits: [Perf], top-units: [Perf], games: [TftRow], empty: bool, more: string, more-enabled: bool, habits: [string] }
@@ -304,6 +304,9 @@ export global Data {
     in-out property <string> duel-note;
     in-out property <string> hist-q;
     in property <HomeHide> home-hide;
+    in property <[string]> home-order;
+    in property <[Opt]> home-rows;
+    in property <bool> home-edit;
     in property <FavData> favs;
     in property <[FavItem]> home-favs;
     in property <ClipsData> clips;
