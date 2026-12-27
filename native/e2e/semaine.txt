@@ -1,0 +1,11 @@
+wait 3000
+key Ctrl+1
+waitfor Testeur|20000
+go semaine
+wait 1500
+expect Ta semaine
+snap semaine
+act semaine:1
+wait 800
+expect La semaine d'avant
+snap semaine-avant

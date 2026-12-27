@@ -1,0 +1,206 @@
+use crate::annee::{self, Past, GAMES};
+use crate::text::{date_short, now_ms, pct0};
+use crate::{good, ms, opt, ss, stat, App, BandeData, BandePlayer, GsData, GsLine, GsList, GsMode};
+use chrono::{Datelike, Duration, Local, NaiveDate, TimeZone};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+static BACK: AtomicI64 = AtomicI64::new(0);
+
+#[derive(Clone, Debug, Default, PartialEq)]
+struct Week {
+    games: Vec<(&'static str, usize, usize, usize)>,
+    days: [(usize, usize, usize); 7],
+    results: Vec<bool>,
+    count: usize,
+    before: usize,
+}
+
+fn monday(now: NaiveDate, back: i64) -> NaiveDate {
+    now - Duration::days(now.weekday().num_days_from_monday() as i64 + 7 * back)
+}
+
+fn at(d: NaiveDate) -> i64 {
+    d.and_hms_opt(0, 0, 0).and_then(|t| Local.from_local_datetime(&t).earliest()).map_or(0, |t| t.timestamp_millis())
+}
+
+fn build(all: &[(&'static str, Vec<Past>)], from: NaiveDate) -> Week {
+    let (start, end, prior) = (at(from), at(from + Duration::days(7)), at(from - Duration::days(7)));
+    let mut w = Week::default();
+    let mut order: Vec<(i64, bool)> = vec![];
+    for (game, list) in all {
+        let (mut n, mut won, mut counted) = (0, 0, 0);
+        for p in list {
+            if (prior..start).contains(&p.at) {
+                w.before += 1;
+            }
+            if !(start..end).contains(&p.at) {
+                continue;
+            }
+            n += 1;
+            let day = Local.timestamp_millis_opt(p.at).single().map_or(0, |d| d.weekday().num_days_from_monday() as usize);
+            w.days[day].0 += 1;
+            if matches!(p.win, 1 | 2) {
+                counted += 1;
+                won += usize::from(p.win == 1);
+                w.days[day].1 += usize::from(p.win == 1);
+                w.days[day].2 += 1;
+                order.push((p.at, p.win == 1));
+            }
+        }
+        if n > 0 {
+            w.games.push((game, n, won, counted));
+        }
+        w.count += n;
+    }
+    w.games.sort_by_key(|g| std::cmp::Reverse(g.1));
+    order.sort_by_key(|x| std::cmp::Reverse(x.0));
+    w.results = order.into_iter().map(|x| x.1).collect();
+    w
+}
+
+fn streak(l: &[bool]) -> usize {
+    l.split(|x| !x).map(<[bool]>::len).max().unwrap_or(0)
+}
+
+fn rate(won: usize, n: usize) -> f64 {
+    won as f64 / n.max(1) as f64
+}
+
+fn games_text(n: usize) -> String {
+    if n > 1 { tf!("{n} parties", "{n} games") } else { tf!("{n} partie", "{n} game") }
+}
+
+fn read(a: &App) -> (Week, NaiveDate, BTreeMap<String, i64>) {
+    let now = Local::now().date_naive();
+    let from = monday(now, BACK.load(Ordering::Relaxed));
+    let first = (from - Duration::days(7)).year();
+    let all: Vec<(&'static str, Vec<Past>)> = GAMES
+        .iter()
+        .map(|g| g.0)
+        .filter(|g| (first..=now.year()).any(|y| annee::known(y, g)))
+        .map(|g| (g, (first..=now.year()).flat_map(|y| annee::of(a, y, g).games).collect()))
+        .collect();
+    (build(&all, from), from, crate::temps::between(from, from + Duration::days(6)))
+}
+
+fn range(from: NaiveDate) -> String {
+    tf!("Du {} au {}", "{} to {}", date_short(at(from)), date_short(at(from + Duration::days(6))))
+}
+
+pub fn open(a: &mut App) {
+    let (w, from, time) = read(a);
+    a.data().set_gs(show(&w, from, &time, BACK.load(Ordering::Relaxed)));
+}
+
+fn show(w: &Week, from: NaiveDate, time: &BTreeMap<String, i64>, back: i64) -> GsData {
+    let (won, counted) = (w.games.iter().map(|g| g.2).sum::<usize>(), w.games.iter().map(|g| g.3).sum::<usize>());
+    let secs: i64 = time.values().sum();
+    let mut out = GsData {
+        title: ss(tr!("Ta semaine", "Your week")),
+        name: ss(tr!("Tous tes jeux", "All your games")),
+        sub: ss(range(from)),
+        periods: ms(vec![opt("semaine:0", tr!("Cette semaine", "This week"), back == 0), opt("semaine:1", tr!("La semaine d'avant", "Last week"), back == 1)]),
+        note: ss(tr!("Compté avec les parties que Kairo connaît sur ce PC. Le temps compte seulement quand Kairo est ouvert.", "Counted from the games Kairo knows on this PC. Time only counts while Kairo is open.")),
+        ..Default::default()
+    };
+    if w.count == 0 {
+        (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie cette semaine-là", "No games that week")), ss(tr!("Ouvre Mes stats dans un jeu pour que Kairo lise tes dernières parties.", "Open My stats in a game so Kairo reads your latest games.")));
+        return out;
+    }
+    (out.button, out.button_key) = (ss(tr!("Copier l'image", "Copy the image")), ss("semaine-img"));
+    out.big = stat(w.count.to_string(), if w.count > 1 { tr!("parties", "games") } else { tr!("partie", "game") }, 0);
+    let mut stats = vec![];
+    if counted > 0 {
+        stats.push(stat(pct0(rate(won, counted)), tr!("Victoires", "Wins"), good(won * 2 >= counted)));
+    }
+    if secs > 0 {
+        stats.push(stat(crate::temps::span(secs), tr!("Temps de jeu", "Play time"), 0));
+    }
+    stats.push(stat(format!("{:+}", w.count as i64 - w.before as i64), tr!("Parties, par rapport à la semaine d'avant", "Games, compared to the week before"), 0));
+    if streak(&w.results) > 1 {
+        stats.push(stat(streak(&w.results).to_string(), tr!("Victoires d'affilée", "Wins in a row"), 1));
+    }
+    out.stats = ms(stats);
+    out.strip = ms(w.results.iter().take(20).copied().collect());
+    out.modes = ms(w
+        .games
+        .iter()
+        .take(5)
+        .map(|(g, n, won, counted)| {
+            let r = rate(*won, *counted);
+            let known = *counted > 0;
+            GsMode { title: ss(annee::label(g)), sub: ss(games_text(*n)), value: ss(if known { pct0(r) } else { "–".into() }), label: ss(tr!("de victoires", "win rate")), tone: if known { good(r >= 0.5) } else { 0 }, bar: r as f32, ..Default::default() }
+        })
+        .collect());
+    let names = [tr!("Lundi", "Monday"), tr!("Mardi", "Tuesday"), tr!("Mercredi", "Wednesday"), tr!("Jeudi", "Thursday"), tr!("Vendredi", "Friday"), tr!("Samedi", "Saturday"), tr!("Dimanche", "Sunday")];
+    let most = w.days.iter().map(|d| d.0).max().unwrap_or(1).max(1);
+    let days = names
+        .iter()
+        .zip(w.days)
+        .filter(|x| x.1 .0 > 0)
+        .map(|(t, (n, won, counted))| GsLine { title: ss(t), sub: ss(games_text(n)), value: ss(if counted > 0 { pct0(rate(won, counted)) } else { "–".into() }), note: ss(tr!("victoires", "wins")), tone: if counted > 0 { good(won * 2 >= counted) } else { 0 }, bar: n as f32 / most as f32, ..Default::default() })
+        .collect();
+    out.left = ms(vec![GsList { title: ss(tr!("Jour par jour", "Day by day")), note: ss(tr!("La barre montre le nombre de parties.", "The bar shows the number of games.")), lines: ms(days) }]);
+    out
+}
+
+pub fn action(a: &mut App, key: &str) -> bool {
+    if key == "semaine-img" {
+        let (w, from, time) = read(a);
+        if w.count > 0 {
+            crate::bande::share_card(a, card(&w, from, &time), at(from), false);
+        }
+        return true;
+    }
+    let Some(n) = key.strip_prefix("semaine:").and_then(|n| n.parse::<i64>().ok()) else { return false };
+    BACK.store(n.clamp(0, 1), Ordering::Relaxed);
+    open(a);
+    true
+}
+
+fn card(w: &Week, from: NaiveDate, time: &BTreeMap<String, i64>) -> BandeData {
+    let secs: i64 = time.values().sum();
+    BandeData {
+        title: ss(tr!("Ma semaine de jeu", "My week in games")),
+        result: ss(games_text(w.count)),
+        sub: ss(if secs > 0 { format!("{}, {}", range(from), crate::temps::span(secs)) } else { range(from) }),
+        splash: ss(""),
+        players: ms(w
+            .games
+            .iter()
+            .take(5)
+            .map(|(g, n, won, counted)| BandePlayer { icon: ss(""), name: ss(annee::label(g)), title: ss(if *counted > 0 { pct0(rate(*won, *counted)) } else { "–".into() }), text: ss(games_text(*n)) })
+            .collect()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use slint::Model;
+
+    fn day(y: i32, m: u32, d: u32) -> NaiveDate {
+        NaiveDate::from_ymd_opt(y, m, d).unwrap()
+    }
+
+    #[test]
+    fn weeks_start_on_monday_even_across_years() {
+        assert_eq!(monday(day(2027, 1, 3), 0), day(2026, 12, 28));
+        assert_eq!(monday(day(2027, 1, 4), 0), day(2027, 1, 4));
+        assert_eq!(monday(day(2027, 1, 4), 1), day(2026, 12, 28));
+    }
+
+    #[test]
+    fn a_week_counts_only_its_games() {
+        let from = day(2026, 12, 21);
+        let p = |d: i64, h: i64, win: i64| Past { at: at(from + Duration::days(d)) + h * 3_600_000, win, ..Default::default() };
+        let all = vec![("lol", vec![p(0, 10, 1), p(0, 12, 1), p(6, 23, 2), p(7, 0, 1), p(-1, 20, 1)]), ("spire", vec![p(3, 9, 1)]), ("tft", vec![p(9, 1, 1)])];
+        let w = build(&all, from);
+        assert_eq!((w.count, w.before, w.games.clone()), (4, 1, vec![("lol", 3, 2, 3), ("spire", 1, 1, 1)]));
+        assert_eq!((w.days[0], w.days[6], w.results.clone(), streak(&w.results)), ((2, 2, 2), (1, 0, 1), vec![false, true, true, true], 3));
+        let out = show(&w, from, &BTreeMap::from([("lol".to_string(), 7200)]), 0);
+        assert_eq!((out.big.value.as_str(), out.modes.row_count(), out.left.row_data(0).unwrap().lines.row_count()), ("4", 2, 3));
+        assert_eq!(show(&Week::default(), from, &BTreeMap::new(), 1).tip_title.as_str(), "Aucune partie cette semaine-là");
+    }
+}

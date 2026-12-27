@@ -74,6 +74,7 @@ mod page_valo;
 mod public;
 mod riot_web;
 mod screen;
+mod semaine;
 mod sensi;
 mod store;
 mod tetrio;
@@ -348,7 +349,7 @@ impl App {
             slint::Timer::single_shot(Duration::from_millis(0), move || {
                 with_app(|a| {
                     a.data().set_view(ss(&v));
-                    a.data().set_stats_view(page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
+                    a.data().set_stats_view(v == "semaine" || page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
                     a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !["e-echiquier", "e-revue"].contains(&v.as_str()));
                 });
             });
@@ -372,6 +373,7 @@ impl App {
             "tierlist" => page_builds::open_tier(self),
             "favoris" => favs::open(self),
             "nouveautes" => update::open_news(self),
+            "semaine" => semaine::open(self),
             "clips" => clips::open(self),
             "collection" => collection::open(self),
             "matchups" => page_matchups::open(self, arg(1).and_then(|x| x.parse().ok()), arg(2), arg(3).and_then(|x| x.parse().ok())),
@@ -604,7 +606,7 @@ fn owner_of(page: &str) -> Option<String> {
         Some("valo".into())
     } else if page.starts_with("t-") {
         Some("tft".into())
-    } else if page == "reglages" || page == "nouveautes" {
+    } else if ["reglages", "nouveautes", "semaine"].contains(&page) {
         None
     } else {
         Some("lol".into())
@@ -802,7 +804,7 @@ fn dispatch(a: &mut App, key: &str) {
                 page_matchups::refresh(a);
                 return;
             }
-            let _ = imprimer::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
+            let _ = imprimer::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || semaine::action(a, key) || welcome::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
         }
     }
 }

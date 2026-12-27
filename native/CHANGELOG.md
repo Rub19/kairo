@@ -1,5 +1,9 @@
 ## 0.7.2, 24 décembre 2026
 
+### Ta semaine
+<!-- semaine -->
+Le petit calendrier en haut montre tes parties de la semaine dans tous tes jeux, jour par jour, avec une image à partager.
+
 ### Quand tu joues le mieux
 <!-- s-stats -->
 Dans Mes stats de plusieurs jeux, vois tes victoires selon le moment de la journée, ton meilleur jour et ton moins bon. Il faut au moins 20 parties.

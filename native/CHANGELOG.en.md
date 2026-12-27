@@ -1,5 +1,9 @@
 ## 0.7.2, December 24, 2026
 
+### Your week
+<!-- semaine -->
+The small calendar at the top shows your games of the week across all your games, day by day, with an image to share.
+
 ### When you play best
 <!-- s-stats -->
 In My stats for several games, see your wins by time of day, your best day and your worst one. It needs at least 20 games.

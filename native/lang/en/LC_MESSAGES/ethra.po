@@ -2054,3 +2054,6 @@ msgstr "Click an item to remove it."
 
 msgid "Enlever du plateau"
 msgstr "Remove from the board"
+
+msgid "Ta semaine"
+msgstr "Your week"

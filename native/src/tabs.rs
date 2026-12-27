@@ -73,7 +73,7 @@ fn load(a: &mut App, i: usize) {
     a.stack = a.tabs[i].stack.clone();
     a.at = a.tabs[i].at;
     let page = a.page();
-    let owner = if let Some(g) = crate::page_jeux::game_of(&page) { g } else if page.starts_with("v-") { "valo" } else if page.starts_with("t-") { "tft" } else if page == "reglages" || page == "nouveautes" { "" } else { "lol" };
+    let owner = if let Some(g) = crate::page_jeux::game_of(&page) { g } else if page.starts_with("v-") { "valo" } else if page.starts_with("t-") { "tft" } else if ["reglages", "nouveautes", "semaine"].contains(&page.as_str()) { "" } else { "lol" };
     if !owner.is_empty() && owner != a.game {
         a.game = owner.to_string();
         store::set("rw-game", owner.to_string());
@@ -213,6 +213,7 @@ fn label(a: &App, route: &str) -> (String, String, String) {
         "a-armes-fiche" => (tr!("Arme", "Weapon").into(), String::new(), crate::AIM.into()),
         "v-fiches-fiche" | "c-fiches-fiche" => (tr!("Fiche", "Sheet").into(), String::new(), crate::MAP.into()),
         "t-trios" if parts.len() > 1 => a.tft.data.as_ref().and_then(|d| d.units.get(parts[1])).map(|u| (u.name.clone(), u.icon.clone(), String::new())).unwrap_or((tr!("Trios d'objets", "Item trios").into(), String::new(), crate::LAYERS.into())),
+        "semaine" => (tr!("Ta semaine", "Your week").into(), String::new(), crate::CHART.into()),
         "nouveautes" => (tr!("Nouveautés", "What's new").into(), String::new(), crate::STAR.into()),
         "match" | "v-match" => (tr!("Partie", "Game").into(), String::new(), crate::LIVE.into()),
         "reglages" => {

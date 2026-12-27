@@ -61,7 +61,16 @@ pub fn tick(games: &[&str]) {
     }
 }
 
-fn span(s: i64) -> String {
+pub fn between(from: chrono::NaiveDate, to: chrono::NaiveDate) -> BTreeMap<String, i64> {
+    let all: Days = store::load(KEY).unwrap_or_default();
+    let mut out = BTreeMap::new();
+    for (_, games) in all.range(from.format("%Y-%m-%d").to_string()..=to.format("%Y-%m-%d").to_string()) {
+        games.iter().for_each(|(g, s)| *out.entry(g.clone()).or_default() += s);
+    }
+    out
+}
+
+pub fn span(s: i64) -> String {
     let m = s / 60;
     if m >= 60 { tf!("{} h {:02}", "{}h {:02}m", m / 60, m % 60) } else { format!("{m} min") }
 }

@@ -491,9 +491,13 @@ fn save(b: &slint::SharedPixelBuffer<slint::Rgba8Pixel>, at: i64) -> Result<Stri
 }
 
 fn share(a: &mut App, to_file: bool) {
+    let Some((at, data)) = NIGHT.with(|n| n.borrow().clone()) else { return };
+    share_card(a, data, at, to_file);
+}
+
+pub fn share_card(a: &mut App, data: BandeData, at: i64, to_file: bool) {
     use slint::winit_030::{winit, WinitWindowAccessor};
     use slint::ComponentHandle;
-    let Some((at, data)) = NIGHT.with(|n| n.borrow().clone()) else { return };
     let win = match crate::BandeShareWindow::new() {
         Ok(w) => w,
         Err(e) => return a.toast(tf!("Image impossible : {e}", "Image failed: {e}")),

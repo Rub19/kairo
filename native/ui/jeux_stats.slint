@@ -337,11 +337,12 @@ export component GameStatsView inherits Rectangle {
             spacing: 16px;
             Head { }
             if Data.wrap-year != "": WrapBanner { here: Data.wrap-here; game: Data.game; }
-            if Data.gs.periods.length > 0 || Data.gs.can-edit: HorizontalLayout {
+            if Data.gs.periods.length > 0 || Data.gs.can-edit || Data.gs.button != "": HorizontalLayout {
                 height: 36px;
                 spacing: 12px;
                 if Data.gs.periods.length > 0: Seg { options: Data.gs.periods; }
                 Rectangle { horizontal-stretch: 1; }
+                if Data.gs.button != "": Ghost { label: Data.gs.button; clicked => { Act.act(Data.gs.button-key); } }
                 if Data.gs.can-edit: Ghost { label: @tr("Modifier"); clicked => { Act.act("gs-edit"); } }
             }
             if Data.gs.ranks.length > 0: HorizontalLayout {
