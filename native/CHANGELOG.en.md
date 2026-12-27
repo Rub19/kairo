@@ -1,5 +1,11 @@
 ## 0.7.2, December 24, 2026
 
+### League: what to play, and with whom
+In Analysis, your champions are sorted into "Play these", "Work on these" and "Drop these". The Friends tab shows the roles where you win the most together.
+
+### Slay the Spire 2: cards to pick
+For each character, the cards you win with most often.
+
 ### Kairo in English
 Click the little flag in the top bar to switch between French and English.
 

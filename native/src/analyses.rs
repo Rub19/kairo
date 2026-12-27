@@ -349,6 +349,11 @@ pub fn render(a: &mut App) {
                 if slint::Model::row_count(&out.tables) == 0 {
                     duo(&cx, &mut out);
                 }
+                if let Some(b) = pairs(&cx) {
+                    let mut l: Vec<AnBlock> = slint::Model::iter(&out.blocks).collect();
+                    l.push(b);
+                    out.blocks = ms(l);
+                }
             }
             _ => resume(&cx, &mut out),
         }
@@ -655,13 +660,27 @@ fn champions(c: &Ctx, out: &mut AnData) {
             k
         })
         .collect());
+    let mut blocks: Vec<AnBlock> = [
+        (bilan::Shelf::Play, tr!("À jouer", "Play these"), tr!("Tu gagnes plus souvent avec eux.", "You win more often with them.")),
+        (bilan::Shelf::Work, tr!("À travailler", "Work on these"), tr!("Ni bons ni mauvais pour l'instant.", "Neither good nor bad for now.")),
+        (bilan::Shelf::Drop, tr!("À laisser", "Drop these"), tr!("Moins de 42 % de victoires, sur 10 parties ou plus.", "Under 42% wins, over 10 games or more.")),
+    ]
+    .into_iter()
+    .filter_map(|(s, title, note)| {
+        let mut l: Vec<&bilan::Pool> = pool.iter().filter(|p| bilan::shelf(p) == Some(s)).collect();
+        l.sort_by(|a, b| b.wr().total_cmp(&a.wr()).then(b.games.cmp(&a.games)));
+        let bars: Vec<AnBar> = l.iter().take(5).map(|p| AnBar { icon: ss(img_champ(c.d, p.champ)), ..bar(c.name(p.champ), p.wr(), pct0(p.wr()), plural(p.games, tr!("partie", "game")), good(p.wr() >= 0.5)) }).collect();
+        (!bars.is_empty()).then(|| block(title, note, bars))
+    })
+    .collect();
     let mut foes: HashMap<i64, Vec<&Fact>> = HashMap::new();
     c.f.iter().filter_map(|x| x.opp.as_ref().map(|o| (o.champion_id, x))).for_each(|(k, x)| foes.entry(k).or_default().push(x));
     let mut foes: Vec<_> = foes.into_iter().filter(|x| x.1.len() >= 2).collect();
     foes.sort_by(|a, b| wr(&a.1).total_cmp(&wr(&b.1)).then(b.1.len().cmp(&a.1.len())).then(a.0.cmp(&b.0)));
     if !foes.is_empty() {
-        out.blocks = ms(vec![block(tr!("Tes adversaires les plus durs", "Your toughest opponents"), tr!("Tes victoires face à eux", "Your wins against them"), foes.iter().take(8).map(|(k, l)| AnBar { icon: ss(img_champ(c.d, *k)), ..group_bar(&c.name(*k), l) }).collect())]);
+        blocks.push(block(tr!("Tes adversaires les plus durs", "Your toughest opponents"), tr!("Tes victoires face à eux", "Your wins against them"), foes.iter().take(8).map(|(k, l)| AnBar { icon: ss(img_champ(c.d, *k)), ..group_bar(&c.name(*k), l) }).collect()));
     }
+    out.blocks = ms(blocks);
     let rows = pool
         .iter()
         .map(|p| {
@@ -726,6 +745,44 @@ fn duo(c: &Ctx, out: &mut AnData) {
         })
         .collect();
     out.tables = ms(vec![table(tr!("Tes coéquipiers", "Your teammates"), "", vec![col(tr!("Joueur", "Player"), 0.0), col(tr!("Ensemble", "Together"), 90.0), col(tr!("Victoires", "Wins"), 90.0), col(tr!("Bilan", "Record"), 110.0), col(tr!("Synergie", "Synergy"), 90.0), col(tr!("Poste", "Role"), 80.0), col(tr!("Dernier champion", "Last champion"), 170.0), col(tr!("Vu", "Seen"), 110.0)], rows)]);
+}
+
+fn best_pairs(seen: Vec<((String, String, String), bool)>) -> Vec<((String, String, String), usize, usize)> {
+    let mut by: HashMap<(String, String, String), (usize, usize)> = HashMap::new();
+    for (k, win) in seen {
+        let e = by.entry(k).or_default();
+        e.0 += usize::from(win);
+        e.1 += 1;
+    }
+    let mut l: Vec<_> = by.into_iter().filter(|x| x.1 .1 >= 3).map(|(k, (w, n))| (k, w, n)).collect();
+    let safe = |w: usize, n: usize| (w as f64 + 2.0) / (n as f64 + 4.0);
+    l.sort_by(|a, b| safe(b.1, b.2).total_cmp(&safe(a.1, a.2)).then(b.2.cmp(&a.2)).then(a.0.cmp(&b.0)));
+    l.truncate(6);
+    l
+}
+
+fn pairs(c: &Ctx) -> Option<AnBlock> {
+    let fulls: Vec<Arc<Game>> = c.f.iter().filter_map(|x| x.full.clone()).collect();
+    let mates: Vec<_> = played_with(fulls.iter().map(|g| &**g), &c.st.who).into_iter().filter(|m| m.ally >= 3).collect();
+    let mut seen = vec![];
+    for f in c.f.iter().filter(|f| !f.role.is_empty()) {
+        let Some(g) = &f.full else { continue };
+        for m in &mates {
+            let Some(p) = g.find(&m.puuid).filter(|p| p.team_id == f.me.team_id) else { continue };
+            let theirs = crate::live_draft::role_of(p);
+            if !theirs.is_empty() {
+                seen.push(((m.name.split('#').next().unwrap_or_default().to_string(), f.role.clone(), theirs.to_string()), f.win));
+            }
+        }
+    }
+    let bars: Vec<AnBar> = best_pairs(seen)
+        .iter()
+        .map(|((name, mine, theirs), w, n)| {
+            let r = *w as f64 / *n as f64;
+            bar(name, r, pct0(r), tf!("Toi {}, lui {}, {}", "You {}, them {}, {}", role_name(mine), role_name(theirs), plural(*n, tr!("partie", "game"))), good(r >= 0.5))
+        })
+        .collect();
+    (!bars.is_empty()).then(|| block(tr!("Vos meilleurs postes", "Your best roles together"), tr!("Au moins 3 parties ensemble avec ces postes.", "At least 3 games together in these roles."), bars))
 }
 
 fn pool_for(c: &[Fact]) -> (Vec<bilan::Pool>, String) {
@@ -829,5 +886,24 @@ mod tests {
         assert_eq!(super::change(300.0, -300.0), 200.0);
         assert_eq!(super::change(5.0, 10.0), -50.0);
         assert_eq!(super::change(5.0, 0.0), 0.0);
+    }
+
+    #[test]
+    fn the_best_pair_needs_enough_games() {
+        let k = |n: &str, r: &str| (n.to_string(), "middle".to_string(), r.to_string());
+        let mut l = vec![(k("Nora", "jungle"), true); 6];
+        l.push((k("Nora", "jungle"), false));
+        l.extend(vec![(k("Paul", "top"), true); 2]);
+        l.extend(vec![(k("Lina", "utility"), true); 3]);
+        l.extend(vec![(k("Nora", "top"), false); 3]);
+        let b = super::best_pairs(l);
+        assert_eq!(b.iter().map(|x| (x.0 .0.as_str(), x.0 .2.as_str(), x.1, x.2)).collect::<Vec<_>>(), vec![("Nora", "jungle", 6, 7), ("Lina", "utility", 3, 3), ("Nora", "top", 0, 3)]);
+    }
+
+    #[test]
+    fn champions_go_on_the_right_shelf() {
+        use crate::bilan::{shelf, Pool, Shelf};
+        let p = |games, wins| Pool { champ: 1, role: String::new(), games, wins, month: 0, month_wins: 0, kda: 0.0, cs: 0.0, note: None, last: 0 };
+        assert_eq!([shelf(&p(4, 4)), shelf(&p(20, 13)), shelf(&p(5, 2)), shelf(&p(12, 4)), shelf(&p(8, 1))], [None, Some(Shelf::Play), Some(Shelf::Work), Some(Shelf::Drop), Some(Shelf::Work)]);
     }
 }

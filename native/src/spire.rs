@@ -219,8 +219,15 @@ fn show(out: &mut GsData, all: &[Run]) {
     let lost: Vec<&Run> = l.iter().filter(|r| !r.win).copied().collect();
     let foes = grouped(&lost, &|r| vec![r.killer.as_str()]).into_iter().take(5).map(|(k, g)| GsLine { title: ss(k), value: ss(g.len().to_string()), note: ss(if g.len() > 1 { tr!("défaites", "defeats") } else { tr!("défaite", "defeat") }), bar: g.len() as f32 / lost.len() as f32, tone: 2, ..Default::default() }).collect::<Vec<_>>();
     let often = tr!("Dans au moins 3 parties, sans l'équipement de départ.", "In at least 3 runs, without the starting kit.");
+    let heroes: Vec<(String, Vec<GsLine>)> = grouped(&l, &|r| vec![r.hero.as_str()])
+        .into_iter()
+        .take(4)
+        .map(|(k, g)| (k.to_string(), best(&g, |r| &r.cards).into_iter().filter(|x| f64::from(x.bar) > share(&g)).collect::<Vec<_>>()))
+        .filter(|x| !x.1.is_empty())
+        .collect();
+    let per_hero = heroes.into_iter().map(|(k, lines)| GsList { title: ss(tf!("{k} : cartes à prendre", "{k}: cards to pick")), note: ss(tr!("Tu gagnes plus souvent avec elles, dans au moins 3 parties.", "You win more often with them, in at least 3 runs.")), lines: ms(lines) });
     let lists = [(tr!("Ce qui te bat", "What beats you"), tr!("Sur tes défaites.", "Across your defeats."), foes), (tr!("Tes meilleures reliques", "Your best relics"), often, best(&l, |r| &r.relics)), (tr!("Tes meilleures cartes", "Your best cards"), often, best(&l, |r| &r.cards))];
-    out.right = ms(lists.into_iter().filter(|x| !x.2.is_empty()).map(|(t, n, lines)| GsList { title: ss(t), note: ss(n), lines: ms(lines) }).collect());
+    out.right = ms(lists.into_iter().filter(|x| !x.2.is_empty()).map(|(t, n, lines)| GsList { title: ss(t), note: ss(n), lines: ms(lines) }).chain(per_hero).collect());
     out.note = ss(tr!("Lu dans les parties que le jeu garde sur ce PC. Les abandons ne comptent pas dans les victoires. Les noms sont en anglais.", "Read from the runs the game keeps on this PC. Abandoned runs don't count in the win rate."));
 }
 

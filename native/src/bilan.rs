@@ -384,6 +384,25 @@ pub fn verdict(p: &Pool, total: usize) -> (&'static str, i32) {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Shelf {
+    Play,
+    Work,
+    Drop,
+}
+
+pub fn shelf(p: &Pool) -> Option<Shelf> {
+    if p.games < 5 {
+        None
+    } else if p.games >= 10 && p.wr() < 0.42 {
+        Some(Shelf::Drop)
+    } else if (p.wins as f64 + 5.0) / (p.games as f64 + 10.0) >= 0.53 {
+        Some(Shelf::Play)
+    } else {
+        Some(Shelf::Work)
+    }
+}
+
 pub struct Goal {
     pub name: &'static str,
     pub value: f64,

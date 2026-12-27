@@ -1,5 +1,11 @@
 ## 0.7.2, 24 décembre 2026
 
+### League : quoi jouer, et avec qui
+Dans Analyses, tes champions sont rangés en « À jouer », « À travailler » et « À laisser ». L'onglet Amis montre les postes où vous gagnez le plus ensemble.
+
+### Slay the Spire 2 : les cartes à prendre
+Pour chaque personnage, les cartes avec lesquelles tu gagnes le plus souvent.
+
 ### Kairo en anglais
 Clique sur le petit drapeau dans la barre du haut pour passer du français à l'anglais.
 
