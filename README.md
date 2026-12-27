@@ -1,29 +1,29 @@
 <!-- ░░ HEADER ░░ -->
 <div align="center">
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,50:38BDF8,100:0d1117&height=110&section=header" width="100%" />
+  <img src="docs/readme/wave-haut.svg" width="100%" />
 
   <h1>Kairo</h1>
-  <p><strong>Tracker de jeux gratuit et open source pour Windows — League of Legends, VALORANT &amp; TFT</strong></p>
+  <p><strong>Tracker de jeux gratuit et open source pour Windows — 14 jeux, dont League of Legends, VALORANT, TFT et CS2</strong></p>
 
-  <img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&size=14&pause=1400&color=38BDF8&center=true&vCenter=true&width=480&lines=League+of+Legends+%7C+VALORANT+%7C+TFT;Builds+auto%2C+overlays+en+jeu+%26+tier+lists;Aucune+cle+API+Riot+requise+%E2%80%94+Tauri+%26+Rust" alt="Kairo" />
+  <img src="docs/readme/texte.svg" alt="Kairo" />
 
   <br/><br/>
 
   <p>
     <a href="https://kairo.ethone.dev">
-      <img src="https://img.shields.io/badge/Site-kairo.ethone.dev-0d1117?style=for-the-badge&logo=googlechrome&logoColor=38BDF8&labelColor=161b22" alt="Site de Kairo" />
+      <img src="docs/readme/badge-1.svg" alt="Site de Kairo" />
     </a>
     <a href="https://github.com/Rub19/kairo/releases/latest/download/Kairo-Setup.exe">
-      <img src="https://img.shields.io/badge/Télécharger-Kairo-0d1117?style=for-the-badge&logo=windows&logoColor=38BDF8&labelColor=161b22" alt="Télécharger Kairo" />
+      <img src="docs/readme/badge-2.svg" alt="Télécharger Kairo" />
     </a>
     <a href="https://github.com/Rub19/kairo/releases">
-      <img src="https://img.shields.io/badge/GitHub-Releases-0d1117?style=for-the-badge&logo=github&logoColor=38BDF8&labelColor=161b22" alt="Releases" />
+      <img src="docs/readme/badge-3.svg" alt="Releases" />
     </a>
-    <img src="https://img.shields.io/badge/Tauri-Rust%20%2B%20TS-0d1117?style=for-the-badge&logo=tauri&logoColor=38BDF8&labelColor=161b22" alt="Tauri" />
+    <img src="docs/readme/badge-4.svg" alt="Rust et Slint" />
   </p>
 
   <p>
-    <img src="https://skillicons.dev/icons?i=tauri,rust,ts,vite,html,css" alt="Stack" />
+    <img src="docs/readme/stack.svg" alt="Stack" />
   </p>
 </div>
 
@@ -62,6 +62,8 @@
 | **Partie en cours &amp; Import** | Rang, winrate et mains dès la sélection des champions ; import automatique des runes, sorts et item set |
 | **Overlays en jeu** | Timers et alertes d'objectifs, ordre des compétences, benchmark de lane, valeur des objets et stats *(mode fenêtré sans bordure requis)* |
 | **VALORANT** | Rang d'acte et peak rank, historique (ACS, ADR, HS%, first kills), page de match par manche, rangs en sélection d'agents *(les profils masqués restent masqués)* |
+| **Autres jeux** | TFT, Counter-Strike 2, Deadlock, Fortnite, Apex Legends, Marvel Rivals, PUBG, Dota 2, Rocket League, échecs, TETR.IO et Slay the Spire 2 |
+| **Mises à jour** | Elles s'installent toutes seules |
 | **Personnalisation** | Avatar au choix parmi la bibliothèque ETHONE ou image locale |
 
 <br/>
@@ -80,16 +82,16 @@ Aucune clé API Riot n'est nécessaire : l'application communique directement av
 
 ## Développement
 
-```bash
-npm install
-npm run tauri dev
+Le code actuel est dans le dossier `native` de la branche [`refonte-lol`](https://github.com/Rub19/kairo/tree/refonte-lol), en Rust avec Slint.
+
+```powershell
+git clone -b refonte-lol https://github.com/Rub19/kairo
+cd kairo/native
+cargo test
+cargo run
 ```
 
-Générer un installeur et une mise à jour signée dans `release/` *(nécessite la clé `~/.tauri/kairo-updater.key`)* :
-
-```bash
-npm run release -- "Notes de version"
-```
+La liste de ce qui reste à faire est dans [`RESTE-A-FAIRE.md`](https://github.com/Rub19/kairo/blob/refonte-lol/docs/RESTE-A-FAIRE.md).
 
 ---
 
@@ -113,5 +115,5 @@ flowchart LR
 <!-- ░░ FOOTER ░░ -->
 <div align="center">
   <br/>
-  <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,50:38BDF8,100:0d1117&height=80&section=footer" width="100%" />
+  <img src="docs/readme/wave-bas.svg" width="100%" />
 </div>
