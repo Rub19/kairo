@@ -1,4 +1,24 @@
-## 0.7.4, en préparation
+## 0.7.4, 28 décembre 2026
+
+### Boutique et nouveautés Fortnite refaites
+<!-- f-boutique -->
+La boutique est rangée comme dans le jeu, rayon par rayon, avec les vraies tailles. Clique sur un objet pour le voir en grand, avec le contenu des lots et les styles. Les nouveautés sont rangées par ensemble.
+
+### Sensi et viseurs lus tout seuls
+<!-- v-sensi -->
+Kairo lit ta sensibilité dans VALORANT, CS2 et Apex, et dessine les viseurs de ton compte VALORANT, avec leur code à copier.
+
+### Matchs pro plus clairs
+<!-- matchs -->
+Les deux logos sont face à face, avec le score ou l'heure au milieu, et les matchs sont rangés par jour.
+
+### Session du jour
+<!-- profil -->
+La carte montre ta dernière session quand tu n'as pas encore joué aujourd'hui.
+
+### Jeux offerts à un seul endroit
+<!-- offerts -->
+La liste des jeux gratuits a quitté le menu de chaque jeu. Elle est en bas du menu pour changer de jeu.
 
 ### Tes amis, dans tous les jeux
 <!-- amis -->
@@ -14,9 +34,13 @@ Clique sur un ami ou un adversaire dans une partie : Kairo charge son profil ave
 ### Ton compte dans chaque jeu
 En bas à gauche, ton pseudo et ton image suivent le jeu ouvert, avec les bons raccourcis.
 
-### Overlay VALORANT plus facile à bouger
+### Overlays plus petits et faciles à bouger
 <!-- v-overlays -->
-En partie, garde Tab et utilise les flèches. Il ne s'affiche plus au stand de tir.
+Alt+M en jeu pour déplacer un bloc, à la souris ou aux flèches, sur tous les jeux. Le panneau VALORANT est plus compact et reste caché au stand de tir. Si ton jeu est en plein écran exclusif, Kairo te prévient et peut le corriger.
+
+### La page Partie en direct refaite
+<!-- v-partie -->
+En attendant une partie VALORANT : ton rang, tes dernières parties et les cartes du moment.
 
 ### Ta semaine avec les images de tes jeux
 <!-- semaine -->

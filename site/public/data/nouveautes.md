@@ -1,3 +1,50 @@
+## 0.7.4, 28 décembre 2026
+
+### Boutique et nouveautés Fortnite refaites
+La boutique est rangée comme dans le jeu, rayon par rayon, avec les vraies tailles. Clique sur un objet pour le voir en grand, avec le contenu des lots et les styles. Les nouveautés sont rangées par ensemble.
+
+### Sensi et viseurs lus tout seuls
+Kairo lit ta sensibilité dans VALORANT, CS2 et Apex, et dessine les viseurs de ton compte VALORANT, avec leur code à copier.
+
+### Matchs pro plus clairs
+Les deux logos sont face à face, avec le score ou l'heure au milieu, et les matchs sont rangés par jour.
+
+### Session du jour
+La carte montre ta dernière session quand tu n'as pas encore joué aujourd'hui.
+
+### Jeux offerts à un seul endroit
+La liste des jeux gratuits a quitté le menu de chaque jeu. Elle est en bas du menu pour changer de jeu.
+
+### Tes amis, dans tous les jeux
+Nouvelle page Amis : ceux de League en direct, ceux de Steam, tes favoris et tes joueurs récents. Clic droit : sa page, ses skins, l'inviter ou l'ajouter aux favoris.
+
+### Amis VALORANT : page, skins, invitation
+Trois boutons sur chaque ami. Riot montre ses skins seulement pendant une partie ensemble : Kairo les garde pour plus tard.
+
+### Le profil des autres joueurs s'ouvre toujours
+Clique sur un ami ou un adversaire dans une partie : Kairo charge son profil avec OP.GG quand le jeu est fermé. Dans VALORANT, si OP.GG ne le connaît pas, tu vois vos parties en commun.
+
+### Ton compte dans chaque jeu
+En bas à gauche, ton pseudo et ton image suivent le jeu ouvert, avec les bons raccourcis.
+
+### Overlays plus petits et faciles à bouger
+Alt+M en jeu pour déplacer un bloc, à la souris ou aux flèches, sur tous les jeux. Le panneau VALORANT est plus compact et reste caché au stand de tir. Si ton jeu est en plein écran exclusif, Kairo te prévient et peut le corriger.
+
+### La page Partie en direct refaite
+En attendant une partie VALORANT : ton rang, tes dernières parties et les cartes du moment.
+
+### Ta semaine avec les images de tes jeux
+Chaque jeu a son image et son logo, sur la page et sur l'image à partager.
+
+### Kairo sur ton profil Discord
+Tes amis voient ton jeu et ta partie. Kairo te prévient la première fois, avec un bouton pour couper.
+
+### Nouveau menu sur l'icône de Kairo
+Clic droit près de l'horloge : partie en direct, ta semaine, overlays et paramètres, aux couleurs de Kairo.
+
+### Accueil League
+Les cartes « Un seul objectif » et « J'ai le temps ? » attendent tes parties avant de s'afficher. Avant, leurs listes pouvaient s'ouvrir vides.
+
 ## 0.7.3, 27 décembre 2026
 
 ### Mises à jour toutes seules

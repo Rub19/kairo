@@ -75,6 +75,14 @@ if aram_select:
 J, O = "add6443a-41bd-e414-f6ad-e58d267f4e95", "eb93336a-449b-9c1b-0a54-a891f7921d69"
 priv = base64.b64encode(json.dumps({"matchPresenceData": {"sessionLoopState": vphase}, "partyPresenceData": {"partyId": "party1"}}).encode()).decode()
 d["valo:session:"] = {"puuid": "vme", "region": "eu", "shard": "eu"}
+import zlib
+def viseur(name, rgb, l, o, a, dot, outer):
+    c = lambda t: dict(zip("rgb", t), a=255)
+    lines = lambda t, l, o, a, show, moves: {"lineThickness": t, "lineLength": l, "lineLengthVertical": l, "lineOffset": o, "bAllowVertScaling": False, "bShowMovementError": moves, "bShowShootingError": True, "opacity": a, "bShowLines": show, "firingErrorScale": 1, "movementErrorScale": 1}
+    return {"profileName": name, "bUsePrimaryCrosshairForADS": True, "primary": {"color": c(rgb), "colorCustom": c((255, 255, 255)), "bHasOutline": True, "outlineThickness": 1, "outlineOpacity": 0.5, "centerDotSize": 2, "centerDotOpacity": 1, "bDisplayCenterDot": dot, "innerLines": lines(2, l, o, a, l > 0, False), "outerLines": lines(2, 2, 10, 0.35, outer, True)}}
+reglages = {"floatSettings": [{"settingEnum": "EAresFloatSettingName::MouseSensitivity", "value": 0.25}], "stringSettings": [{"settingEnum": "EAresStringSettingName::SavedCrosshairProfileData", "value": json.dumps({"currentProfile": 1, "profiles": [viseur("Croix cyan", (0, 255, 255), 4, 2, 1, False, False), viseur("Vert", (0, 255, 0), 0, 0, 1, True, False), viseur("Origine", (255, 255, 255), 6, 3, 0.8, False, True)]})}]}
+comp = zlib.compressobj(6, zlib.DEFLATED, -15)
+d["valo:pref:/playerPref/v3/getPreference/Ares.PlayerSettings"] = {"data": base64.b64encode(comp.compress(json.dumps(reglages).encode()) + comp.flush()).decode()}
 d["valo:local:/chat/v4/presences"] = {"presences": [{"puuid": "vme", "product": "valorant", "private": priv}, {"puuid": "v1", "product": "valorant", "private": priv}]}
 AG = [J, "569fdd95-4d10-43ab-ca70-79becc718b46", "5f8d3a7f-467b-97f3-062c-13acf203c006", "8e253930-4c05-31dd-1b6c-968525494517", "320b2a48-4d9b-a075-30f1-1f93a9b638fa", O, "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc", "707eab51-4836-f488-046a-cda6bf494859", "f94c3b30-42be-e959-889c-5aa313dba261", "1e58de9c-4950-5125-93e9-a0aee9f98746"]
 MAPS = [("Ascent/Ascent", 5200, -4600), ("Duality/Duality", 5500, 2000), ("Triad/Triad", 4200, -6500), ("Jam/Jam", 7000, 3500), ("Ascent/Ascent", 5200, -4600), ("Juliett/Juliett", 0, 0)]

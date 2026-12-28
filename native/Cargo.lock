@@ -1358,6 +1358,7 @@ dependencies = [
  "i-slint-backend-testing",
  "image",
  "minisign-verify",
+ "miniz_oxide 0.8.9",
  "reqwest",
  "rfd",
  "rusty-leveldb",

@@ -112,3 +112,14 @@ click Tes morts
 click Économie
 expect Achat de ton équipe
 snap 08e-eco
+go v-accueil
+waitfor Score Kairo|20000
+wait 1500
+go v-partie
+waitfor Lance une file|10000
+expect Dernières parties
+wait 2500
+snap 90-attente
+scrollto Jouées en compétition en ce moment|900,600
+wait 1500
+snap 91-attente-cartes

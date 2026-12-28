@@ -354,6 +354,7 @@ async fn valo_now(host: &str, method: &str, path: &str, body: Option<Value>) -> 
     let base = match host {
         "pd" => format!("https://pd.{}.a.pvp.net", v.shard),
         "glz" => format!("https://glz-{}-1.{}.a.pvp.net", v.region, v.shard),
+        "pref" => format!("https://player-preferences-{}.pp.sgp.pvp.net", match v.shard.as_str() { "na" => "usw2", "ap" => "apse1", "kr" => "apne1", _ => "euc1" }),
         "shared" => format!("https://shared.{}.a.pvp.net", v.shard),
         h => return Err(format!("host inconnu {h}")),
     };

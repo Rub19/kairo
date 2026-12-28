@@ -2198,3 +2198,42 @@ msgstr "Maximize"
 
 msgid "Garde Tab et utilise les flèches pour déplacer"
 msgstr "Hold Tab and use the arrow keys to move"
+
+msgid "Corriger"
+msgstr "Fix it"
+
+msgid "Lance une file, Kairo suit la partie"
+msgstr "Queue up, Kairo follows the game"
+
+msgid "Ton équipe s'affiche ici dès la sélection des agents, puis les 10 joueurs et le score."
+msgstr "Your team shows here from agent select, then all 10 players and the score."
+
+msgid "Voir "
+msgstr "See "
+
+msgid "Dans ce lot"
+msgstr "In this bundle"
+
+msgid "Ses styles"
+msgstr "Its styles"
+
+msgid "Ne plus me prévenir"
+msgstr "Stop telling me"
+
+msgid "Me prévenir de son retour"
+msgstr "Tell me when it's back"
+
+msgid "Me prévenir en boutique"
+msgstr "Tell me when it's in the shop"
+
+msgid "Jeux offerts en ce moment"
+msgstr "Free games right now"
+
+msgid "Celui du moment"
+msgstr "In use"
+
+msgid "Compte VALORANT"
+msgstr "VALORANT account"
+
+msgid "Lu dans tes jeux"
+msgstr "Read from your games"

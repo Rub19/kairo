@@ -128,6 +128,10 @@ pub fn day_title(t: i64) -> String {
     }
 }
 
+pub fn hour(t: i64) -> String {
+    local(t).map(|d| format!("{:02}:{:02}", d.hour(), d.minute())).unwrap_or_default()
+}
+
 pub fn date_short(t: i64) -> String {
     local(t).map(|d| tf!("{} {}", "{1} {0}", d.day(), SHORT[d.month0() as usize])).unwrap_or_default()
 }

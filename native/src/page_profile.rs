@@ -630,15 +630,12 @@ fn span(ms: i64) -> String {
     if m >= 60 { tf!("{} h {:02}", "{}h {:02}m", m / 60, m % 60) } else { format!("{m} min") }
 }
 
-fn last_session(recent: &[&Game]) -> String {
-    let Some(last) = recent.first() else { return tr!("Aucune partie aujourd'hui.", "No games today.").into() };
-    let mut n = 1;
+fn last_session(recent: &[&Game]) -> usize {
+    let mut n = recent.len().min(1);
     while n < recent.len() && recent[n - 1].game_creation - (recent[n].game_creation + recent[n].game_duration * 1000) < 2 * 3_600_000 {
         n += 1;
     }
-    let list = &recent[..n];
-    let w = list.iter().filter(|g| win(g.me())).count();
-    tf!("Aucune partie aujourd'hui. Dernière session le {} : {w}V {}D, {} en partie.", "No games today. Last session on {}: {w}W {}L, {} in game.", crate::text::date_long(last.game_creation), n - w, span(list.iter().map(|g| g.game_duration * 1000).sum()))
+    n
 }
 
 pub fn txt(text: impl AsRef<str>) -> Cell {
@@ -807,7 +804,18 @@ pub fn render(a: &mut App, rebuild_rows: bool) {
     if played_ms > 0 {
         session.push(stat(span(played_ms), tr!("En partie", "In game"), 0));
     }
+    let before_today = &recent[..last_session(&recent)];
+    if today.is_empty() {
+        let (w, n) = (before_today.iter().filter(|g| win(g.me())).count(), before_today.len().max(1));
+        session = vec![
+            stat(tf!("{w}V {}D", "{w}W {}L", before_today.len() - w), tr!("Résultat", "Result"), 0),
+            stat(d2(before_today.iter().map(|g| kda(&g.me().stats)).sum::<f64>() / n as f64), tr!("KDA moyen", "Average KDA"), 0),
+            stat(span(before_today.iter().map(|g| g.game_duration * 1000).sum()), tr!("En partie", "In game"), 0),
+        ];
+        session.truncate(before_today.len() * 3);
+    }
     let session_note = match run {
+        _ if today.is_empty() => String::new(),
         Some((false, count)) if count >= 3 && settings.tilt_advice => tf!("{count} défaites d'affilée : une pause de 10 minutes aide souvent à repartir.", "{count} losses in a row: a 10-minute break often helps."),
         _ if settings.tilt_advice => dip(&recent.iter().map(|g| kda(&g.me().stats)).collect::<Vec<_>>()).map(|(now, usual)| tf!("Tes 3 dernières parties sont sous ton niveau : KDA {} au lieu de {}. Une pause peut aider.", "Your last 3 games are below your usual level: {} KDA instead of {}. A break can help.", d2(now), d2(usual))).unwrap_or_default(),
         _ => String::new(),
@@ -942,9 +950,12 @@ pub fn render(a: &mut App, rebuild_rows: bool) {
         show_session: own,
         session_empty: today.is_empty(),
         tops: ms(if st.sub == "pool" { tops } else { vec![] }),
-        session_last: ss(last_session(&recent)),
+        session_last: ss(match before_today.first() {
+            Some(g) => tf!("Pas encore joué aujourd'hui. Ta dernière session, le {} :", "Not played yet today. Your last session, on {}:", crate::text::date_long(g.game_creation)),
+            None => tr!("Pas encore joué aujourd'hui.", "Not played yet today.").to_string(),
+        }),
         session: ms(session),
-        session_strip: ms(today.iter().take(12).rev().map(|g| win(g.me())).collect()),
+        session_strip: ms(if today.is_empty() { before_today } else { &today }.iter().take(12).rev().map(|g| win(g.me())).collect()),
         session_note: ss(session_note),
         goal_text: ss(goal_text(settings.session_goal, tw)),
         versus_title: ss(if own { String::new() } else { tf!("Toi face à {}", "You vs {}", st.sum.game_name) }),

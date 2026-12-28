@@ -444,7 +444,7 @@ pub fn open_maps(a: &mut App) {
     with_meta(a, render_maps, |a, e| a.data().set_vmaps(VMapsData { error: ss(e), ..Default::default() }));
 }
 
-fn render_maps(a: &mut App) {
+pub fn render_maps(a: &mut App) {
     let Some(d) = a.valo.d.clone() else { return };
     let by = &a.valo.meta.by_map;
     let mut list: Vec<(&String, &MapInfo)> = d.places.iter().collect();

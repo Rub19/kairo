@@ -441,7 +441,7 @@ mod tests {
         let all = routes(CHANGES);
         assert_eq!(all, routes(CHANGES_EN));
         let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio"];
-        let known = |r: &str| ["semaine", "v-passe", "v-groupe"].contains(&r) || r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
+        let known = |r: &str| ["semaine", "offerts", "v-passe", "v-groupe"].contains(&r) || r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
         assert!(all.len() > 20 && all.iter().all(|r| known(r)), "{all:?}");
     }
 

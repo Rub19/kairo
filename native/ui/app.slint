@@ -14,7 +14,7 @@ import { HomeView, MatchupsView, FavsView, ClipsView, CollectionView, ProfilePag
 import { VProfileView, VMatchView, VLiveView, VGearPanel } from "pages_valo.slint";
 import { PalsView } from "amis.slint";
 import { VLiveMenuItem } from "carte.slint";
-import { VHomeView, VAgentsView, VAgentView, VMapsView, VMapView, VArmsView, VCollView } from "valo_meta.slint";
+import { VWaitView, VHomeView, VAgentsView, VAgentView, VMapsView, VMapView, VArmsView, VCollView } from "valo_meta.slint";
 import { SensiView } from "sensi.slint";
 import { ChessView, ReviewView, ProblemView } from "echiquier.slint";
 import { VShopView, VLookView, VPartyView, VMasteryView, VQuestView, VPassView, VAimView } from "valo_compte.slint";
@@ -605,7 +605,7 @@ component GameMenu inherits Rectangle {
     visible: open || self.opacity > 0;
     opacity: open ? 1 : 0;
     width: 526px;
-    height: 14px + 194px + 25px + root.rows * 50px + 10px;
+    height: 14px + 194px + 25px + root.rows * 50px + 10px + 53px;
     animate opacity { duration: Motion.fast; easing: ease-out; }
     Rectangle {
         y: root.open || Motion.still ? 0px : -4px;
@@ -623,6 +623,21 @@ component GameMenu inherits Rectangle {
             y: 233px + floor(i / 2) * 50px;
             width: 252px;
             g: Data.games[root.big + i];
+        }
+        Rectangle { x: 14px; y: 241px + root.rows * 50px; width: parent.width - 28px; height: 1px; background: Theme.line-soft; }
+        Rectangle {
+            x: 10px;
+            y: 247px + root.rows * 50px;
+            width: parent.width - 20px;
+            height: 42px;
+            border-radius: 12px;
+            background: gift.hover ? Theme.ink.with-alpha(0.059) : transparent;
+            accessible-role: button;
+            accessible-label: @tr("Jeux offerts en ce moment");
+            accessible-action-default => { Act.act("go:offerts"); }
+            gift := Press { ring-radius: 12px; clicked => { Act.act("go:offerts"); } }
+            Path { x: 16px; y: 13px; width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16; commands: "M2.5 6h11v2.5h-11zM3.5 8.5h9V13.5h-9zM8 6v7.5M8 6C6.5 6 4.8 5.2 4.8 3.8S7.4 2.6 8 6M8 6c1.5 0 3.2-.8 3.2-2.2S8.6 2.6 8 6"; stroke: Theme.accent; stroke-width: 1.3px; }
+            T { x: 52px; width: parent.width - 60px; height: parent.height; text: @tr("Jeux offerts en ce moment"); font-weight: 600; font-size: 13.5px; }
         }
     }
 }
@@ -1681,6 +1696,10 @@ export component AppWindow inherits Window {
                 root.account = false;
                 return accept;
             }
+            if (e.text == Key.Escape && Data.fnp.sheet.open) {
+                Act.act("fn-close");
+                return accept;
+            }
             if (e.text == Key.Escape && Data.picker.open) {
                 Act.act("picker-close");
                 return accept;
@@ -1752,7 +1771,8 @@ export component AppWindow inherits Window {
                     if Data.view == "reglages": SettingsView { width: 100%; height: 100%; }
                     if Data.view == "v-profil": VProfileView { width: 100%; height: 100%; }
                     if Data.view == "v-match": VMatchView { width: 100%; height: 100%; }
-                    if Data.view == "v-partie": VLiveView { width: 100%; height: 100%; }
+                    if Data.view == "v-partie" && Data.vlive.waiting: VWaitView { width: 100%; height: 100%; }
+                    if Data.view == "v-partie" && !Data.vlive.waiting: VLiveView { width: 100%; height: 100%; }
                     if Data.view == "v-agents": VAgentsView { width: 100%; height: 100%; }
                     if Data.view == "v-accueil": VHomeView { width: 100%; height: 100%; }
                     if Data.view == "v-agent": VAgentView { width: 100%; height: 100%; }
@@ -1961,6 +1981,8 @@ export component OverlayWindow inherits Window {
     default-font-family: "Sora";
     out property <bool> close-over: scene.close-over;
     out property <bool> grip-over: scene.grip-over;
+    out property <string> hover: scene.hover;
+    out property <string> first: scene.first;
     out property <length> free-w: scene.free-w;
     out property <length> free-h: scene.free-h;
     scene := OvScene { width: 100%; height: 100%; }

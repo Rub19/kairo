@@ -702,8 +702,8 @@ pub fn watch_keys() {
         use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_SPACE, VK_TAB};
         let (mut last, mut front, mut n) = (false, None, 0u32);
         let held = |k: i32| unsafe { GetAsyncKeyState(k) } as u16 & 0x8000 != 0;
-        let mut keys: [Option<(Vec<i32>, i32)>; 3] = Default::default();
-        let mut was = [false; 3];
+        let mut keys: [Option<(Vec<i32>, i32)>; 4] = Default::default();
+        let mut was = [false; 4];
         let (mut hidden, mut scout) = (Hide::default(), false);
         let (mut pressed, mut drag, mut nudged) = (false, false, false);
         let (mut choosing, mut cursor) = (false, (0, 0));
@@ -726,7 +726,8 @@ pub fn watch_keys() {
             }
             let caught = open && crate::overlay::CATCH.load(Ordering::SeqCst);
             let valo = open && crate::overlay::VALO.load(Ordering::SeqCst) && (last || crate::overlay::VALO_PICK.load(Ordering::SeqCst));
-            if (front == Some(true) && (select || valo)) || caught {
+            let moving = open && front == Some(true) && crate::overlay::MOVING.load(Ordering::SeqCst);
+            if (front == Some(true) && (select || valo)) || moving || caught {
                 let mut p = windows_sys::Win32::Foundation::POINT { x: 0, y: 0 };
                 unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut p) };
                 if (p.x, p.y) != cursor || caught {
@@ -737,12 +738,22 @@ pub fn watch_keys() {
             }
             if n % 25 == 0 {
                 let s = settings();
-                keys = [if s.ov_hide_key.is_empty() { None } else { parse_key(&s.ov_hide_key) }, parse_key(&s.ov_scout_key).filter(|_| s.ov_scout), parse_key(&s.ov_show_key)];
+                keys = [if s.ov_hide_key.is_empty() { None } else { parse_key(&s.ov_hide_key) }, parse_key(&s.ov_scout_key).filter(|_| s.ov_scout), parse_key(&s.ov_show_key), parse_key(&s.ov_move_key)];
+                if open && front == Some(true) {
+                    crate::ecran::raise();
+                    if crate::ecran::exclusive() {
+                        crate::ecran::SEEN.store(true, Ordering::SeqCst);
+                    }
+                }
             }
-            let now: [bool; 3] = std::array::from_fn(|i| open && front == Some(true) && keys[i].as_ref().is_some_and(|(m, k)| m.iter().all(|x| held(*x)) && held(*k)));
+            let now: [bool; 4] = std::array::from_fn(|i| open && front == Some(true) && keys[i].as_ref().is_some_and(|(m, k)| m.iter().all(|x| held(*x)) && held(*k)));
             if now != was || (!open && scout) {
                 if now[0] && !was[0] {
                     hidden.toggle();
+                }
+                if now[3] && !was[3] {
+                    let on = !crate::overlay::MOVING.load(Ordering::SeqCst);
+                    let _ = slint::invoke_from_event_loop(move || crate::overlay::set_moving(on));
                 }
                 scout = open && (scout ^ (now[1] && !was[1]));
                 was = now;
@@ -752,7 +763,7 @@ pub fn watch_keys() {
             }
             let down = held(VK_TAB as i32);
             let valo_tab = open && down && front == Some(true) && crate::overlay::VALO.load(Ordering::SeqCst);
-            let axis = |less: i32, more: i32| if valo_tab { f32::from(held(more) as i8 - held(less) as i8) * 14.0 } else { 0.0 };
+            let axis = |less: i32, more: i32| if valo_tab || moving { f32::from(held(more) as i8 - held(less) as i8) * 14.0 } else { 0.0 };
             let step = (axis(0x25, 0x27), axis(0x26, 0x28));
             if step != (0.0, 0.0) || nudged {
                 nudged = step != (0.0, 0.0);
@@ -763,6 +774,9 @@ pub fn watch_keys() {
                 let _ = slint::invoke_from_event_loop(move || crate::overlay::set_tab(down));
             }
             n += 1;
+            if !open || front == Some(false) {
+                crate::ecran::left_game();
+            }
             if !open {
                 front = None;
             } else if n % 6 == 0 || front.is_none() {

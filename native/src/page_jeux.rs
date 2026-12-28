@@ -25,6 +25,9 @@ pub struct JeuxState {
     err: String,
     data: HashMap<String, Arc<Value>>,
     wait: bool,
+    open: String,
+    part: usize,
+    style: usize,
 }
 
 impl JeuxState {
@@ -132,7 +135,7 @@ fn home_sources(view: &str) -> Vec<(&'static str, String, bool)> {
 fn sources(view: &str, id: i64, slug: &str) -> Vec<(&'static str, String, bool)> {
     let heroes = ("heros", format!("{DL}/assets/heroes?language={}&only_active=true", crate::lang::full()), true);
     match view {
-        v if v.ends_with("-offerts") => vec![("offerts", format!("https://www.gamerpower.com/api/giveaways?platform=pc&type=game&sort-by=popularity&jour={}", chrono::Utc::now().format("%Y-%m-%d")), true)],
+        v if v.ends_with("offerts") => vec![("offerts", format!("https://www.gamerpower.com/api/giveaways?platform=pc&type=game&sort-by=popularity&jour={}", chrono::Utc::now().format("%Y-%m-%d")), true)],
         "d-heros" => {
             let day = chrono::Utc::now().timestamp() / 86_400 * 86_400;
             let week = 7 * 86_400;
@@ -278,7 +281,7 @@ fn load(a: &mut App, view: String, id: i64) {
 
 fn title(view: &str) -> &'static str {
     match view {
-        v if v.ends_with("-offerts") => tr!("Jeux offerts", "Free games"),
+        v if v.ends_with("offerts") => tr!("Jeux offerts", "Free games"),
         "e-conseils" => tr!("Conseils d'échecs", "Chess tips"),
         "d-heros" => tr!("Héros", "Hero"),
         "d-objets" | "t-objets" => tr!("Objets", "Items"),
@@ -309,7 +312,7 @@ fn title(view: &str) -> &'static str {
     }
 }
 
-fn list(v: &Value) -> impl Iterator<Item = &Value> {
+pub fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
 
@@ -511,14 +514,6 @@ fn wishes() -> Vec<String> {
     crate::store::load(WISHES).unwrap_or_default()
 }
 
-fn wished(mut c: JeuxCard, all: &[String]) -> JeuxCard {
-    c.route = ss(format!("fn-envie:{}", c.title));
-    if all.iter().any(|w| c.title == w.as_str()) {
-        c.sub = ss(tf!("Surveillé, {}", "Watched, {}", c.sub.to_lowercase()));
-    }
-    c
-}
-
 pub fn wish_action(a: &mut App, key: &str) -> bool {
     let Some(name) = key.strip_prefix("fn-envie:") else { return false };
     let mut all = wishes();
@@ -531,6 +526,7 @@ pub fn wish_action(a: &mut App, key: &str) -> bool {
     }
     crate::store::save(WISHES, &all);
     render(a);
+    a.ui.invoke_restore_focus();
     true
 }
 
@@ -837,6 +833,9 @@ pub fn render(a: &mut App) {
             })
             .collect());
     };
+    let wishes = wishes();
+    let look = crate::fortnite::Look { cat: &st.cat, q: &st.q, open: &st.open, part: st.part, style: st.style, wishes: &wishes };
+    let mut fnp = crate::FnData::default();
     match st.view.as_str() {
         "e-conseils" => {
             let (cats, tips) = crate::echecs::tips(&st.cat);
@@ -846,7 +845,7 @@ pub fn render(a: &mut App) {
             out.cats = ms(select(&cats, &st.cat));
             out.spells = ms(tips);
         }
-        v if v.ends_with("-offerts") => {
+        v if v.ends_with("offerts") => {
             out.search = false;
             out.text = ss(tr!("Des jeux PC à récupérer gratuitement, pour un temps limité. Liste de GamerPower.com.", "PC games you can claim for free, for a limited time. List from GamerPower.com."));
             out.actions = ms(vec![opt("open:https://www.gamerpower.com/", "GamerPower.com", false)]);
@@ -935,16 +934,15 @@ pub fn render(a: &mut App) {
             }
         }
         "f-boutique" => {
-            let all = shop(&get("boutique"));
-            let q = fold(st.q.trim());
-            let mut names: Vec<&str> = vec![];
-            all.iter().for_each(|x| if !x.0.is_empty() && !names.contains(&x.0.as_str()) { names.push(&x.0) });
+            let v = get("boutique");
+            let names = crate::fortnite::sections(&v);
             let mut cats = vec![opt("jcat:", tr!("Toute la boutique", "The whole shop"), st.cat.is_empty())];
             cats.extend(names.iter().map(|n| opt(format!("jcat:{n}"), n, *n == st.cat)));
             out.pick_label = ss(if st.cat.is_empty() { tr!("Toute la boutique", "The whole shop") } else { &st.cat });
             out.pick = ms(cats);
-            out.text = ss(tr!("Les prix sont en V-Bucks. La boutique change chaque nuit, à 1 h ou 2 h. Clique sur un objet pour être prévenu quand il revient.", "Prices are in V-Bucks. The shop changes every night, at 1 or 2 am (Paris time). Click an item to be told when it comes back."));
-            out.cards = ms(all.iter().filter(|x| (st.cat.is_empty() || x.0 == st.cat) && fold(&x.1.title).contains(&q)).map(|x| wished(x.1.clone(), &wishes())).collect());
+            let hours = 24 - chrono::Timelike::hour(&chrono::Utc::now()) as i64;
+            out.text = ss(tf!("Rangée comme dans le jeu, prix en V-Bucks. Prochaine boutique dans {hours} h. Clique sur un objet pour le voir en grand.", "Laid out like in the game, prices in V-Bucks. Next shop in {hours} h. Click an item to see it up close."));
+            fnp = crate::fortnite::shop(&v, &look, chrono::Utc::now());
         }
         "f-carte" => {
             out.search = false;
@@ -1121,7 +1119,7 @@ pub fn render(a: &mut App) {
             out.cards = ms(crates(&get("caisses"), &st.cat, &st.q));
         }
         "f-nouveautes" => {
-            out.text = ss(tr!("Les objets ajoutés par la dernière mise à jour du jeu. Ils n'arrivent pas tous en boutique.", "Items added by the latest game update. Not all of them reach the shop."));
+            out.text = ss(tr!("Les objets de la dernière mise à jour, rangés par ensemble. Ils n'arrivent pas tous en boutique. Clique pour les voir en grand.", "Items from the latest update, sorted by set. Not all of them reach the shop. Click to see them up close."));
             let v = get("neuf");
             let all: Vec<&Value> = list(&v["data"]["items"]["br"]).collect();
             let kinds: std::collections::BTreeSet<&str> = all.iter().map(|x| text(&x["type"]["displayValue"])).filter(|x| !x.is_empty()).collect();
@@ -1129,8 +1127,7 @@ pub fn render(a: &mut App) {
             cats.extend(kinds.iter().map(|k| opt(format!("jcat:{k}"), k, *k == st.cat)));
             out.pick_label = ss(if st.cat.is_empty() { tr!("Tous les types", "All types") } else { &st.cat });
             out.pick = ms(cats);
-            let q = fold(st.q.trim());
-            out.cards = ms(all.iter().filter(|x| (st.cat.is_empty() || x["type"]["displayValue"] == st.cat.as_str()) && fold(text(&x["name"])).contains(&q)).map(|x| wished(cosmetic(x), &wishes())).collect());
+            fnp = crate::fortnite::fresh(&v, &look);
         }
         v if v.ends_with("-accueil") => {
             out.search = false;
@@ -1262,6 +1259,11 @@ pub fn render(a: &mut App) {
     }
     out.actions = crate::refill(old.actions, out.actions.iter().collect());
     out.corners = crate::refill(old.corners, out.corners.iter().collect());
+    let old = a.data().get_fnp();
+    if crate::fortnite::same(&old, &fnp) {
+        fnp.groups = old.groups;
+    }
+    a.data().set_fnp(fnp);
     a.data().set_jeux(out);
 }
 
@@ -1270,7 +1272,16 @@ pub fn action(a: &mut App, key: &str) -> bool {
         crate::cs2::link(a);
         return true;
     }
-    if let Some(k) = key.strip_prefix("jsort:") {
+    let nth = |k: &str| k.parse::<usize>().unwrap_or(0);
+    if let Some(k) = key.strip_prefix("fn-open:") {
+        (a.jeux.open, a.jeux.part, a.jeux.style) = (k.into(), 0, 0);
+    } else if key == "fn-close" {
+        a.jeux.open.clear();
+    } else if let Some(k) = key.strip_prefix("fn-part:") {
+        (a.jeux.part, a.jeux.style) = (nth(k), 0);
+    } else if let Some(k) = key.strip_prefix("fn-style:") {
+        a.jeux.style = if a.jeux.style == nth(k) { 0 } else { nth(k) };
+    } else if let Some(k) = key.strip_prefix("jsort:") {
         let k = k.parse().unwrap_or(1);
         a.jeux.asc = if a.jeux.sort == k { !a.jeux.asc } else { k == 0 };
         a.jeux.sort = k;
@@ -1286,6 +1297,9 @@ pub fn action(a: &mut App, key: &str) -> bool {
         return false;
     }
     render(a);
+    if key.starts_with("fn-") {
+        a.ui.invoke_restore_focus();
+    }
     true
 }
 

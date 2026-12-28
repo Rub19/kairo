@@ -1,8 +1,8 @@
-import { OwnedMark, Theme, PlayBtn, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, LinkBtn, Seg, Select, SearchBox, Strip, StatBox, PerfRow, Table, Skeleton, Empty, AskId, Notice, PageHead, Page } from "theme.slint";
+import { OwnedMark, Theme, PlayBtn, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, LinkBtn, Primary, Seg, Select, SearchBox, Strip, StatBox, PerfRow, Table, Skeleton, Empty, AskId, Notice, PageHead, Page } from "theme.slint";
 import { Data, VComp, VMapCard, VSkin } from "data.slint";
 import { ScoreRing } from "score.slint";
 import { MetricRow, LpChart, AbilityCard } from "pages_lol.slint";
-import { VLine } from "pages_valo.slint";
+import { VLine, VOverlayCard, VGearPanel } from "pages_valo.slint";
 import { VMini } from "carte.slint";
 import { WrapBanner } from "wrapped.slint";
 
@@ -368,6 +368,75 @@ component MapGrid inherits Rectangle {
         height: 180px;
         m: m;
     }
+}
+
+export component VWaitView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        VerticalLayout {
+            spacing: 14px;
+            Rectangle {
+                height: 220px;
+                border-radius: 18px;
+                clip: true;
+                background: Theme.panel;
+                Pic { url: Data.vlive.splash; }
+                Rectangle { background: @linear-gradient(90deg, Theme.bg 20%, Theme.bg.with-alpha(0.75) 60%, Theme.bg.with-alpha(0.35) 100%); }
+                HorizontalLayout {
+                    padding-left: 28px;
+                    padding-right: 32px;
+                    spacing: 24px;
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        spacing: 7px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.accent; } }
+                            Small { text: Data.vlive.status; font-size: 13.5px; font-weight: 600; }
+                        }
+                        Text { text: @tr("Lance une file, Kairo suit la partie"); font-family: Theme.num; font-weight: 700; font-size: 32px; color: Theme.text; overflow: elide; }
+                        Text { text: @tr("Ton équipe s'affiche ici dès la sélection des agents, puis les 10 joueurs et le score."); font-size: 14.5px; color: Theme.muted; wrap: word-wrap; }
+                        HorizontalLayout {
+                            padding-top: 10px;
+                            spacing: 10px;
+                            alignment: start;
+                            Primary { label: @tr("Voir mon profil"); clicked => { Act.act("go:v-profil"); } }
+                            Ghost { label: @tr("Tier list des agents"); clicked => { Act.act("go:v-agents"); } }
+                        }
+                    }
+                    if Data.vlive.rank.has: VerticalLayout {
+                        alignment: center;
+                        spacing: 4px;
+                        horizontal-stretch: 0;
+                        HorizontalLayout { alignment: center; Pic { url: Data.vlive.rank.emblem; width: 84px; height: 84px; fit: ImageFit.contain; } }
+                        Text { text: Data.vlive.rank.value; font-family: Theme.num; font-weight: 700; font-size: 20px; color: Data.vlive.rank.color; horizontal-alignment: center; }
+                    }
+                }
+            }
+            VOverlayCard { }
+            if Data.vlive.own: Card {
+                VerticalLayout {
+                    padding: 16px;
+                    spacing: 8px;
+                    HorizontalLayout {
+                        CardTitle { text: @tr("Dernières parties"); }
+                        LinkBtn { label: @tr("Tout voir"); clicked => { Act.act("go:v-profil"); } }
+                    }
+                    for i in min(3, Data.vrows.length): VLine { r: Data.vrows[i]; index: i; }
+                }
+            }
+            HorizontalLayout {
+                CardTitle { text: @tr("Jouées en compétition en ce moment"); }
+                LinkBtn { label: @tr("Tout voir"); clicked => { Act.act("go:v-cartes"); } }
+            }
+            if Data.vmaps.loading: Skeleton { rows: 2; row-height: 180px; }
+            if !Data.vmaps.loading: MapGrid { items: Data.vmaps.maps; }
+        }
+    }
+    if Data.vgear.open: VGearPanel { width: 100%; height: 100%; }
 }
 
 export component VMapsView inherits Rectangle {

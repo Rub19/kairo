@@ -11,6 +11,7 @@ mod secours;
 mod spire;
 mod pubg;
 mod teamups;
+mod fortnite;
 mod bande;
 mod neuf;
 mod patch;
@@ -35,6 +36,7 @@ mod match_tabs;
 mod matchs;
 mod moments;
 mod ov_carnet;
+mod ecran;
 mod ov_extra;
 #[cfg(feature = "e2e")]
 mod bench;
@@ -192,19 +194,19 @@ pub const GEAR: &str = "M8 10a2 2 0 1 0 0-4a2 2 0 1 0 0 4M8 1.5v2M8 12.5v2M1.5 8
 
 pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
     match game {
-        "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-amis", Tr("Amis", "Friends"), GROUP), ("z-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-amis", Tr("Amis", "Friends"), GROUP), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-problemes", Tr("Problèmes", "Puzzles"), CROWN), ("e-conseils", Tr("Conseils", "Tips"), STAR), ("e-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-amis", Tr("Amis", "Friends"), GROUP), ("p-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART), ("s-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE), ("g-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-amis", Tr("Amis", "Friends"), GROUP)],
+        "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-amis", Tr("Amis", "Friends"), GROUP), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-problemes", Tr("Problèmes", "Puzzles"), CROWN), ("e-conseils", Tr("Conseils", "Tips"), STAR)],
+        "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-amis", Tr("Amis", "Friends"), GROUP)],
+        "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART)],
+        "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE)],
         "tft" => &[("t-accueil", Tr("Accueil", "Home"), HOME), ("t-profil", Tr("Profil", "Profile"), PROFIL), ("t-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("t-decks", Tr("Decks méta", "Meta comps"), DECKS), ("t-objets", Tr("Objets", "Items"), CROWN), ("t-augments", Tr("Augments", "Augments"), STAR), ("t-trios", Tr("Trios d'objets", "Item trios"), LAYERS), ("t-patch", Tr("Changements", "Changes"), CHART), ("", Tr("", ""), ""), ("t-plateau", Tr("Mes compos", "My comps"), HEXA), ("t-liste", Tr("Ma tier list", "My tier list"), LIST)],
         "valo" => &[("v-accueil", Tr("Accueil", "Home"), HOME), ("v-profil", Tr("Profil", "Profile"), PROFIL), ("v-partie", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("v-boutique", Tr("Mon compte", "My account"), SHOP), ("v-collection", Tr("Collection", "Collection"), CROWN), ("", Tr("", ""), ""), ("v-agents", Tr("Méta", "Meta"), META), ("v-cartes", Tr("Cartes", "Maps"), MAP), ("v-armes", Tr("Armes", "Weapons"), AIM), ("v-sensi", Tr("Sensi et viseur", "Sens and crosshair"), MOUSE), ("v-fiches", Tr("Mes fiches", "My sheets"), DECKS), ("", Tr("", ""), ""), ("v-overlays", Tr("Overlays", "Overlays"), LAYERS)],
-        "deadlock" => &[("d-accueil", Tr("Accueil", "Home"), HOME), ("d-profil", Tr("Profil", "Profile"), PROFIL), ("d-stats", Tr("Mes stats", "My stats"), CHART),("d-amis", Tr("Amis", "Friends"), GROUP), ("d-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("d-heros", Tr("Héros", "Heroes"), CHAMPS), ("d-objets", Tr("Objets", "Items"), DECKS), ("d-classement", Tr("Classement", "Leaderboard"), CROWN), ("d-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "fortnite" => &[("f-accueil", Tr("Accueil", "Home"), HOME), ("f-stats", Tr("Mes stats", "My stats"), CHART),("f-amis", Tr("Amis", "Friends"), GROUP), ("f-boutique", Tr("Boutique", "Shop"), STAR), ("f-nouveautes", Tr("Nouveautés", "What's new"), DECKS), ("f-carte", Tr("Carte", "Map"), MAP), ("f-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "cs2" => &[("c-accueil", Tr("Accueil", "Home"), HOME), ("c-stats", Tr("Mes stats", "My stats"), CHART),("c-amis", Tr("Amis", "Friends"), GROUP), ("c-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("c-skins", Tr("Skins", "Skins"), AIM), ("c-caisses", Tr("Caisses", "Cases"), DECKS), ("c-fiches", Tr("Mes fiches", "My sheets"), MAP), ("c-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "apex" => &[("a-accueil", Tr("Accueil", "Home"), HOME), ("a-stats", Tr("Mes stats", "My stats"), CHART), ("a-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("a-legendes", Tr("Légendes", "Legends"), CHAMPS), ("a-armes", Tr("Armes", "Weapons"), AIM), ("a-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "dota" => &[("o-accueil", Tr("Accueil", "Home"), HOME), ("o-stats", Tr("Mes stats", "My stats"), CHART), ("o-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("o-heros", Tr("Héros", "Heroes"), CHAMPS), ("o-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
-        "rivals" => &[("r-accueil", Tr("Accueil", "Home"), HOME), ("r-stats", Tr("Mes stats", "My stats"), CHART), ("r-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("r-heros", Tr("Héros", "Heroes"), CHAMPS), ("r-teamups", Tr("Team-ups", "Team-ups"), GROUP), ("r-offerts", Tr("Jeux offerts", "Free games"), GIFT)],
+        "deadlock" => &[("d-accueil", Tr("Accueil", "Home"), HOME), ("d-profil", Tr("Profil", "Profile"), PROFIL), ("d-stats", Tr("Mes stats", "My stats"), CHART),("d-amis", Tr("Amis", "Friends"), GROUP), ("d-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("d-heros", Tr("Héros", "Heroes"), CHAMPS), ("d-objets", Tr("Objets", "Items"), DECKS), ("d-classement", Tr("Classement", "Leaderboard"), CROWN)],
+        "fortnite" => &[("f-accueil", Tr("Accueil", "Home"), HOME), ("f-stats", Tr("Mes stats", "My stats"), CHART),("f-amis", Tr("Amis", "Friends"), GROUP), ("f-boutique", Tr("Boutique", "Shop"), STAR), ("f-nouveautes", Tr("Nouveautés", "What's new"), DECKS), ("f-carte", Tr("Carte", "Map"), MAP)],
+        "cs2" => &[("c-accueil", Tr("Accueil", "Home"), HOME), ("c-stats", Tr("Mes stats", "My stats"), CHART),("c-amis", Tr("Amis", "Friends"), GROUP), ("c-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("c-skins", Tr("Skins", "Skins"), AIM), ("c-caisses", Tr("Caisses", "Cases"), DECKS), ("c-fiches", Tr("Mes fiches", "My sheets"), MAP)],
+        "apex" => &[("a-accueil", Tr("Accueil", "Home"), HOME), ("a-stats", Tr("Mes stats", "My stats"), CHART), ("a-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("a-legendes", Tr("Légendes", "Legends"), CHAMPS), ("a-armes", Tr("Armes", "Weapons"), AIM)],
+        "dota" => &[("o-accueil", Tr("Accueil", "Home"), HOME), ("o-stats", Tr("Mes stats", "My stats"), CHART), ("o-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("o-heros", Tr("Héros", "Heroes"), CHAMPS)],
+        "rivals" => &[("r-accueil", Tr("Accueil", "Home"), HOME), ("r-stats", Tr("Mes stats", "My stats"), CHART), ("r-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("r-heros", Tr("Héros", "Heroes"), CHAMPS), ("r-teamups", Tr("Team-ups", "Team-ups"), GROUP)],
         _ => &[("accueil", Tr("Accueil", "Home"), HOME), ("profil", Tr("Profil", "Profile"), PROFIL), ("analyses", Tr("Analyses", "Analysis"), CHART), ("partie", Tr("Partie en direct", "Live game"), LIVE), ("amis", Tr("Amis", "Friends"), GROUP), ("collection", Tr("Collection", "Collection"), CROWN), ("defis", Tr("Défis", "Challenges"), STAR), ("", Tr("", ""), ""), ("tierlist", Tr("Méta", "Meta"), META), ("patch", Tr("Changements", "Changes"), CHART), ("champions", Tr("Champions", "Champions"), CHAMPS), ("matchups", Tr("Matchups", "Matchups"), VERSUS), ("favoris", Tr("Favoris", "Favorites"), STAR), ("matchs", Tr("Matchs pro", "Pro matches"), CROWN), ("clips", Tr("Clips", "Clips"), CLIP), ("", Tr("", ""), ""), ("overlays", Tr("Overlays", "Overlays"), LAYERS)],
     }
 }
@@ -262,6 +264,7 @@ pub struct App {
     pub closed: Vec<tabs::Slot>,
     pub scroll: std::collections::HashMap<String, f32>,
     pub sensi_drop: Option<usize>,
+    pub sensi_auto: sensi::Auto,
 }
 
 impl App {
@@ -303,6 +306,8 @@ impl App {
             store::set_later(&format!("rw-route-{}", self.game), self.route());
         }
         self.ui.set_account(false);
+        self.ui.set_gmenu(false);
+        self.ui.set_gsticky(false);
         self.refresh_view();
         self.ui.invoke_restore_focus();
     }
@@ -361,7 +366,7 @@ impl App {
                     a.data().set_view(ss(&v));
                     a.data().set_pals_view(amis::is(&v));
                     a.data().set_stats_view(["semaine", "defis", "matchs"].contains(&v.as_str()) || page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
-                    a.data().set_jeu_view(page_jeux::game_of(&v).is_some() && !v.ends_with("-stats") && !amis::is(&v) && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));
+                    a.data().set_jeu_view((v == "offerts" || page_jeux::game_of(&v).is_some()) && !v.ends_with("-stats") && !amis::is(&v) && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));
                 });
             });
         }
@@ -416,7 +421,7 @@ impl App {
             "e-echiquier" => echiquier::open(self),
             "e-problemes" => problemes::open(self),
             "e-revue" => revue::open(self, arg(1)),
-            v if page_jeux::game_of(v).is_some() => page_jeux::open(self, v, arg(1)),
+            v if v == "offerts" || page_jeux::game_of(v).is_some() => page_jeux::open(self, v, arg(1)),
             "v-profil" => page_valo::open_profile(self, arg(1)),
             "v-match" => page_valo::open_match(self, arg(1).unwrap_or_default(), arg(2).unwrap_or_default()),
             "v-partie" => page_valo::open_live(self),
@@ -1100,6 +1105,7 @@ fn main() {
         closed: vec![],
         scroll: Default::default(),
         sensi_drop: None,
+        sensi_auto: Default::default(),
     };
     APP.with(|a| *a.borrow_mut() = Some(app));
     let dd_ui = ui.as_weak();

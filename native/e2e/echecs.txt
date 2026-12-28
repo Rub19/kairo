@@ -20,7 +20,7 @@ act jcat:finales
 wait 600
 expect Sors ton roi
 act game:rocket
-go g-offerts
+go offerts
 waitfor GamerPower.com|12000
 wait 3000
 snap 2-offerts

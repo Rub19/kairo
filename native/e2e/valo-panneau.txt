@@ -9,3 +9,16 @@ ovdrag 120|90
 go v-overlays
 wait 2500
 snap 01-overlays
+snap jeu-compact
+ovmove valo|150 120
+wait 400
+snap jeu-deplacer
+ovend
+expect Corriger
+expect Compact
+scrollto Déplacer en jeu|900,600
+act ovset:valofull:1
+wait 1500
+snap jeu-complet
+snap 02-complet
+act ovset:valofull:0

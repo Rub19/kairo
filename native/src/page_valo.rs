@@ -1996,7 +1996,15 @@ pub fn render_live(a: &mut App) {
     let active = phase == "PREGAME" || phase == "INGAME";
     let (Some(game), Some(d)) = (&st.live, &st.d) else {
         crate::overlay::show_valo(None, false);
-        a.data().set_vlive(VLiveData { overlay: settings().ov_valo, waiting: true, status: ss(if active { tr!("Chargement de la partie", "Loading the game") } else { tr!("En attente d'une partie", "Waiting for a game") }), ..Default::default() });
+        let mine = own(a);
+        let rank = match (&st.d, &st.rank, &mine) {
+            (Some(d), Some(r), Some(_)) => tier_rank(d, r.tier, Some(r.rr), "", String::new()),
+            _ => RankRow::default(),
+        };
+        let last = mine.as_ref().and_then(|m| m.1.first()).map(|x| x.0.match_info.map_id.clone()).unwrap_or_default();
+        let splash = st.d.as_ref().and_then(|d| d.maps.get(&last)).map(|x| x.2.clone()).unwrap_or_default();
+        a.data().set_vlive(VLiveData { overlay: settings().ov_valo, waiting: true, own: mine.is_some() && st.rows.as_ref().is_some_and(|r| r.row_count() > 0), rank, splash: ss(splash), status: ss(if active { tr!("Chargement de la partie", "Loading the game") } else { tr!("En attente d'une partie", "Waiting for a game") }), ..Default::default() });
+        crate::valo_meta::render_maps(a);
         return;
     };
     let self_ = a.vself.clone().unwrap_or_default();
@@ -2117,6 +2125,8 @@ pub fn render_live(a: &mut App) {
     };
     let old = a.data().get_vlive();
     let data = VLiveData {
+        own: false,
+        rank: RankRow::default(),
         side: ss(match attack {
             Some(true) => tr!("Tu commences en attaque", "You start on attack"),
             Some(false) => tr!("Tu commences en défense", "You start on defense"),

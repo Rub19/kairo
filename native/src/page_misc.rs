@@ -369,6 +369,7 @@ fn ov_rows(sel: &str, s: &Settings) -> Vec<crate::OvRow> {
         let help = if crate::overlay::HIDDEN.load(std::sync::atomic::Ordering::SeqCst) { tr!("Cachés en ce moment. Refais la touche en jeu pour les remettre.", "Hidden right now. Press the key again in game to bring them back.") } else { tr!("Une fois pour cacher, une fois pour remettre.", "Once to hide, once to bring back.") };
         hot(tr!("Tout masquer avec une touche", "Hide everything with a key"), help, "hide", &s.ov_hide_key)
     };
+    let moving = || hot(tr!("Déplacer en jeu", "Move in game"), tr!("La touche ouvre et ferme le mode. Ensuite : la souris si elle est visible, sinon les flèches.", "The key opens and closes the mode. Then use the mouse if you can see it, or the arrow keys."), "move", &s.ov_move_key);
     let clock = || sw(tr!("Fond derrière les temps", "Background behind timers"), tr!("Remet le cadre sombre derrière chaque minuteur de la minicarte.", "Puts the dark frame back behind each minimap timer."), "ovClockBack", s.ov_clock_back);
     let only = || sw(tr!("En ARAM, seulement ces overlays", "In ARAM, only these overlays"), tr!("Cache objectifs, performances, ordre d'achat et compétence pendant une ARAM.", "Hides objectives, performance, build order and ability during an ARAM."), "ovAramOnly", s.ov_aram_only);
     let alert = || seg(tr!("Prévenir avant l'objectif", "Warn before the objective"), [30, 60, 90].iter().map(|k| opt(format!("ovalert:{k}"), format!("{k} s"), s.ov_alert_sec == *k)).collect());
@@ -425,8 +426,10 @@ fn ov_rows(sel: &str, s: &Settings) -> Vec<crate::OvRow> {
             v
         }
         "valo" => vec![
+            two("Style", "valofull", "Compact", tr!("Complet", "Full"), s.ov_valo_full),
             sw(tr!("Activer les overlays", "Turn on overlays"), tr!("Ctrl Maj O les coupe ou les remet, même en jeu.", "Ctrl Shift O turns them off or back on, even in game."), "ovEnabled", s.ov_enabled),
             hide(),
+            moving(),
             slide(tr!("Fond", "Background"), "ovbg", s.ov_bg, 20.0, 100.0),
             size(),
         ],
@@ -436,6 +439,7 @@ fn ov_rows(sel: &str, s: &Settings) -> Vec<crate::OvRow> {
             sw(tr!("Magnétisme au déplacement", "Snap when moving"), tr!("Un bloc se colle aux bords et au milieu de l'écran.", "A block snaps to the edges and center of the screen."), "ovSnap", s.ov_snap),
             sw(tr!("Laisser la place au tableau des scores", "Make room for the scoreboard"), tr!("Les blocs disparaissent tant que tu gardes Tab appuyée.", "Blocks disappear as long as you hold Tab."), "ovYield", s.ov_yield),
             hide(),
+            moving(),
         ],
         _ => vec![],
     }
@@ -479,6 +483,7 @@ pub fn render_overlays(a: &mut App) {
         undo: crate::ov_extra::can_undo(),
         back: ss(back),
         rows: ms(ov_rows(&sel, &s)),
+        full: crate::ecran::notice(valo),
     });
     if let Some(o) = def {
         *flag(&mut s, o.set).unwrap() = true;
@@ -572,6 +577,10 @@ pub fn ov_action(a: &mut App, key: &str) -> bool {
         ["ovsel", k] => a.ov_tab = k.into(),
         ["ovpos", k, x, y] => crate::ov_extra::set_pos(k, x.parse().unwrap_or(0.5), y.parse().unwrap_or(0.5)),
         ["ovpos-reset", k] => crate::ov_extra::reset_pos(k),
+        ["ov-plein"] => {
+            let valo = a.page() == "v-overlays";
+            crate::ecran::fix(a, valo);
+        }
         ["ov-undo"] => crate::ov_extra::undo_pos(),
         ["ov-reset"] => {
             crate::ov_extra::reset_all();
@@ -600,6 +609,7 @@ pub fn ov_action(a: &mut App, key: &str) -> bool {
                 "arrows" => s.ov_arrows = on,
                 "fixed" => s.ov_fixed = on,
                 "long" => s.ov_duel_long = on,
+                "valofull" => s.ov_valo_full = on,
                 _ => s.ov_strips = on,
             }
         }
@@ -610,6 +620,7 @@ pub fn ov_action(a: &mut App, key: &str) -> bool {
             }
             match k {
                 "hide" => s.ov_hide_key = keys.into(),
+                "move" => s.ov_move_key = keys.into(),
                 "scout" => s.ov_scout_key = keys.into(),
                 _ => s.ov_show_key = keys.into(),
             }

@@ -1,4 +1,4 @@
-use crate::text::{date_short_time, now_ms};
+use crate::text::{day_title, hour, now_ms};
 use crate::{ms, on_ui, opt, spawn, ss, store, App, GsData, GsLine, GsList};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -14,7 +14,8 @@ struct Match {
     league: String,
     home: String,
     away: String,
-    icon: String,
+    short: (String, String),
+    icons: (String, String),
     score: (i64, i64),
     best_of: i64,
     live: bool,
@@ -30,6 +31,8 @@ fn one(x: &Value) -> Option<Match> {
         let t = &x[k];
         t["name"].as_str().or(t["acronym"].as_str()).filter(|s| !s.is_empty()).map(String::from)
     };
+    let short = |k: &str| x[k]["acronym"].as_str().filter(|s| !s.is_empty()).map(String::from).or(team(k)).unwrap_or_default();
+    let icon = |k: &str| x[k]["image_url"].as_str().filter(|u| u.starts_with("https://")).map(|u| format!("equipe:{u}")).unwrap_or_default();
     let status = x["status"].as_str().unwrap_or_default();
     if ["CANCELED", "CANCELLED", "POSTPONED"].contains(&status) {
         return None;
@@ -39,7 +42,8 @@ fn one(x: &Value) -> Option<Match> {
         league: x["league"].as_str().unwrap_or_default().into(),
         home: team("homeTeam")?,
         away: team("awayTeam")?,
-        icon: x["homeTeam"]["image_url"].as_str().filter(|u| u.starts_with("https://")).map(|u| format!("equipe:{u}")).unwrap_or_default(),
+        short: (short("homeTeam"), short("awayTeam")),
+        icons: (icon("homeTeam"), icon("awayTeam")),
         score: (x["homeScore"].as_i64().unwrap_or(0), x["awayScore"].as_i64().unwrap_or(0)),
         best_of: x["numberOfGames"].as_i64().unwrap_or(0),
         live: !["FINISHED", "NOT_STARTED", ""].contains(&status),
@@ -54,14 +58,21 @@ fn read(v: &Value) -> Vec<Match> {
 fn line(m: &Match) -> GsLine {
     let kind = if m.best_of > 1 { tf!("{}, en {} manches", "{}, best of {}", m.league, m.best_of) } else { m.league.clone() };
     let score = format!("{} - {}", m.score.0, m.score.1);
-    let (value, note) = if m.live {
-        (score, tr!("en direct", "live").to_string())
-    } else if m.done {
-        (score, date_short_time(m.at))
-    } else {
-        (date_short_time(m.at), String::new())
-    };
-    GsLine { icon: ss(&m.icon), wide: true, title: ss(tf!("{} contre {}", "{} vs {}", m.home, m.away)), sub: ss(kind), value: ss(value), note: ss(note), tone: i32::from(m.live), ..Default::default() }
+    GsLine {
+        duel: true,
+        title: ss(&m.home),
+        short: ss(&m.short.0),
+        icon: ss(&m.icons.0),
+        away: ss(&m.away),
+        away_short: ss(&m.short.1),
+        away_icon: ss(&m.icons.1),
+        win: if m.done { (m.score.0 < m.score.1) as i32 * 2 + (m.score.0 > m.score.1) as i32 } else { 0 },
+        sub: ss(kind),
+        value: ss(if m.live || m.done { score } else { hour(m.at) }),
+        note: ss(if m.live { tr!("En direct", "Live") } else { "" }),
+        tone: i32::from(m.live),
+        ..Default::default()
+    }
 }
 
 fn head() -> GsData {
@@ -82,7 +93,16 @@ fn show(l: &[Match], pick: &str, now: i64) -> GsData {
     next.sort_by_key(|m| (!m.live, m.at));
     let mut past: Vec<&Match> = kept().filter(|m| m.done).collect();
     past.sort_by_key(|m| std::cmp::Reverse(m.at));
-    let list = |title: &str, l: Vec<&Match>| GsList { title: ss(title), lines: ms(l.into_iter().take(20).map(line).collect()), ..Default::default() };
+    let list = |title: &str, l: Vec<&Match>| {
+        let mut last = String::new();
+        let lines = l.into_iter().take(20).map(|m| {
+            let day = day_title(m.at);
+            let first = day != last;
+            last.clone_from(&day);
+            GsLine { day: ss(if first { day } else { String::new() }), ..line(m) }
+        });
+        GsList { title: ss(title), lines: ms(lines.collect()), ..Default::default() }
+    };
     if next.is_empty() {
         (out.tip_title, out.tip_text) = (ss(tr!("Aucun match prévu", "No match scheduled")), ss(tr!("Les prochains matchs s'affichent ici dès qu'ils sont annoncés.", "Upcoming matches show up here as soon as they're announced.")));
     } else {
@@ -162,10 +182,10 @@ mod tests {
         let v = json!({"next": [m("Tard", "2027-01-16T16:00:00.000Z", "NOT_STARTED", "LEC"), m("Tôt", "2027-01-15T16:00:00.000Z", "NOT_STARTED", "LCK"), m("Direct", "2027-01-17T16:00:00.000Z", "RUNNING", "LEC"), m("Annulé", "2027-01-15T16:00:00.000Z", "CANCELED", "LEC"), m("Vieux", "2026-01-01T16:00:00.000Z", "NOT_STARTED", "LEC"), {"homeTeam": null}], "past": [m("Fini", "2026-11-14T19:40:00.000Z", "FINISHED", "Worlds")]});
         let l = read(&v);
         let now = chrono::DateTime::parse_from_rfc3339("2027-01-15T10:00:00Z").unwrap().timestamp_millis();
-        let titles = |d: &GsData| d.left.row_data(0).unwrap().lines.iter().map(|x| x.title.to_string()).collect::<Vec<_>>();
+        let titles = |d: &GsData| d.left.row_data(0).unwrap().lines.iter().map(|x| format!("{} contre {}", x.title, x.away)).collect::<Vec<_>>();
         let all = show(&l, "", now);
         assert_eq!(titles(&all), ["Direct contre B", "Tôt contre B", "Tard contre B"]);
-        assert_eq!((all.periods.row_count(), all.right.row_count(), l[0].icon.as_str()), (4, 1, ""));
+        assert_eq!((all.periods.row_count(), all.right.row_count(), l[0].icons.0.as_str()), (4, 1, ""));
         assert_eq!(titles(&show(&l, "LEC", now)), ["Direct contre B", "Tard contre B"]);
         let old = show(&l, "Worlds", now);
         assert!(!old.tip_title.is_empty() && old.right.row_count() == 0 && titles(&old) == ["Fini contre B"]);

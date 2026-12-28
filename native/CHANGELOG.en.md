@@ -1,4 +1,24 @@
-## 0.7.4, in progress
+## 0.7.4, December 28, 2026
+
+### Fortnite shop and new items redone
+<!-- f-boutique -->
+The shop is laid out like in the game, section by section, with the real tile sizes. Click an item to see it up close, with bundle contents and styles. New items are sorted by set.
+
+### Sensitivity and crosshairs read for you
+<!-- v-sensi -->
+Kairo reads your sensitivity from VALORANT, CS2 and Apex, and draws the crosshairs saved on your VALORANT account, with their code to copy.
+
+### Clearer pro matches
+<!-- matchs -->
+Both logos face each other, with the score or time in the middle, and matches are grouped by day.
+
+### Today's session
+<!-- profil -->
+The card shows your last session when you haven't played yet today.
+
+### Free games in one place
+<!-- offerts -->
+The list of free games left each game's menu. It is at the bottom of the game switcher.
 
 ### Your friends, in every game
 <!-- amis -->
@@ -14,9 +34,13 @@ Click a friend or an enemy in a match: Kairo loads their profile from OP.GG when
 ### Your account in every game
 At the bottom left, your name and picture follow the open game, with the right shortcuts.
 
-### VALORANT overlay easier to move
+### Smaller overlays, easier to move
 <!-- v-overlays -->
-In a match, hold Tab and use the arrow keys. It no longer shows in the shooting range.
+Press Alt+M in game to move a block with the mouse or arrow keys, in every game. The VALORANT panel is more compact and stays hidden in the shooting range. If your game is in exclusive fullscreen, Kairo tells you and can fix it.
+
+### Live game page redone
+<!-- v-partie -->
+While you wait for a VALORANT game: your rank, your last games and the current maps.
 
 ### Your week with your games' art
 <!-- semaine -->

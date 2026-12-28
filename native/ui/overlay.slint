@@ -1,4 +1,4 @@
-import { Theme, Motion, Act, Pic, Num, Seg, Opt, Card, Page, PageHead, Switch, Press, Ghost, Small, T, CardTitle } from "theme.slint";
+import { Theme, Motion, Act, Pic, Num, Seg, Opt, Card, Page, PageHead, Switch, Press, Primary, Ghost, Small, T, CardTitle } from "theme.slint";
 import { Data, OvPlayer, OvStat, OvObj, OvPart, OvBuy, OvGoal, OvDuel, OvPos, OvAug, OvAugs, OvMark, OvScout, OvRunes, OvRow, OvItem, VLiveData, VLiveTeam, VLiveRow } from "data.slint";
 
 export global OvG {
@@ -64,6 +64,10 @@ export global OvG {
     in property <bool> valo-open;
     in property <bool> pointer;
     in property <bool> grab;
+    in property <bool> moving;
+    in property <string> move-key;
+    in property <string> move-hint;
+    in property <bool> valo-full;
     in property <OvPos> pos-valo;
     in property <OvPos> pos-runes;
     in property <OvPos> pos-draft;
@@ -810,6 +814,7 @@ component OvTabCard inherits OvBoxed {
 }
 
 component OvPlace inherits Rectangle {
+    in property <string> key;
     in property <OvPos> pos;
     in property <length> iw;
     in property <length> ih;
@@ -827,6 +832,16 @@ component OvPlace inherits Rectangle {
         transform-origin: { x: 0px, y: 0px };
         transform-scale: root.pos.size;
         @children
+    }
+    Rectangle {
+        x: -4px;
+        y: -4px;
+        width: parent.width + 8px;
+        height: parent.height + 8px;
+        visible: OvG.moving;
+        border-radius: 12px;
+        border-width: 2px;
+        border-color: OvG.move-key == root.key ? Ov.gold : #ffffff66;
     }
 }
 
@@ -891,10 +906,34 @@ component OvValoRow inherits Rectangle {
     }
 }
 
+component OvValoLine inherits Rectangle {
+    in property <VLiveRow> p;
+    in property <bool> mine;
+    height: 25px;
+    border-radius: 5px;
+    background: root.p.me ? #ffb45c33 : root.mine ? #4fe0a312 : #ff7a7f14;
+    if root.p.in-party: Rectangle { x: 0; width: 3px; height: parent.height - 8px; border-radius: 1.5px; background: root.p.party-color; }
+    HorizontalLayout {
+        padding-left: 7px;
+        padding-right: 6px;
+        spacing: 7px;
+        VerticalLayout { alignment: center; Pic { url: root.p.face; width: 20px; height: 20px; radius: 4px; back: #ffffff14; dim: root.p.hover ? 0.45 : 1; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            OvText { text: root.p.name; font-size: 12.5px; font-weight: 700; height: 17px; min-width: 0px; color: root.p.hidden ? Ov.label : Ov.text; }
+        }
+        Num { width: 36px; text: root.p.wr; font-size: 12.5px; font-weight: 700; horizontal-alignment: right; color: root.p.wr-tone == 1 ? Ov.up : root.p.wr-tone == 2 ? Ov.down : Ov.text; }
+        VerticalLayout { alignment: center; Pic { url: root.p.rank-icon; width: 20px; height: 20px; fit: contain; } }
+    }
+}
+
 component OvValo inherits Rectangle {
     in property <bool> grip;
+    property <bool> small: !OvG.valo-full;
     property <color> side: OvG.valo.side-tone == 1 ? Ov.down : OvG.valo.side-tone == 2 ? #7db4ff : Ov.label;
-    width: 440px;
+    width: root.small ? 264px : 440px;
     height: col.preferred-height;
     border-radius: 12px;
     background: #0d0c12.with-alpha(0.72 + 0.28 * OvG.bg);
@@ -902,7 +941,7 @@ component OvValo inherits Rectangle {
     border-color: root.grip ? #ffb45c : #ffffff26;
     col := VerticalLayout {
         Rectangle {
-            height: 34px;
+            height: root.small ? 26px : 34px;
             Rectangle {
                 x: 1px;
                 y: 1px;
@@ -913,14 +952,14 @@ component OvValo inherits Rectangle {
                 background: root.grip ? #ffb45c40 : #ffffff14;
             }
             HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
+                padding-left: root.small ? 7px : 12px;
+                padding-right: root.small ? 7px : 12px;
                 spacing: 9px;
                 VerticalLayout {
                     alignment: center;
                     Path { width: 8px; height: 14px; viewbox-width: 8; viewbox-height: 14; stroke: root.grip ? Ov.gold : Ov.label; stroke-width: 2.4px; stroke-line-cap: round; commands: "M1.5 2H1.51M6.5 2H6.51M1.5 7H1.51M6.5 7H6.51M1.5 12H1.51M6.5 12H6.51"; }
                 }
-                Text { text: OvG.valo.map; color: Ov.text; font-size: 15px; font-weight: 700; vertical-alignment: center; }
+                Text { text: OvG.valo.map; color: Ov.text; font-size: root.small ? 12.5px : 15px; font-weight: 700; vertical-alignment: center; }
                 Rectangle {
                     horizontal-stretch: 1;
                     OvText { x: 0; width: parent.width; height: parent.height; text: OvG.valo.queue; color: Ov.label; opacity: root.grip ? 0 : 1; font-size: 12.5px; }
@@ -929,47 +968,48 @@ component OvValo inherits Rectangle {
                 if OvG.valo.side != "": VerticalLayout {
                     alignment: center;
                     Rectangle {
-                        height: 20px;
+                        height: root.small ? 17px : 20px;
                         border-radius: 5px;
                         background: root.side.with-alpha(0.2);
                         HorizontalLayout {
-                            padding-left: 8px;
-                            padding-right: 8px;
-                            Text { text: OvG.valo.side; color: root.side; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                            padding-left: root.small ? 5px : 8px;
+                            padding-right: root.small ? 5px : 8px;
+                            Text { text: OvG.valo.side; color: root.side; font-size: root.small ? 10.5px : 12px; font-weight: 700; vertical-alignment: center; }
                         }
                     }
                 }
-                if OvG.valo.score != "": Num { text: OvG.valo.score; color: Ov.text; font-size: 15px; font-weight: 700; }
+                if OvG.valo.score != "": Num { text: OvG.valo.score; color: Ov.text; font-size: root.small ? 13px : 15px; font-weight: 700; }
             }
         }
         VerticalLayout {
-            padding: 9px;
-            padding-top: 6px;
-            spacing: 7px;
+            padding: root.small ? 6px : 9px;
+            padding-top: root.small ? 4px : 6px;
+            spacing: root.small ? 4px : 7px;
             for team in OvG.valo.teams: VerticalLayout {
-                spacing: 3px;
+                spacing: root.small ? 2px : 3px;
                 HorizontalLayout {
-                    height: 19px;
+                    height: root.small ? 16px : 19px;
                     spacing: 9px;
-                    Text { text: team.title; color: team.mine ? Ov.up : Ov.down; font-size: 12.5px; font-weight: 700; vertical-alignment: center; }
-                    for g in team.parties: HorizontalLayout {
+                    Text { text: team.title; color: team.mine ? Ov.up : Ov.down; font-size: root.small ? 11.5px : 12.5px; font-weight: 700; vertical-alignment: center; }
+                    if !root.small: HorizontalLayout { spacing: 9px; for g in team.parties: HorizontalLayout {
                         spacing: 4px;
                         VerticalLayout { alignment: center; Rectangle { width: 4px; height: 12px; border-radius: 2px; background: g.color; } }
                         Text { text: g.text; color: Ov.text; font-size: 11.5px; font-weight: 600; vertical-alignment: center; }
-                    }
+                    } }
                     Rectangle { horizontal-stretch: 1; }
-                    if team.avg != "": Text { text: @tr("Rang moyen ") + team.avg; color: Ov.label; font-size: 11.5px; vertical-alignment: center; }
+                    if team.avg != "": Text { text: (root.small ? "" : @tr("Rang moyen ")) + team.avg; color: Ov.label; font-size: 11.5px; vertical-alignment: center; }
                 }
-                for p in team.rows: OvValoRow { p: p; mine: team.mine; }
+                for p in root.small ? [] : team.rows: OvValoRow { p: p; mine: team.mine; }
+                for p in root.small ? team.rows : []: OvValoLine { p: p; mine: team.mine; }
             }
-            if OvG.tab && !OvG.valo.pre: OvText { text: @tr("Garde Tab et utilise les flèches pour déplacer"); color: Ov.label; font-size: 11.5px; height: 16px; }
+            if !root.small && OvG.tab && !OvG.valo.pre: OvText { text: @tr("Garde Tab et utilise les flèches pour déplacer"); color: Ov.label; font-size: 11.5px; height: 16px; }
             if OvG.valo.pre && OvG.valo.picks.length > 0: HorizontalLayout {
-                height: 24px;
+                height: root.small ? 20px : 24px;
                 spacing: 10px;
-                OvText { text: @tr("Agents forts ici"); color: Ov.label; font-size: 11.5px; horizontal-stretch: 1; min-width: 0px; }
+                if !root.small: OvText { text: @tr("Agents forts ici"); color: Ov.label; font-size: 11.5px; horizontal-stretch: 1; min-width: 0px; }
                 for x in OvG.valo.picks: HorizontalLayout {
                     spacing: 5px;
-                    VerticalLayout { alignment: center; Pic { url: x.icon; width: 24px; height: 24px; radius: 5px; } }
+                    VerticalLayout { alignment: center; Pic { url: x.icon; width: root.small ? 19px : 24px; height: root.small ? 19px : 24px; radius: 5px; } }
                     Num { text: x.right; color: x.tone == 1 ? Ov.up : Ov.label; font-size: 12px; font-weight: 700; }
                 }
             }
@@ -1006,28 +1046,35 @@ export component OvScene inherits Rectangle {
     out property <bool> close-over: root.on-runes || root.on-draft;
     out property <length> valo-w: vv.width;
     out property <length> valo-h: vv.height;
-    out property <length> free-w: root.width - pv.width;
-    out property <length> free-h: root.height - pv.height;
-    out property <bool> grip-over: pv.visible && (OvG.valo-open || OvG.pointer) && OvG.mx >= pv.x && OvG.mx <= pv.x + pv.width && OvG.my >= pv.y && OvG.my <= pv.y + 34px * OvG.pos-valo.size;
-    pv := OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-valo; iw: vv.width; ih: vv.height; visible: OvG.mode == "valo" && OvG.front && !OvG.hidden && (OvG.valo-open || OvG.tab); vv := OvValo { x: 0; y: 0; grip: OvG.grab || root.grip-over; } }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-rocket; iw: ll.width; ih: ll.height; visible: OvG.mode == "rocket" && OvG.front && !OvG.hidden && OvG.rocket.length > 0; ll := OvRocketView { x: 0; y: 0; } }
+    pure function inside(on: bool, x: length, y: length, w: length, h: length) -> bool {
+        return on && OvG.mx >= x && OvG.mx <= x + w && OvG.my >= y && OvG.my <= y + h;
+    }
+    out property <string> hover: !OvG.moving ? "" : root.inside(pv.visible, pv.x, pv.y, pv.width, pv.height) ? "valo" : root.inside(po.visible, po.x, po.y, po.width, po.height) ? "rocket" : root.inside(pr.visible, pr.x, pr.y, pr.width, pr.height) ? "runes" : root.inside(pd.visible, pd.x, pd.y, pd.width, pd.height) ? "draft" : root.inside(pt.visible, pt.x, pt.y, pt.width, pt.height) ? "top" : root.inside(pp1.visible, pp1.x, pp1.y, pp1.width, pp1.height) ? "perf" : root.inside(pb.visible, pb.x, pb.y, pb.width, pb.height) ? "buy" : root.inside(pj.visible, pj.x, pj.y, pj.width, pj.height) ? "jungle" : root.inside(pg.visible, pg.x, pg.y, pg.width, pg.height) ? "goal" : root.inside(pu.visible, pu.x, pu.y, pu.width, pu.height) ? "duel" : root.inside(pa.visible, pa.x, pa.y, pa.width, pa.height) ? "aram" : "";
+    out property <string> first: pv.visible ? "valo" : po.visible ? "rocket" : pr.visible ? "runes" : pd.visible ? "draft" : pt.visible ? "top" : pp1.visible ? "perf" : pb.visible ? "buy" : pj.visible ? "jungle" : pg.visible ? "goal" : pu.visible ? "duel" : pa.visible ? "aram" : "";
+    property <length> held-w: OvG.move-key == "rocket" ? po.width : OvG.move-key == "runes" ? pr.width : OvG.move-key == "draft" ? pd.width : OvG.move-key == "top" ? pt.width : OvG.move-key == "perf" ? pp1.width : OvG.move-key == "buy" ? pb.width : OvG.move-key == "jungle" ? pj.width : OvG.move-key == "goal" ? pg.width : OvG.move-key == "duel" ? pu.width : OvG.move-key == "aram" ? pa.width : pv.width;
+    property <length> held-h: OvG.move-key == "rocket" ? po.height : OvG.move-key == "runes" ? pr.height : OvG.move-key == "draft" ? pd.height : OvG.move-key == "top" ? pt.height : OvG.move-key == "perf" ? pp1.height : OvG.move-key == "buy" ? pb.height : OvG.move-key == "jungle" ? pj.height : OvG.move-key == "goal" ? pg.height : OvG.move-key == "duel" ? pu.height : OvG.move-key == "aram" ? pa.height : pv.height;
+    out property <length> free-w: root.width - root.held-w;
+    out property <length> free-h: root.height - root.held-h;
+    out property <bool> grip-over: root.hover != "" || (pv.visible && (OvG.valo-open || OvG.pointer) && OvG.mx >= pv.x && OvG.mx <= pv.x + pv.width && OvG.my >= pv.y && OvG.my <= pv.y + 34px * OvG.pos-valo.size);
+    pv := OvPlace { key: "valo"; sw: root.width; sh: root.height; pos: OvG.pos-valo; iw: vv.width; ih: vv.height; visible: OvG.mode == "valo" && OvG.front && !OvG.hidden && (OvG.valo-open || OvG.tab || OvG.moving); vv := OvValo { x: 0; y: 0; grip: OvG.grab || root.grip-over; } }
+    po := OvPlace { key: "rocket"; sw: root.width; sh: root.height; pos: OvG.pos-rocket; iw: ll.width; ih: ll.height; visible: OvG.mode == "rocket" && OvG.front && !OvG.hidden && OvG.rocket.length > 0; ll := OvRocketView { x: 0; y: 0; } }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && !OvG.strips: OvLoading { }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && OvG.strips: OvStrips { }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-top; iw: tt.width; ih: tt.height; visible: root.game && OvG.vis(OvG.pos-top) && (OvG.objs.length > 0 || OvG.dead.length > 0); tt := OvTop { x: 0; y: 0; } }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-perf; iw: pp.width; ih: pp.height; visible: root.game && OvG.vis(OvG.pos-perf) && OvG.perf.length > 0; pp := OvPerf { x: 0; y: 0; } }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-buy; iw: bb.width; ih: bb.height; visible: root.game && OvG.vis(OvG.pos-buy) && OvG.buy-show; bb := OvBuyView { x: 0; y: 0; } }
-    OvPlace {
-        sw: root.width; sh: root.height; pos: OvG.pos-jungle;
+    pt := OvPlace { key: "top"; sw: root.width; sh: root.height; pos: OvG.pos-top; iw: tt.width; ih: tt.height; visible: root.game && OvG.vis(OvG.pos-top) && (OvG.objs.length > 0 || OvG.dead.length > 0); tt := OvTop { x: 0; y: 0; } }
+    pp1 := OvPlace { key: "perf"; sw: root.width; sh: root.height; pos: OvG.pos-perf; iw: pp.width; ih: pp.height; visible: root.game && OvG.vis(OvG.pos-perf) && OvG.perf.length > 0; pp := OvPerf { x: 0; y: 0; } }
+    pb := OvPlace { key: "buy"; sw: root.width; sh: root.height; pos: OvG.pos-buy; iw: bb.width; ih: bb.height; visible: root.game && OvG.vis(OvG.pos-buy) && OvG.buy-show; bb := OvBuyView { x: 0; y: 0; } }
+    pj := OvPlace {
+        key: "jungle"; sw: root.width; sh: root.height; pos: OvG.pos-jungle;
         iw: jj.width;
         ih: jj.height;
         visible: root.game && OvG.vis(OvG.pos-jungle) && OvG.jungle.length > 0;
         jj := OvList { x: 0; y: 0; title: OvG.jungle-title; rows: OvG.jungle; }
     }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-goal; iw: gg.width; ih: gg.height; visible: root.game && OvG.vis(OvG.pos-goal) && OvG.goal-show; gg := OvGoalView { x: 0; y: 0; } }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-duel; iw: uu.width; ih: uu.height; visible: root.game && OvG.vis(OvG.pos-duel) && OvG.duel-show; uu := OvDuelView { x: 0; y: 0; } }
-    OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-aram; iw: aa.width; ih: aa.height; visible: root.game && OvG.vis(OvG.pos-aram) && OvG.augs.length > 0 && (OvG.cards.length == 0 || OvG.demo); aa := OvAugsView { x: 0; y: 0; } }
-    pr := OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-runes; iw: rr.width; ih: rr.height; visible: OvG.mode == "select" && OvG.front && !OvG.hidden && OvG.runes.champ != ""; rr := OvRunesCard { x: 0; y: 0; } OvClose { x: rr.width - 27px; on: root.on-runes; } }
-    pd := OvPlace { sw: root.width; sh: root.height; pos: OvG.pos-draft; iw: dd.width; ih: dd.height; visible: OvG.mode == "select" && OvG.front && !OvG.hidden && OvG.draft.length > 0; dd := OvDraftCard { x: 0; y: 0; } OvClose { x: dd.width - 27px; on: root.on-draft; } }
+    pg := OvPlace { key: "goal"; sw: root.width; sh: root.height; pos: OvG.pos-goal; iw: gg.width; ih: gg.height; visible: root.game && OvG.vis(OvG.pos-goal) && OvG.goal-show; gg := OvGoalView { x: 0; y: 0; } }
+    pu := OvPlace { key: "duel"; sw: root.width; sh: root.height; pos: OvG.pos-duel; iw: uu.width; ih: uu.height; visible: root.game && OvG.vis(OvG.pos-duel) && OvG.duel-show; uu := OvDuelView { x: 0; y: 0; } }
+    pa := OvPlace { key: "aram"; sw: root.width; sh: root.height; pos: OvG.pos-aram; iw: aa.width; ih: aa.height; visible: root.game && OvG.vis(OvG.pos-aram) && OvG.augs.length > 0 && (OvG.cards.length == 0 || OvG.demo); aa := OvAugsView { x: 0; y: 0; } }
+    pr := OvPlace { key: "runes"; sw: root.width; sh: root.height; pos: OvG.pos-runes; iw: rr.width; ih: rr.height; visible: OvG.mode == "select" && OvG.front && !OvG.hidden && OvG.runes.champ != ""; rr := OvRunesCard { x: 0; y: 0; } OvClose { x: rr.width - 27px; on: root.on-runes; } }
+    pd := OvPlace { key: "draft"; sw: root.width; sh: root.height; pos: OvG.pos-draft; iw: dd.width; ih: dd.height; visible: OvG.mode == "select" && OvG.front && !OvG.hidden && OvG.draft.length > 0; dd := OvDraftCard { x: 0; y: 0; } OvClose { x: dd.width - 27px; on: root.on-draft; } }
     if root.game && OvG.front && !OvG.hidden && !OvG.tab: Rectangle {
         for m in OvG.cards: OvCardBox {
             m: m;
@@ -1054,6 +1101,17 @@ export component OvScene inherits Rectangle {
         for m[i] in OvG.gaps: OvGold { visible: m.text != ""; m: m; x: (root.width - self.width) / 2; y: 336px + i * 76px; }
     }
     if root.game && OvG.front && !OvG.hidden && OvG.scout.show: OvScoutCard { x: (root.width - self.width) / 2; y: (root.height - self.height) * 0.4; }
+    if OvG.moving: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: root.height * 0.12;
+        width: mh.preferred-width + 36px;
+        height: 40px;
+        border-radius: 10px;
+        background: #0d0c12;
+        border-width: 1px;
+        border-color: Ov.gold;
+        mh := Text { text: OvG.move-hint; color: Ov.text; font-size: 15px; font-weight: 600; vertical-alignment: center; horizontal-alignment: center; }
+    }
 }
 
 component OvMap inherits Rectangle {
@@ -1406,6 +1464,18 @@ export component OverlaysView inherits Rectangle {
             spacing: 20px;
             PageHead { horizontal-stretch: 1; title: "Overlays"; text: Data.game == "valo" ? @tr("Posés par-dessus le jeu, sans gêner les clics. Mets VALORANT en Fenêtré plein écran (Vidéo, Mode d'affichage).") : @tr("Posés par-dessus le jeu, sans gêner les clics. Mets League en mode Sans bordure (Options, Vidéo)."); }
             VerticalLayout { alignment: center; horizontal-stretch: 0; Ghost { label: @tr("Tout réinitialiser"); clicked => { Act.act("ov-reset"); } } }
+        }
+        if Data.overlays.full != "": VerticalLayout {
+            padding-top: 14px;
+            Card {
+                HorizontalLayout {
+                    padding: 14px;
+                    padding-left: 18px;
+                    spacing: 18px;
+                    Small { horizontal-stretch: 1; min-width: 0px; text: Data.overlays.full; font-size: 14px; color: Theme.text; wrap: word-wrap; vertical-alignment: center; }
+                    VerticalLayout { alignment: center; horizontal-stretch: 0; Primary { label: @tr("Corriger"); clicked => { Act.act("ov-plein"); } } }
+                }
+            }
         }
         Rectangle { height: 14px; }
         HorizontalLayout {

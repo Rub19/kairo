@@ -1,0 +1,56 @@
+wait 3000
+act game:fortnite
+go f-boutique
+waitfor Rangée comme dans le jeu|20000
+wait 5000
+absent Jeux offerts
+snap 1-boutique
+key PageDown
+wait 3000
+snap 2-boutique-bas
+act jq:pack
+wait 3500
+snap 3-recherche
+click Voir Pack
+waitfor Dans ce lot|4000
+expect Le lot entier
+wait 2500
+snap 4-lot
+act fn-part:1
+wait 2500
+snap 5-objet-du-lot
+click Me prévenir de son retour
+wait 500
+expect Ne plus me prévenir
+click Ne plus me prévenir
+wait 500
+key Escape
+wait 500
+absent Dans ce lot
+act jq:
+go f-nouveautes
+waitfor rangés par ensemble|20000
+wait 6000
+snap 6-nouveautes
+click Voir
+wait 3000
+expect Me prévenir en boutique
+snap 6b-fiche
+key Escape
+wait 400
+absent Me prévenir en boutique
+click Voir
+wait 3000
+expect Me prévenir en boutique
+snap 7-fiche
+click Fermer
+wait 400
+absent Me prévenir en boutique
+click Changer de jeu
+wait 800
+snap 8-menu
+click Jeux offerts en ce moment
+waitfor GamerPower.com|15000
+wait 2500
+absent Slay the Spire 2
+snap 9-offerts

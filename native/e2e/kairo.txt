@@ -182,3 +182,14 @@ key Alt+Left
 wait 800
 key Alt+Left
 waitfor Où tu touches|10000
+
+go profil
+waitfor Session du jour|20000
+wait 2500
+snap 91-session
+go champions
+wait 60
+absent Tristana
+snap 92-champions-debut
+wait 3500
+snap 93-champions

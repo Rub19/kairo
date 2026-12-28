@@ -321,6 +321,8 @@ pub fn open_champs(a: &mut App) {
                 }
             });
         }
+    });
+    spawn(async move {
         let games: Vec<Game> = match me().await {
             Ok(s) => history(&s.puuid, 100).await.unwrap_or_default().into_iter().filter(|g| !crate::history::is_remake(g)).collect(),
             Err(_) => vec![],
@@ -400,7 +402,7 @@ fn render_champs(a: &mut App) {
         _ => tr!("Clique sur un champion pour voir son build méta. Lance le client League pour ajouter tes stats personnelles.", "Click a champion to see its meta build. Start the League client to add your personal stats.").to_string(),
     };
     a.data().set_champions(ChampionsData {
-        loading: false,
+        loading: st.games.is_none(),
         text: ss(text),
         lanes: ms(std::iter::once(opt("clane:", tr!("Toutes", "All"), st.lane.is_empty()))
             .chain([("top", "Top"), ("jungle", "Jungle"), ("mid", "Mid"), ("adc", "ADC"), ("support", "Support")].iter().map(|(k, l)| {

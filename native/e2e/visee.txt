@@ -16,7 +16,14 @@ wait 1500
 snap 02-visee-bas
 go v-sensi
 waitfor Convertir ta sensibilité|5000
-expect Écris ta sensibilité
+waitfor Lu dans tes jeux|8000
+expect VALORANT 0,25
+expect 0,795
+scrollto Copier le code, Vert|1200,700
+expect Celui du moment
+snap 03-lu-tout-seul
+key PageUp
+wait 600
 type Ta sensibilité|0,4
 type DPI de ta souris|800
 wait 400
@@ -36,6 +43,7 @@ type Code du viseur|0;P;o;1;d;1;0b;0;1b;0
 click Garder
 wait 400
 expect Viseur 1
+wait 300
 snap 03-sensi
 click Supprimer, Viseur 1
 wait 300

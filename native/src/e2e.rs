@@ -179,6 +179,14 @@ async fn step<T: ComponentHandle>(ui: &T, verb: &str, arg: &str, snap: &Snap<T>)
             Ok(String::new())
         }
         "ovdrag" => crate::overlay::drag_check(left.parse().unwrap_or(0), right.parse().unwrap_or(0)),
+        "ovmove" => {
+            let (dx, dy) = right.split_once(' ').ok_or("ovmove bloc|dx dy")?;
+            crate::overlay::move_check(left, dx.parse().unwrap_or(0), dy.parse().unwrap_or(0))
+        }
+        "ovend" => {
+            crate::overlay::set_moving(false);
+            Ok(String::new())
+        }
         "act" => {
             crate::with_app(|a| crate::dispatch(a, arg));
             Ok(String::new())

@@ -504,31 +504,30 @@ export component ProfilePage inherits Rectangle {
                                 }
                             }
                             if Data.profile.session-empty: Small { text: Data.profile.session-last; font-size: 14px; wrap: word-wrap; overflow: clip; }
-                            if !Data.profile.session-empty: HorizontalLayout {
+                            if Data.profile.session.length > 0: HorizontalLayout {
                                 spacing: 12px;
+                                padding-top: 4px;
                                 for s in Data.profile.session: StatBox {
                                     s: s;
                                     size: 18px;
                                     align: TextHorizontalAlignment.center;
                                 }
                             }
-                            if !Data.profile.session-empty: Strip {
+                            if Data.profile.session-strip.length > 0: Strip {
                                 items: Data.profile.session-strip;
                                 item-width: 14px;
                                 align: LayoutAlignment.center;
                             }
-                            HorizontalLayout {
-                                alignment: center;
-                                LinkBtn {
-                                    label: Data.profile.goal-text;
-                                    clicked => { Act.act("goal-next"); }
+                            if Data.profile.session-note != "": Rectangle {
+                                border-radius: 10px;
+                                background: Theme.loss.with-alpha(0.12);
+                                VerticalLayout {
+                                    padding: 10px;
+                                    Small { text: Data.profile.session-note; color: Theme.text; wrap: word-wrap; }
                                 }
                             }
-                            if Data.profile.session-note != "": Small {
-                                text: Data.profile.session-note;
-                                color: Theme.loss;
-                                wrap: word-wrap;
-                            }
+                            Rectangle { height: 2px; }
+                            Ghost { label: Data.profile.goal-text; horizontal-stretch: 1; clicked => { Act.act("goal-next"); } }
                         }
                     }
                     Card {

@@ -23,6 +23,16 @@ La 0.7.2 et la 0.7.3 sont publiées depuis le 27 décembre 2026. Demandé par Ru
 - [x] Profils des amis et adversaires League et VALORANT quand le jeu est fermé (OP.GG).
 - [x] Compte et image du jeu ouvert en bas à gauche, boutons de fenêtre refaits.
 - [x] Overlay VALORANT : caché au stand de tir, Tab et les flèches pour le déplacer.
+- [x] Overlays : Alt+M pour déplacer un bloc en jeu (souris ou flèches), panneau VALORANT compact, alerte et bouton Corriger si le jeu est en plein écran exclusif.
+- [x] Partie en direct VALORANT en attente : rang, dernières parties, cartes du moment.
+- [x] Carte « Session du jour » de League : montre la dernière session quand rien n'est joué.
+- [x] Champions : plus de grille affichée un instant avant le tableau.
+- [x] Matchs pro : les deux logos face à face, rangés par jour.
+- [x] Boutique et nouveautés Fortnite : rangées comme dans le jeu, fiche en grand au clic.
+- [x] Sensi (VALORANT, CS2, Apex) et viseurs VALORANT lus tout seuls. Le DPI reste à écrire, il est réglé dans la souris.
+- [x] « Jeux offerts » retiré du menu de chaque jeu, une seule entrée en bas du menu des jeux.
+- [ ] À vérifier : coller dans VALORANT un code de viseur copié depuis Kairo. Adresse des réglages testée en Europe seulement.
+- [ ] À vérifier dans une vraie partie : Alt+M, overlay en fenêtré plein écran, passage par le stand de tir.
 - [x] « Ta semaine » et son image à partager : image et logo de chaque jeu. Codé.
 - [x] Cartes de l'accueil League : « Un seul objectif » et « J'ai le temps ? » pouvaient s'ouvrir sur des listes vides quand les parties ne sont pas chargées. Elles attendent maintenant les parties. À confirmer par Rub19.
 

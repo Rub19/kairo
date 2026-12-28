@@ -20,6 +20,7 @@ rusty-leveldb = "4"
 minisign-verify = "0.2"
 rfd = { version = "0.15", default-features = false }
 base64 = "0.22"
+miniz_oxide = "0.8"
 tray-icon = "0.21"
 winreg = "0.55"
 windows-sys = { version = "0.59", features = ["Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_Diagnostics_ToolHelp"] }

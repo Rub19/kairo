@@ -222,6 +222,7 @@ fn label(a: &App, route: &str) -> (String, String, String) {
         "matchs" => (tr!("Matchs pro", "Pro matches").into(), String::new(), crate::CROWN.into()),
         "defis" => (tr!("Défis", "Challenges").into(), String::new(), crate::STAR.into()),
         "semaine" => (tr!("Ta semaine", "Your week").into(), String::new(), crate::CHART.into()),
+        "offerts" => (tr!("Jeux offerts", "Free games").into(), String::new(), crate::GIFT.into()),
         "nouveautes" => (tr!("Nouveautés", "What's new").into(), String::new(), crate::STAR.into()),
         "match" | "v-match" => (tr!("Partie", "Game").into(), String::new(), crate::LIVE.into()),
         "reglages" => {

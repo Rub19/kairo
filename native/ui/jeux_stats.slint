@@ -262,6 +262,55 @@ component Line inherits Rectangle {
     }
 }
 
+component Side inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> icon;
+    in property <bool> away;
+    in property <bool> lost;
+    spacing: 12px;
+    if root.away: VerticalLayout { alignment: center; Pic { url: root.icon; width: 44px; height: 44px; fit: ImageFit.contain; dim: root.lost ? 0.5 : 1; } }
+    T {
+        text: root.name;
+        font-size: 15px;
+        font-weight: root.lost ? 500 : 700;
+        color: root.lost ? Theme.muted : Theme.text;
+        horizontal-stretch: 1;
+        min-width: 0px;
+        horizontal-alignment: root.away ? left : right;
+        vertical-alignment: center;
+    }
+    if !root.away: VerticalLayout { alignment: center; Pic { url: root.icon; width: 44px; height: 44px; fit: ImageFit.contain; dim: root.lost ? 0.5 : 1; } }
+}
+
+component DuelLine inherits VerticalLayout {
+    in property <GsLine> l;
+    property <bool> tight: self.width < 560px;
+    spacing: 6px;
+    if l.day != "": VerticalLayout {
+        padding-top: 10px;
+        Small { text: l.day; font-size: 13.5px; font-weight: 600; }
+    }
+    Rectangle {
+        height: 72px;
+        border-radius: 12px;
+        background: l.tone == 1 ? Theme.accent.with-alpha(0.14) : Theme.panel2;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 10px;
+            Side { name: root.tight ? l.short : l.title; icon: l.icon; lost: l.win == 2; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+            VerticalLayout {
+                width: 140px;
+                alignment: center;
+                spacing: 1px;
+                Num { text: l.value; font-size: 24px; font-weight: 700; color: Theme.text; horizontal-alignment: center; }
+                Small { text: l.note != "" ? l.note : l.sub; font-size: 12px; color: l.tone == 1 ? Theme.accent : Theme.muted; horizontal-alignment: center; }
+            }
+            Side { name: root.tight ? l.away-short : l.away; icon: l.away-icon; away: true; lost: l.win == 1; horizontal-stretch: 1; min-width: 0px; preferred-width: 0px; }
+        }
+    }
+}
+
 component ListCard inherits Card {
     in property <GsList> g;
     VerticalLayout {
@@ -270,7 +319,10 @@ component ListCard inherits Card {
         Text { text: g.title; font-family: Theme.num; font-size: 19px; font-weight: 700; color: Theme.text; }
         if g.note != "": Small { text: g.note; font-size: 13px; wrap: word-wrap; }
         Rectangle { height: 4px; }
-        for l in g.lines: Line { l: l; }
+        for l in g.lines: VerticalLayout {
+            if l.duel: DuelLine { l: l; }
+            if !l.duel: Line { l: l; }
+        }
     }
 }
 

@@ -711,11 +711,80 @@ pub static ON_CLOSE: AtomicBool = AtomicBool::new(false);
 pub static ON_GRIP: AtomicBool = AtomicBool::new(false);
 pub static CATCH: AtomicBool = AtomicBool::new(false);
 pub static HIDDEN: AtomicBool = AtomicBool::new(false);
+pub static MOVING: AtomicBool = AtomicBool::new(false);
+
+fn slot(o: &OvG) -> OvPos {
+    match o.get_move_key().as_str() {
+        "rocket" => o.get_pos_rocket(),
+        "runes" => o.get_pos_runes(),
+        "draft" => o.get_pos_draft(),
+        "top" => o.get_pos_top(),
+        "perf" => o.get_pos_perf(),
+        "buy" => o.get_pos_buy(),
+        "jungle" => o.get_pos_jungle(),
+        "aram" => o.get_pos_aram(),
+        "goal" => o.get_pos_goal(),
+        "duel" => o.get_pos_duel(),
+        _ => o.get_pos_valo(),
+    }
+}
+
+fn put_slot(o: &OvG, p: OvPos) {
+    match o.get_move_key().as_str() {
+        "rocket" => o.set_pos_rocket(p),
+        "runes" => o.set_pos_runes(p),
+        "draft" => o.set_pos_draft(p),
+        "top" => o.set_pos_top(p),
+        "perf" => o.set_pos_perf(p),
+        "buy" => o.set_pos_buy(p),
+        "jungle" => o.set_pos_jungle(p),
+        "aram" => o.set_pos_aram(p),
+        "goal" => o.set_pos_goal(p),
+        "duel" => o.set_pos_duel(p),
+        _ => o.set_pos_valo(p),
+    }
+}
+
+fn keep_slot(o: &OvG) {
+    let p = slot(o);
+    crate::ov_extra::set_pos(&o.get_move_key(), p.x, p.y);
+    o.set_grab(false);
+    apply_pos(o);
+}
+
+pub fn set_moving(on: bool) {
+    let mut now = false;
+    with_win(|win, o| {
+        now = on && !["", "loading"].contains(&o.get_mode().as_str());
+        if o.get_grab() {
+            keep_slot(o);
+        }
+        o.set_move_hint(ss(tf!("Souris ou flèches pour déplacer, {} pour finir", "Mouse or arrows to move, {} to finish", settings().ov_move_key)));
+        o.set_moving(now);
+        o.set_move_key(match o.get_mode().as_str() {
+            "game" | "select" => win.get_first(),
+            m => ss(m),
+        });
+    });
+    GRAB.set(None);
+    MOVING.store(now, Ordering::SeqCst);
+    if !now {
+        ON_GRIP.store(false, Ordering::SeqCst);
+        if CATCH.swap(false, Ordering::SeqCst) {
+            catch_clicks(false);
+        }
+    }
+}
 
 fn set_mode(o: &OvG, mode: &str) {
     SELECT.store(mode == "select", Ordering::SeqCst);
     VALO.store(mode == "valo", Ordering::SeqCst);
-    o.set_mode(ss(mode));
+    if o.get_mode() != mode {
+        o.set_mode(ss(mode));
+        if !MOVING.load(Ordering::SeqCst) {
+            o.set_move_key(ss(if ["valo", "rocket"].contains(&mode) { mode } else { "" }));
+        }
+    }
 }
 
 pub fn drag_to(from: f32, by: f32, free: f32) -> f32 {
@@ -726,14 +795,19 @@ pub fn drag_to(from: f32, by: f32, free: f32) -> f32 {
 }
 
 pub fn grab(on: bool) {
-    with_win(|_, o| {
+    with_win(|win, o| {
         if on {
-            GRAB.set(Some((o.get_mx(), o.get_my(), o.get_pos_valo())));
+            let over = win.get_hover();
+            if !over.is_empty() {
+                o.set_move_key(over);
+            } else if o.get_mode() == "valo" {
+                o.set_move_key(ss("valo"));
+            }
+            GRAB.set(Some((o.get_mx(), o.get_my(), slot(o))));
         } else if let Some((_, _, old)) = GRAB.take() {
-            let p = o.get_pos_valo();
+            let p = slot(o);
             if (p.x, p.y) != (old.x, old.y) {
-                crate::ov_extra::set_pos("valo", p.x, p.y);
-                apply_pos(o);
+                keep_slot(o);
             }
         }
         o.set_grab(on);
@@ -751,16 +825,16 @@ pub fn nudge(dx: f32, dy: f32) {
     with_win(|win, o| {
         if (dx, dy) == (0.0, 0.0) {
             if o.get_grab() {
-                let p = o.get_pos_valo();
-                crate::ov_extra::set_pos("valo", p.x, p.y);
-                apply_pos(o);
-                o.set_grab(false);
+                keep_slot(o);
             }
             return;
         }
-        let p = o.get_pos_valo();
+        if o.get_move_key().is_empty() {
+            return;
+        }
+        let p = slot(o);
         o.set_grab(true);
-        o.set_pos_valo(OvPos { x: drag_to(p.x, dx, win.get_free_w()), y: drag_to(p.y, dy, win.get_free_h()), ..p });
+        put_slot(o, OvPos { x: drag_to(p.x, dx, win.get_free_w()), y: drag_to(p.y, dy, win.get_free_h()), ..p });
     });
 }
 
@@ -780,7 +854,7 @@ pub fn set_mouse(x: i32, y: i32, pointer: bool) {
             if let Some((mx, my, p)) = &held {
                 let x = drag_to(p.x, o.get_mx() - mx, win.get_free_w());
                 let y = drag_to(p.y, o.get_my() - my, win.get_free_h());
-                o.set_pos_valo(OvPos { x, y, ..p.clone() });
+                put_slot(&o, OvPos { x, y, ..p.clone() });
             }
             let close = win.get_close_over();
             let grip = held.is_some() || win.get_grip_over();
@@ -814,6 +888,32 @@ pub fn drag_check(dx: i32, dy: i32) -> Result<String, String> {
     let after = crate::ov_extra::pos("valo");
     set_mouse(0, 0, false);
     if after == before { Err("le panneau n'a pas bougé".into()) } else { Ok(format!("{before:?} vers {after:?}")) }
+}
+
+#[cfg(feature = "e2e")]
+pub fn move_check(key: &str, dx: i32, dy: i32) -> Result<String, String> {
+    set_moving(true);
+    let mut at = None;
+    with_win(|win, o| {
+        o.set_front(true);
+        o.set_move_key(ss(key));
+        let (pos, k, p) = (win.window().position(), win.window().scale_factor(), slot(o));
+        at = Some((pos.x + ((win.get_free_w() * p.x + 12.0) * k) as i32, pos.y + ((win.get_free_h() * p.y + 12.0) * k) as i32));
+    });
+    let (x, y) = at.ok_or("overlay absent")?;
+    let before = crate::ov_extra::pos(key);
+    set_mouse(x, y, true);
+    if !ON_GRIP.load(Ordering::SeqCst) {
+        return Err("le bloc ne répond pas à la souris".into());
+    }
+    grab(true);
+    set_mouse(x + dx, y + dy, true);
+    grab(false);
+    let mouse = crate::ov_extra::pos(key);
+    nudge(-40.0, 40.0);
+    nudge(0.0, 0.0);
+    let arrows = crate::ov_extra::pos(key);
+    if mouse == before || arrows == mouse { Err(format!("immobile : {before:?} {mouse:?} {arrows:?}")) } else { Ok(format!("{before:?}, souris {mouse:?}, flèches {arrows:?}")) }
 }
 
 pub fn set_tab(down: bool) {
@@ -874,11 +974,7 @@ pub fn show_valo(v: Option<crate::VLiveData>, open: bool) {
     };
     ensure_window();
     with_win(|_, o| {
-        let at = o.get_pos_valo();
         apply_pos(o);
-        if o.get_grab() {
-            o.set_pos_valo(at);
-        }
         set_mode(o, "valo");
         VALO_PICK.store(open, Ordering::SeqCst);
         o.set_valo(v);
@@ -932,6 +1028,8 @@ pub fn refresh_pos() {
 
 pub fn apply_pos(o: &OvG) {
     let cfg = settings();
+    let held = o.get_grab().then(|| slot(o));
+    o.set_valo_full(cfg.ov_valo_full);
     let p = |k: &str| {
         let (x, y) = crate::ov_extra::pos(k);
         let s = &cfg;
@@ -963,6 +1061,9 @@ pub fn apply_pos(o: &OvG) {
     o.set_pos_goal(p("goal"));
     o.set_pos_duel(p("duel"));
     o.set_k(scale());
+    if let Some(p) = held {
+        put_slot(o, p);
+    }
 }
 
 thread_local! {
@@ -1092,7 +1193,7 @@ pub fn close_window() {
     WIN.with(|w| {
         if let Some(win) = w.borrow_mut().take() {
             crate::ov_extra::OPEN.store(false, Ordering::SeqCst);
-            for x in [&SELECT, &VALO, &VALO_PICK, &ON_CLOSE, &ON_GRIP, &CATCH] {
+            for x in [&SELECT, &VALO, &VALO_PICK, &ON_CLOSE, &ON_GRIP, &CATCH, &MOVING] {
                 x.store(false, Ordering::SeqCst);
             }
             GRAB.set(None);

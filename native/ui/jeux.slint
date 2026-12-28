@@ -1,6 +1,7 @@
 import { Theme, Motion, Act, Press, Pic, Bar, Card, T, Small, Num, Seg, Select, Ghost, SearchBox, StatBox, Table, Skeleton, TileSkeleton, Waiting, Empty, PageHead, Page } from "theme.slint";
 import { Data, JeuxBar, JeuxCard, JeuxGroup, JeuxGun, JeuxSpell } from "data.slint";
 import { WrapBanner } from "wrapped.slint";
+import { FnShop, FnSheetView } from "fortnite.slint";
 
 component Lift inherits Rectangle {
     in property <string> route;
@@ -455,6 +456,7 @@ export component JeuxView inherits Rectangle {
             if Data.jeux.guns.length > 0 && Data.jeux.bars.length > 0: Title { text: @tr("Les autres armes de la même catégorie"); }
             if Data.jeux.guns.length > 0: GunGrid { }
             if Data.jeux.rows.length > 0: Table { cols: Data.jeux.cols; rows: Data.jeux.rows; }
+            if Data.fnp.groups.length > 0: FnShop { }
             if Data.jeux.cards.length > 0: g := Rectangle {
                 property <int> cols: max(1, floor(self.width / (Data.jeux.wide ? 460px : Data.jeux.tall ? 190px : 210px)));
                 property <length> cw: (self.width - (cols - 1) * 14px) / cols;
@@ -469,7 +471,7 @@ export component JeuxView inherits Rectangle {
                     if near: Lift { route: c.route; if Data.jeux.tall: Portrait { c: c; } if !Data.jeux.flat && !Data.jeux.tall: Tile { c: c; near: true; } if Data.jeux.flat: Plate { c: c; } }
                 }
             }
-            if Data.jeux.search && Data.jeux.rows.length == 0 && Data.jeux.cards.length == 0 && Data.jeux.guns.length == 0: Small { text: @tr("Aucun résultat. Essaie un autre mot ou une autre catégorie."); font-size: 14px; }
+            if Data.jeux.search && Data.fnp.groups.length == 0 && Data.jeux.rows.length == 0 && Data.jeux.cards.length == 0 && Data.jeux.guns.length == 0: Small { text: @tr("Aucun résultat. Essaie un autre mot ou une autre catégorie."); font-size: 14px; }
             if Data.jeux.picture != "": Rectangle {
                 height: Data.jeux.rename ? self.width * 0.5625 : min(self.width, 860px);
                 Pic { url: Data.jeux.picture; width: Data.jeux.rename ? parent.width : parent.height; height: parent.height; radius: 16px; fit: contain; }
@@ -493,4 +495,5 @@ export component JeuxView inherits Rectangle {
             if Data.jeux.foot != "": Text { text: Data.jeux.foot; font-size: 13px; color: Theme.muted; wrap: word-wrap; }
         }
     }
+    if Data.fnp.sheet.open: FnSheetView { width: 100%; height: 100%; }
 }
