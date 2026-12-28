@@ -1,3 +1,36 @@
+## 0.7.4, in progress
+
+### Your friends, in every game
+<!-- amis -->
+New Friends page: League friends live, Steam friends, your favorites and recent players. Right-click: their page, their skins, invite them or add them to favorites.
+
+### VALORANT friends: page, skins, invite
+<!-- v-groupe -->
+Three buttons on each friend. Riot only shows their skins during a match together, so Kairo keeps them for later.
+
+### Other players' profiles always open
+Click a friend or an enemy in a match: Kairo loads their profile from OP.GG when the game is closed. In VALORANT, if OP.GG doesn't know them, you see your shared games.
+
+### Your account in every game
+At the bottom left, your name and picture follow the open game, with the right shortcuts.
+
+### VALORANT overlay easier to move
+<!-- v-overlays -->
+In a match, hold Tab and use the arrow keys. It no longer shows in the shooting range.
+
+### Your week with your games' art
+<!-- semaine -->
+Each game has its art and logo, on the page and on the image to share.
+
+### Kairo on your Discord profile
+Your friends see your game and your match. Kairo tells you the first time, with a button to turn it off.
+
+### New menu on the Kairo icon
+Right-click near the clock: live game, your week, overlays and settings, in Kairo's colors.
+
+### League home
+The "One goal" and "Do I have time?" cards wait for your games before showing. Their lists could open empty before.
+
 ## 0.7.3, December 27, 2026
 
 ### Updates install by themselves

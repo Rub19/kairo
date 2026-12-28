@@ -570,7 +570,7 @@ fn collect(out: &mut GsData, games: &[Match], me: &str) {
         all
     };
     let many = |n: f64| tf!("{} parties", "{} games", fr(n as i64));
-    out.modes = ms(split(&|m| m.mode()).iter().take(4).map(|(k, (n, w))| GsMode { title: ss(k), sub: ss(many(*n)), value: ss(pct0(w / n)), label: ss(tr!("de victoires", "win rate")), tone: good(w / n >= 0.5), bar: (w / n) as f32, stats: ms(vec![stat(fr(*w as i64), tr!("Victoires", "Wins"), 0), stat(fr((n - w) as i64), tr!("Défaites", "Losses"), 0)]) }).collect());
+    out.modes = ms(split(&|m| m.mode()).iter().take(4).map(|(k, (n, w))| GsMode { art: Default::default(), game: Default::default(), title: ss(k), sub: ss(many(*n)), value: ss(pct0(w / n)), label: ss(tr!("de victoires", "win rate")), tone: good(w / n >= 0.5), bar: (w / n) as f32, stats: ms(vec![stat(fr(*w as i64), tr!("Victoires", "Wins"), 0), stat(fr((n - w) as i64), tr!("Défaites", "Losses"), 0)]) }).collect());
     out.games = ms(mine
         .iter()
         .take(20)

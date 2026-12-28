@@ -174,8 +174,9 @@ impl Night {
             title: ss(if self.wins * 2 >= self.games { tr!("Belle session, la bande", "Great session, squad") } else { tr!("Session avec la bande", "Session with the squad") }),
             result: ss(tf!("{} V - {} D", "{}W - {}L", self.wins, self.games - self.wins)),
             sub: ss(format!("{}, {}", date_long(self.at), self.line())),
+            foot: ss(""),
             splash: ss(self.stars.first().and_then(|s| d.champs.get(&s.champ)).map(|c| img_splash(&c.id)).unwrap_or_default()),
-            players: ms(self.stars.iter().map(|s| BandePlayer { icon: ss(img_champ(d, s.champ)), name: ss(&s.name), title: ss(s.title), text: ss(&s.text) }).collect()),
+            players: ms(self.stars.iter().map(|s| BandePlayer { game: ss(""), icon: ss(img_champ(d, s.champ)), name: ss(&s.name), title: ss(s.title), text: ss(&s.text) }).collect()),
         }
     }
 }
@@ -528,7 +529,7 @@ pub fn coach(f: &[Fact], d: &DD, out: &mut AnData) {
 }
 
 fn save(b: &slint::SharedPixelBuffer<slint::Rgba8Pixel>, at: i64) -> Result<String, String> {
-    let dir = std::env::var("KAIRO_SNAP").map(std::path::PathBuf::from).unwrap_or_else(|_| std::env::var("USERPROFILE").map(std::path::PathBuf::from).unwrap_or_default().join("Pictures"));
+    let dir = std::env::var("KAIRO_SNAP").or_else(|_| std::env::var("KAIRO_E2E_EXPORT")).map(std::path::PathBuf::from).unwrap_or_else(|_| std::env::var("USERPROFILE").map(std::path::PathBuf::from).unwrap_or_default().join("Pictures"));
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let day = chrono::DateTime::from_timestamp_millis(at).unwrap_or_default().with_timezone(&chrono::Local).format("%Y-%m-%d %Hh%M");
     image::save_buffer(dir.join(tf!("Kairo La bande {day}.png", "Kairo Squad {day}.png")), b.as_bytes(), b.width(), b.height(), image::ColorType::Rgba8).map(|_| tf!("Image enregistrée dans {}", "Image saved to {}", dir.display())).map_err(|e| e.to_string())
@@ -547,6 +548,9 @@ pub fn share_card(a: &mut App, data: BandeData, at: i64, to_file: bool) {
         Err(e) => return a.toast(tf!("Image impossible : {e}", "Image failed: {e}")),
     };
     win.global::<crate::Api>().on_img(|u, _| crate::images::img(&u));
+    let marks = win.global::<crate::Data>();
+    marks.set_lol_mark(a.data().get_lol_mark());
+    marks.set_tft_mark(a.data().get_tft_mark());
     win.set_b(data);
     crate::OVERLAY_NEXT.store(true, std::sync::atomic::Ordering::SeqCst);
     win.window().set_position(slint::PhysicalPosition::new(-20000, -20000));

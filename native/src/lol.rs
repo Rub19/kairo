@@ -288,7 +288,9 @@ pub async fn game_details(id: i64) -> Result<Arc<Game>, String> {
     if let Some(g) = cache.lock().unwrap().get(&id) {
         return Ok(g.clone());
     }
-    let g: Game = serde_json::from_value(finished(&format!("/lol-match-history/v1/games/{id}")).await?).map_err(|e| e.to_string())?;
+    let raw = finished(&format!("/lol-match-history/v1/games/{id}")).await?;
+    crate::public::note_players(&raw);
+    let g: Game = serde_json::from_value(raw).map_err(|e| e.to_string())?;
     let g = Arc::new(g);
     cache.lock().unwrap().insert(id, g.clone());
     Ok(g)

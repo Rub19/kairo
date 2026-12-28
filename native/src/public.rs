@@ -65,7 +65,7 @@ fn split(id: &str) -> Option<(String, String)> {
     (!n.is_empty() && !t.is_empty()).then(|| (n.to_string(), t.to_string()))
 }
 
-fn saved(game: &str) -> Option<(String, String)> {
+pub fn saved(game: &str) -> Option<(String, String)> {
     let get = |k: &str| store::get(k).and_then(|x| split(&x));
     if game == "valo" {
         get(VALO_ID).or_else(|| get(LOL_ID))
@@ -279,6 +279,84 @@ fn who(puuid: &str) -> Option<(String, String)> {
     split(&format!("{}#{}", v["gameName"].as_str()?, v["tagLine"].as_str()?))
 }
 
+fn region_from(platform: &str) -> Option<&'static str> {
+    let p = platform.to_lowercase();
+    let p = p.trim_end_matches(|c: char| c.is_ascii_digit());
+    let r = match p {
+        "eun" => "eune",
+        "la" if platform.ends_with('1') => "lan",
+        "la" => "las",
+        "oc" => "oce",
+        x => x,
+    };
+    REGIONS.into_iter().find(|x| *x == r)
+}
+
+pub fn note_players(game: &Value) {
+    if net::faked() {
+        return;
+    }
+    for x in game["participantIdentities"].as_array().into_iter().flatten() {
+        let pl = &x["player"];
+        let get = |k: &str| pl[k].as_str().unwrap_or_default();
+        let (id, name, tag) = (get("puuid"), get("gameName"), get("tagLine"));
+        if name.is_empty() || tag.is_empty() || who(id).is_some() {
+            continue;
+        }
+        note(id, &json!({"puuid": id, "gameName": name, "tagLine": tag, "profileIconId": pl["profileIcon"], "summonerId": pl["summonerId"]}));
+        if let Some(r) = region_from(get("currentPlatformId")).or(region_from(get("platformId"))) {
+            let file = crate::images::disk(&region_key(name, tag));
+            if !file.exists() {
+                write_json(&file, &json!(r));
+            }
+        }
+    }
+}
+
+pub fn note_valo(puuid: &str, name: &str, tag: &str) {
+    let file = crate::images::disk(&format!("public:valo:{puuid}"));
+    if !net::faked() && !file.exists() {
+        write_json(&file, &json!({"gameName": name, "tagLine": tag}));
+    }
+}
+
+pub fn note_valo_game(id: &str, players: &[String]) {
+    static TURN: Mutex<()> = Mutex::new(());
+    if net::faked() {
+        return;
+    }
+    let _turn = TURN.lock().unwrap_or_else(|e| e.into_inner());
+    for p in players.iter().filter(|p| !p.is_empty()) {
+        let key = format!("public:valo-parties:{p}");
+        let mut ids: Vec<String> = disk_json(&key).and_then(|v| serde_json::from_value(v).ok()).unwrap_or_default();
+        if !ids.iter().any(|x| x == id) {
+            ids.push(id.into());
+            write_json(&crate::images::disk(&key), &json!(ids));
+        }
+    }
+}
+
+fn shared() -> &'static Mutex<std::collections::HashSet<String>> {
+    static S: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+    S.get_or_init(Default::default)
+}
+
+pub fn only_shared(puuid: &str) -> bool {
+    shared().lock().unwrap().contains(puuid)
+}
+
+fn valo_shared(puuid: &str) -> Option<Vec<Value>> {
+    let ids: Vec<String> = serde_json::from_value(disk_json(&format!("public:valo-parties:{puuid}"))?).ok()?;
+    let games = with_player(ids.iter().filter_map(|id| disk_json(&format!("valo:pd:/match-details/v1/matches/{id}:"))).collect(), puuid);
+    (!games.is_empty()).then_some(games)
+}
+
+fn with_player(mut games: Vec<Value>, puuid: &str) -> Vec<Value> {
+    games.retain(|m| m["lite"].is_null() && m["players"].as_array().into_iter().flatten().any(|p| p["subject"] == puuid));
+    games.sort_by_key(|m| std::cmp::Reverse(int(&m["matchInfo"]["gameStartMillis"])));
+    games
+}
+
 fn note(puuid: &str, v: &Value) {
     if !puuid.is_empty() {
         write_json(&crate::images::disk(&format!("{SUMMONER}{puuid}")), v);
@@ -425,6 +503,18 @@ fn valo_who(puuid: &str) -> Option<(String, String)> {
 }
 
 async fn valo_matches(puuid: &str) -> Option<Vec<Value>> {
+    let list = valo_online(puuid).await.filter(|l| !l.is_empty());
+    let known = if list.is_none() { valo_shared(puuid) } else { None };
+    let mut only = shared().lock().unwrap();
+    if known.is_some() {
+        only.insert(puuid.into());
+    } else {
+        only.remove(puuid);
+    }
+    list.or(known)
+}
+
+async fn valo_online(puuid: &str) -> Option<Vec<Value>> {
     let (n, t) = valo_who(puuid)?;
     let v = ask("valorant_list_player_matches", json!({"game_name": n, "tag_line": t})).await.ok()?;
     let maps = net::json_url("https://valorant-api.com/v1/maps?language=fr-FR").await.ok()?;
@@ -482,8 +572,9 @@ fn valo_match(m: &Value, puuid: &str, urls: &HashMap<String, String>) -> Value {
 fn valo_rank(list: &[Value], puuid: &str) -> Value {
     let mut seasons: HashMap<String, Vec<(i64, bool)>> = HashMap::new();
     for m in list.iter().filter(|m| m["matchInfo"]["queueID"] == "competitive") {
-        let tier = m["players"].as_array().into_iter().flatten().find(|p| p["subject"] == puuid).map(|p| int(&p["competitiveTier"])).unwrap_or(0);
-        seasons.entry(m["matchInfo"]["seasonId"].as_str().unwrap_or_default().into()).or_default().push((tier, m["teams"][0]["won"] == true));
+        let Some(me) = m["players"].as_array().into_iter().flatten().find(|p| p["subject"] == puuid) else { continue };
+        let won = m["teams"].as_array().into_iter().flatten().any(|t| t["teamId"] == me["teamId"] && t["won"] == true);
+        seasons.entry(m["matchInfo"]["seasonId"].as_str().unwrap_or_default().into()).or_default().push((int(&me["competitiveTier"]), won));
     }
     let info: serde_json::Map<String, Value> = seasons
         .into_iter()
@@ -557,6 +648,21 @@ pub async fn valo(host: &str, path: &str, body: Option<&Value>) -> Option<Value>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_games_follow_the_player() {
+        let game = |at: i64, who: &str, lite: Value| json!({"matchInfo": {"gameStartMillis": at, "queueID": "competitive", "seasonId": "s"}, "lite": lite, "players": [{"subject": who, "teamId": "Red", "competitiveTier": 12}], "teams": [{"teamId": "Blue", "won": false}, {"teamId": "Red", "won": true}]});
+        let l = with_player(vec![game(1, "ami", Value::Null), game(3, "ami", Value::Null), game(2, "autre", Value::Null), game(4, "ami", json!({}))], "ami");
+        assert_eq!(l.iter().map(|m| int(&m["matchInfo"]["gameStartMillis"])).collect::<Vec<_>>(), [3, 1]);
+        let r = valo_rank(&l, "ami");
+        let act = &r["QueueSkills"]["competitive"]["SeasonalInfoBySeasonID"]["s"];
+        assert_eq!((int(&act["CompetitiveTier"]), int(&act["NumberOfWinsWithPlacements"])), (12, 2));
+    }
+
+    #[test]
+    fn platforms_give_the_region() {
+        assert_eq!(["EUW1", "EUN1", "KR", "LA1", "LA2", "OC1", "VN2", "?"].map(region_from), [Some("euw"), Some("eune"), Some("kr"), Some("lan"), Some("las"), Some("oce"), Some("vn"), None]);
+    }
 
     #[test]
     fn tft_shapes() {

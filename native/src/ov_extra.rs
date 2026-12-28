@@ -705,7 +705,7 @@ pub fn watch_keys() {
         let mut keys: [Option<(Vec<i32>, i32)>; 3] = Default::default();
         let mut was = [false; 3];
         let (mut hidden, mut scout) = (Hide::default(), false);
-        let (mut pressed, mut drag) = (false, false);
+        let (mut pressed, mut drag, mut nudged) = (false, false, false);
         let (mut choosing, mut cursor) = (false, (0, 0));
         loop {
             let open = OPEN.load(Ordering::SeqCst);
@@ -751,6 +751,13 @@ pub fn watch_keys() {
                 let _ = slint::invoke_from_event_loop(move || crate::overlay::set_keys(h, now[2], s));
             }
             let down = held(VK_TAB as i32);
+            let valo_tab = open && down && front == Some(true) && crate::overlay::VALO.load(Ordering::SeqCst);
+            let axis = |less: i32, more: i32| if valo_tab { f32::from(held(more) as i8 - held(less) as i8) * 14.0 } else { 0.0 };
+            let step = (axis(0x25, 0x27), axis(0x26, 0x28));
+            if step != (0.0, 0.0) || nudged {
+                nudged = step != (0.0, 0.0);
+                let _ = slint::invoke_from_event_loop(move || crate::overlay::nudge(step.0, step.1));
+            }
             if down != last {
                 last = down;
                 let _ = slint::invoke_from_event_loop(move || crate::overlay::set_tab(down));

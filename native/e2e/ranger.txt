@@ -1,0 +1,28 @@
+wait 3000
+key Ctrl+1
+waitfor Testeur|20000
+wait 1500
+go accueil
+waitfor Ranger les cartes|20000
+wait 1500
+click Ranger les cartes
+wait 600
+expect Terminé
+snap 1-ranger
+click Cacher
+wait 800
+expect Montrer
+snap 2-cache
+click Montrer
+wait 600
+click Terminé
+wait 600
+scroll Ranger les cartes|-500
+wait 800
+act goal-pick:morts
+wait 1000
+expect Changer d'objectif
+snap 3-objectif
+act goal-drop
+wait 800
+expect Choisir un objectif

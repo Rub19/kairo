@@ -1,0 +1,64 @@
+import { Theme, Act, Press, T, Small } from "theme.slint";
+import { Data } from "data.slint";
+
+export struct TrayRow { key: string, label: string, note: string, path: string, line: bool }
+
+component TrayLine inherits Rectangle {
+    in property <TrayRow> r;
+    callback pick;
+    height: r.line ? 45px : 36px;
+    accessible-role: button;
+    accessible-label: r.label;
+    accessible-action-default => { root.pick(); }
+    if r.line: Rectangle { x: 10px; y: 4px; width: parent.width - 20px; height: 1px; background: Theme.line; }
+    Rectangle {
+        y: parent.height - 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: p.hover ? Theme.panel2 : transparent;
+        p := Press { clicked => { root.pick(); } }
+        Path {
+            x: 10px;
+            width: 16px;
+            height: 16px;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: r.path;
+            stroke: p.hover ? Theme.accent : Theme.muted;
+            stroke-width: 1.4px;
+        }
+        HorizontalLayout {
+            padding-left: 38px;
+            padding-right: 12px;
+            T { text: r.label; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+            if r.note != "": Small { text: r.note; font-size: 12.5px; vertical-alignment: center; horizontal-stretch: 0; }
+        }
+    }
+}
+
+export component TrayWindow inherits Window {
+    default-font-family: "Sora";
+    no-frame: true;
+    always-on-top: true;
+    title: "Kairo";
+    background: Theme.panel;
+    in property <[TrayRow]> rows;
+    in property <string> version;
+    callback pick(string);
+    width: 304px;
+    height: all.preferred-height;
+    Rectangle { border-width: 1px; border-color: Theme.line; }
+    all := VerticalLayout {
+        padding: 8px;
+        HorizontalLayout {
+            height: 44px;
+            padding-left: 8px;
+            padding-right: 12px;
+            spacing: 10px;
+            VerticalLayout { alignment: center; Image { source: Data.logo; width: 24px; height: 24px; } }
+            T { text: "Kairo"; font-size: 16px; font-weight: 700; vertical-alignment: center; horizontal-stretch: 1; }
+            Small { text: root.version; font-size: 12.5px; vertical-alignment: center; horizontal-stretch: 0; }
+        }
+        for r in root.rows: TrayLine { r: r; pick => { root.pick(r.key); } }
+    }
+}

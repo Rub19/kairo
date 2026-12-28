@@ -1,6 +1,6 @@
 import { Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
 import { ScoreBadge } from "score.slint";
-import { VMini } from "carte.slint";
+import { VMini, VLiveMenuItem } from "carte.slint";
 import { VHeads, VProgress } from "valo_compte.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Data, VDayHead, VDot, VCallout, VRowV, VLiveRow, VLiveTeam, VGearItem, PlayerChip } from "data.slint";
@@ -15,6 +15,7 @@ component Mini {
         pr := Press {
             enabled: root.p.route != "";
             clicked => { Act.act("go:" + root.p.route); }
+            right-clicked => { Act.act("am-ctx:" + root.p.route + "|" + root.p.name); }
         }
         HorizontalLayout {
             padding-left: 4px;
@@ -247,6 +248,7 @@ export component VProfileView inherits Rectangle {
         if Data.vprofile.loading && Data.vprofile.error == "": Skeleton { rows: 7; }
         if !Data.vprofile.loading && Data.vprofile.error == "": VerticalLayout {
             spacing: 6px;
+            if Data.vprofile.note != "": Small { text: Data.vprofile.note; font-size: 14px; wrap: word-wrap; }
             Rectangle {
                 height: 170px;
                 border-radius: 18px;
@@ -898,23 +900,6 @@ export component VMatchView inherits Rectangle {
     }
 }
 
-component VLiveMenuItem inherits Rectangle {
-    in property <string> label;
-    callback tap;
-    height: 34px;
-    border-radius: 7px;
-    background: ip.hover ? Theme.panel2 : transparent;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.tap(); }
-    ip := Press { ring-radius: 7px; clicked => { root.tap(); } }
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        T { text: root.label; font-size: 13.5px; }
-    }
-}
-
 component VLiveRank inherits Rectangle {
     in property <VLiveRow> p;
     HorizontalLayout {
@@ -1320,7 +1305,7 @@ component VGearTile inherits Rectangle {
     }
 }
 
-component VGearPanel inherits Rectangle {
+export component VGearPanel inherits Rectangle {
     background: #050407cc;
     TouchArea { clicked => { Act.act("vlive-gear-close"); } }
     FocusScope {
@@ -1334,8 +1319,9 @@ component VGearPanel inherits Rectangle {
         }
     }
     box := Rectangle {
-        width: min(1140px, root.width - 48px);
-        height: min(760px, root.height - 48px);
+        property <bool> bare: Data.vgear.arms.length == 0;
+        width: min(self.bare ? 620px : 1140px, root.width - 48px);
+        height: min(self.bare ? 150px : 760px, root.height - 48px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: 18px;
@@ -1347,7 +1333,7 @@ component VGearPanel inherits Rectangle {
         HorizontalLayout {
             padding: 22px;
             spacing: 22px;
-            VerticalLayout {
+            if !box.bare: VerticalLayout {
                 width: 200px;
                 alignment: start;
                 spacing: 6px;
@@ -1367,7 +1353,7 @@ component VGearPanel inherits Rectangle {
                 HorizontalLayout {
                     height: 48px;
                     spacing: 12px;
-                    Pic { width: 48px; height: 48px; url: Data.vgear.face; radius: 12px; back: Theme.panel2; }
+                    if !box.bare: Pic { width: 48px; height: 48px; url: Data.vgear.face; radius: 12px; back: Theme.panel2; }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;

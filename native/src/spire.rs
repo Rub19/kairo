@@ -196,7 +196,7 @@ fn show(out: &mut GsData, all: &[Run]) {
         .map(|(k, g)| {
             let w = share(&g);
             let high = g.iter().filter(|r| r.win).map(|r| r.ascension).max();
-            GsMode { title: ss(k), sub: ss(count(g.len())), value: ss(pct0(w)), label: ss(tr!("de victoires", "win rate")), tone: good(w >= 0.5), bar: w as f32, stats: ms(vec![stat(high.map_or("–".into(), |a| a.to_string()), tr!("Ascension gagnée", "Ascension won"), 0)]) }
+            GsMode { art: Default::default(), game: Default::default(), title: ss(k), sub: ss(count(g.len())), value: ss(pct0(w)), label: ss(tr!("de victoires", "win rate")), tone: good(w >= 0.5), bar: w as f32, stats: ms(vec![stat(high.map_or("–".into(), |a| a.to_string()), tr!("Ascension gagnée", "Ascension won"), 0)]) }
         })
         .collect());
     out.games = ms(all

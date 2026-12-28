@@ -1,0 +1,35 @@
+wait 3000
+key Ctrl+2
+waitfor TesteurV|20000
+go v-groupe
+waitfor Inviter ou rejoindre|20000
+wait 1500
+scrollto AmiPrêt|900,500
+wait 800
+snap 1-amis
+rclick AmiPrêt
+wait 500
+expect Voir sa carrière
+expect Inviter dans le groupe
+expect Copier le Riot ID
+expect Voir ses skins
+key Escape
+act vlive-gear:ami1
+waitfor Skins pas encore vus|10000
+snap 1b-skins
+act vlive-gear-close
+go v-groupe
+wait 1000
+act go:v-profil/ami1
+wait 2500
+snap 2-carriere
+snap icone-valo
+key Ctrl+1
+go semaine
+waitfor Ta semaine|10000
+wait 6000
+snap 3-semaine
+act semaine-img
+wait 2500
+snap icone-lol
+wait 2000

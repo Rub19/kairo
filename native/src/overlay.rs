@@ -747,6 +747,23 @@ pub fn grab(on: bool) {
     }
 }
 
+pub fn nudge(dx: f32, dy: f32) {
+    with_win(|win, o| {
+        if (dx, dy) == (0.0, 0.0) {
+            if o.get_grab() {
+                let p = o.get_pos_valo();
+                crate::ov_extra::set_pos("valo", p.x, p.y);
+                apply_pos(o);
+                o.set_grab(false);
+            }
+            return;
+        }
+        let p = o.get_pos_valo();
+        o.set_grab(true);
+        o.set_pos_valo(OvPos { x: drag_to(p.x, dx, win.get_free_w()), y: drag_to(p.y, dy, win.get_free_h()), ..p });
+    });
+}
+
 pub fn set_mouse(x: i32, y: i32, pointer: bool) {
     WIN.with(|w| {
         if let Some(win) = w.borrow().as_ref() {

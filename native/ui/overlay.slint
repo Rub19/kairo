@@ -962,6 +962,7 @@ component OvValo inherits Rectangle {
                 }
                 for p in team.rows: OvValoRow { p: p; mine: team.mine; }
             }
+            if OvG.tab && !OvG.valo.pre: OvText { text: @tr("Garde Tab et utilise les flèches pour déplacer"); color: Ov.label; font-size: 11.5px; height: 16px; }
             if OvG.valo.pre && OvG.valo.picks.length > 0: HorizontalLayout {
                 height: 24px;
                 spacing: 10px;

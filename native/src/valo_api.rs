@@ -355,6 +355,8 @@ fn remember(list: &[VName]) {
     if fresh.is_empty() {
         return;
     }
+    let names = fresh.clone();
+    tokio::task::spawn_blocking(move || names.iter().for_each(|x| crate::public::note_valo(&x.puuid, &x.name, &x.tag)));
     let ids: HashSet<&str> = fresh.iter().map(|x| x.puuid.as_str()).collect();
     let mut all: Vec<Seen> = fresh.clone();
     all.extend(seen_players().into_iter().filter(|x| !ids.contains(x.puuid.as_str())));
@@ -628,6 +630,11 @@ fn keep(c: &mut Matches, id: &str, m: Arc<VMatch>) {
     }
 }
 
+fn note_players(id: &str, m: &VMatch) {
+    let (game, players) = (id.to_string(), m.players.iter().map(|p| p.subject.clone()).collect::<Vec<_>>());
+    tokio::task::spawn_blocking(move || crate::public::note_valo_game(&game, &players));
+}
+
 pub async fn v_match(id: &str) -> Result<Arc<VMatch>, String> {
     static CACHE: Mutex<Matches> = Mutex::new(VecDeque::new());
     static CHAIN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
@@ -637,6 +644,7 @@ pub async fn v_match(id: &str) -> Result<Arc<VMatch>, String> {
     if let Some(m) = crate::net::known_json(&format!("valo:pd:/match-details/v1/matches/{id}:")).and_then(|v| serde_json::from_value::<VMatch>(v).ok()).filter(|m| m.lite.is_none()) {
         let m = Arc::new(m);
         keep(&mut CACHE.lock().unwrap(), id, m.clone());
+        note_players(id, &m);
         return Ok(m);
     }
     let _turn = CHAIN.lock().await;
@@ -650,6 +658,7 @@ pub async fn v_match(id: &str) -> Result<Arc<VMatch>, String> {
                 let m = Arc::new(serde_json::from_value::<VMatch>(v).map_err(|e| e.to_string())?);
                 if m.lite.is_none() {
                     keep(&mut CACHE.lock().unwrap(), id, m.clone());
+                    note_players(id, &m);
                 }
                 return Ok(m);
             }

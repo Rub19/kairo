@@ -70,13 +70,13 @@ pub struct LiveGame {
     pub gear: HashMap<String, LiveGear>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct LiveGear {
     pub arms: HashMap<String, (String, String, String)>,
     pub sprays: Vec<String>,
 }
 
-#[derive(Clone, Default)]
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct LiveP {
     pub puuid: String,
     pub agent: String,
@@ -1144,6 +1144,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         (vec![col(match tab.as_str() { "agents" => "Agent", "roles" => tr!("Rôle", "Role"), _ => tr!("Carte", "Map") }, 0.0), col(tr!("Parties", "Games"), 80.0), col(tr!("Winrate", "Win rate"), 80.0), col("K/D", 70.0), col("ACS", 70.0), col("ADR", 70.0), col("HS", 70.0), col(tr!("Manches", "Rounds"), 90.0), col("RR", 70.0)], table)
     };
     let data = VProfileData {
+        note: ss(if crate::public::only_shared(&who) { tr!("Le jeu est fermé et OP.GG ne connaît pas ce joueur : voici vos parties en commun. Ouvre VALORANT pour voir toute sa carrière.", "The game is closed and OP.GG doesn't know this player: here are your shared games. Open VALORANT to see their full career.") } else { "" }),
         own: a.page() == "v-profil" && a.vself.as_deref() == Some(who.as_str()),
         ask: false,
         loading: false,
@@ -1701,6 +1702,30 @@ fn veiled(p: &LiveP, me: &str) -> bool {
     p.incognito && p.puuid != me
 }
 
+#[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
+struct Worn {
+    p: LiveP,
+    gear: LiveGear,
+    at: i64,
+}
+
+pub fn keep_card(a: &App, card: &str) {
+    crate::jeux_stats::keep_account(a, "valo", "VALORANT", "", &format!("https://media.valorant-api.com/playercards/{card}/smallart.png"));
+}
+
+fn worn_slot(id: &str) -> String {
+    format!("rw-skins-{id}")
+}
+
+fn keep_worn(game: &LiveGame, friends: &Value) {
+    let mates: Vec<&str> = friends["friends"].as_array().into_iter().flatten().filter_map(|f| f["puuid"].as_str()).collect();
+    for p in game.players.iter().filter(|p| !p.incognito && mates.contains(&p.puuid.as_str())) {
+        if let Some(gear) = game.gear.get(&p.puuid).filter(|g| !g.arms.is_empty()) {
+            crate::store::save(&worn_slot(&p.puuid), &Worn { p: p.clone(), gear: gear.clone(), at: crate::text::now_ms() });
+        }
+    }
+}
+
 fn live_menu(id: &str, hidden: bool, me: bool, near: bool) -> Vec<Opt> {
     let all = [("go:v-profil/", tr!("Voir le profil", "View profile"), !hidden), ("vlive-gear:", tr!("Voir tout l'équipement", "View full loadout"), true), ("vlive-inv:", tr!("Inviter dans le groupe", "Invite to party"), !hidden && !me && !near), ("vlive-ami:", tr!("Ajouter en ami", "Add friend"), !hidden && !me), ("vlive-copy:", tr!("Copier le Riot ID", "Copy Riot ID"), !hidden)];
     all.iter().filter(|x| x.2).map(|x| opt(format!("{}{id}", x.0), x.1, false)).collect()
@@ -1714,6 +1739,9 @@ fn close_gear(a: &mut App) {
 
 fn open_gear(a: &mut App, id: &str) {
     a.valo.gear = Some(id.to_string());
+    if a.valo.d.is_none() {
+        vdata_ready(a, |a| render_gear(a));
+    }
     render_gear(a);
     if a.valo.things.is_some() {
         return;
@@ -1730,13 +1758,16 @@ fn open_gear(a: &mut App, id: &str) {
 
 fn render_gear(a: &App) {
     let st = &a.valo;
-    let (Some(id), Some(game), Some(d)) = (&st.gear, &st.live, &st.d) else { return };
-    let Some(p) = game.players.iter().find(|p| &p.puuid == id) else { return };
+    let (Some(id), Some(d)) = (&st.gear, &st.d) else { return };
+    let now = st.live.as_ref().and_then(|g| Some(Worn { p: g.players.iter().find(|p| &p.puuid == id)?.clone(), gear: g.gear.get(id).cloned().unwrap_or_default(), at: 0 }));
+    let live = now.is_some();
+    let Some(Worn { p, gear, at }) = now.or_else(|| crate::store::load(&worn_slot(id))) else {
+        a.data().set_vgear(VLiveGear { open: true, title: ss(tr!("Skins pas encore vus", "Skins not seen yet")), note: ss(tr!("Riot montre les skins d'un joueur seulement pendant une partie avec lui. Joue avec cet ami : Kairo les gardera ici.", "Riot only shows a player's skins during a match with them. Play with this friend and Kairo will keep them here.")), ..Default::default() });
+        return;
+    };
     let hidden = p.incognito && a.vself.as_ref() != Some(&p.puuid);
     let agent = d.agents.get(&p.agent.to_lowercase());
     let name = st.names.get(id).map(|n| n.game_name.clone()).filter(|n| !hidden && !n.is_empty()).or(agent.map(|x| x.name.clone()));
-    let empty = LiveGear::default();
-    let gear = game.gear.get(id).unwrap_or(&empty);
     let thing = |id: &str| st.things.as_ref().and_then(|t| t.get(id)).cloned().unwrap_or_default();
     let mut arms: Vec<(bool, VGearItem)> = d
         .arms
@@ -1757,7 +1788,7 @@ fn render_gear(a: &App) {
         open: true,
         loading: st.things.is_none(),
         title: ss(name.map_or(tr!("Équipement", "Loadout").to_string(), |n| tf!("Équipement : {n}", "Loadout: {n}"))),
-        sub: ss(if hidden { tr!("Joueur masqué", "Hidden player").to_string() } else { agent.map(|x| x.name.clone()).unwrap_or_default() }),
+        sub: ss(if !live { tf!("Vus {}", "Seen {}", crate::text::ago(at)) } else if hidden { tr!("Joueur masqué", "Hidden player").to_string() } else { agent.map(|x| x.name.clone()).unwrap_or_default() }),
         face: ss(agent.map(|x| x.icon.clone()).unwrap_or_default()),
         note: ss(if arms.is_empty() { tr!("Riot n'a pas encore donné les armes de ce joueur. Réessaie dans quelques secondes.", "Riot hasn't shared this player's weapons yet. Try again in a few seconds.") } else { "" }),
         card: ss(if p.card.is_empty() { String::new() } else { format!("https://media.valorant-api.com/playercards/{}/largeart.png", p.card) }),
@@ -1840,6 +1871,10 @@ fn steady(old: &VLiveData, teams: Vec<VLiveTeam>) -> ModelRc<VLiveTeam> {
     old.teams.clone()
 }
 
+fn range(map: &str) -> bool {
+    map.contains("/Poveglia")
+}
+
 pub fn parse_live(m: &Value, pre: bool) -> LiveGame {
     let raw = if pre { m["AllyTeam"]["Players"].as_array() } else { m["Players"].as_array() };
     let ally = m["AllyTeam"]["TeamID"].as_str().unwrap_or_default();
@@ -1849,7 +1884,7 @@ pub fn parse_live(m: &Value, pre: bool) -> LiveGame {
         .flatten()
         .map(|x| LiveP {
             puuid: x["Subject"].as_str().unwrap_or_default().into(),
-            agent: x["CharacterID"].as_str().unwrap_or_default().into(),
+            agent: if range(m["MapID"].as_str().unwrap_or_default()) { String::new() } else { x["CharacterID"].as_str().unwrap_or_default().into() },
             team: if queue == "deathmatch" { String::new() } else { x["TeamID"].as_str().unwrap_or(ally).into() },
             incognito: x["PlayerIdentity"]["Incognito"] == true,
             level: if x["PlayerIdentity"]["HideAccountLevel"] == true { 0 } else { x["PlayerIdentity"]["AccountLevel"].as_i64().unwrap_or(0) },
@@ -1883,10 +1918,11 @@ pub fn load_live(a: &mut App) {
         let mut game = parse_live(&m, pre);
         let id = game.id.clone();
         let gear = format!("/{base}/v1/matches/{id}/loadouts");
-        let (seen, gear) = tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None));
+        let (seen, gear, mates) = tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None), valo("local", "GET", "/chat/v4/friends", None));
         let seen = seen.unwrap_or(Value::Null);
         game.score = if pre { None } else { round_score(&seen, &me) };
         game.gear = gear.map(|g| parse_gear(&g, &game.players)).unwrap_or_default();
+        keep_worn(&game, &mates.unwrap_or(Value::Null));
         let ids: Vec<String> = game.players.iter().map(|p| p.puuid.clone()).collect();
         let parties = v_parties(&seen, &ids, &me).await;
         on_ui(move |a| {
@@ -1916,6 +1952,9 @@ pub fn load_live(a: &mut App) {
             let teams = game.queue != "deathmatch";
             if !pre {
                 a.valo.last = id;
+            }
+            if let Some(card) = game.players.iter().find(|p| p.puuid == me).map(|p| p.card.clone()).filter(|c| !c.is_empty()) {
+                keep_card(a, &card);
             }
             a.valo.parties = parties;
             a.valo.live = Some(game);
@@ -2106,7 +2145,7 @@ pub fn render_live(a: &mut App) {
         text: ss(if pre { tf!("{locked} agent{} verrouillé{} sur {}. Les adversaires apparaîtront au lancement de la partie.", "{locked} agent{} locked{:.0} out of {}. Enemies will show up when the game starts.", crate::lang::s(locked as usize), crate::lang::s(locked as usize), game.players.len()) } else { tr!("Clique sur un joueur pour ouvrir son profil, clic droit pour plus d'actions.", "Click a player to open their profile, right-click for more actions.").to_string() }),
         teams: steady(&old, tlist),
     };
-    crate::overlay::show_valo(Some(data.clone()), pre);
+    crate::overlay::show_valo(Some(data.clone()).filter(|_| !range(&game.map)), pre);
     a.data().set_vlive(data);
 }
 

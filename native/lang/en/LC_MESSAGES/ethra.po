@@ -2165,3 +2165,36 @@ msgstr "Hide absent friends"
 
 msgid "Afficher les amis absents"
 msgstr "Show absent friends"
+
+msgid "Kairo s'affiche sur Discord"
+msgstr "Kairo shows on Discord"
+
+msgid "Tes amis voient ton jeu, ta partie et ton champion sur ton profil Discord. Tu peux changer d'avis dans les paramètres."
+msgstr "Your friends see your game, your match and your champion on your Discord profile. You can change your mind in settings."
+
+msgid "Désactiver"
+msgstr "Turn off"
+
+msgid "Skins de "
+msgstr "Skins of "
+
+msgid "Page Kairo"
+msgstr "Kairo page"
+
+msgid "Personne pour l'instant"
+msgstr "Nobody yet"
+
+msgid "Les joueurs que tu regardes et ceux que tu mets en favori restent ici."
+msgstr "Players you look up and players you favorite stay here."
+
+msgid "Réduire"
+msgstr "Minimize"
+
+msgid "Rétablir"
+msgstr "Restore"
+
+msgid "Agrandir"
+msgstr "Maximize"
+
+msgid "Garde Tab et utilise les flèches pour déplacer"
+msgstr "Hold Tab and use the arrow keys to move"

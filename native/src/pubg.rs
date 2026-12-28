@@ -226,7 +226,7 @@ pub fn stats(out: &mut GsData, v: &Value, recent: bool) {
             let m = sum(data, k);
             (m.games > 0.0).then(|| {
                 let top = m.top10 / m.games;
-                (m.games, GsMode { title: ss(title), sub: ss(count(m.games)), value: ss(fr(m.wins as i64)), label: ss(tf!("victoires, soit {}", "wins, or {}", pct1(m.wins / m.games))), tone: 0, bar: top as f32, stats: ms(vec![stat(d1(m.kills / m.games), tr!("Kills par partie", "Kills per game"), 0), stat(pct1(top), "Top 10", 0)]) })
+                (m.games, GsMode { art: Default::default(), game: Default::default(), title: ss(title), sub: ss(count(m.games)), value: ss(fr(m.wins as i64)), label: ss(tf!("victoires, soit {}", "wins, or {}", pct1(m.wins / m.games))), tone: 0, bar: top as f32, stats: ms(vec![stat(d1(m.kills / m.games), tr!("Kills par partie", "Kills per game"), 0), stat(pct1(top), "Top 10", 0)]) })
             })
         })
         .collect();

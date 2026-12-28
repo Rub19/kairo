@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Duration;
 
 const APP_ID: &str = "1584943298768797878";
+const TOLD: &str = "rw-discord-dit";
 static STATE: AtomicU8 = AtomicU8::new(0);
 
 pub fn status() -> &'static str {
@@ -109,6 +110,42 @@ fn wanted(a: &App) -> Wanted {
     (game, phase, champ, score)
 }
 
+fn may_ask(told: bool, hidden: bool, busy: bool) -> bool {
+    !told && !hidden && !busy
+}
+
+fn ask(a: &App) {
+    let hidden = std::env::var("KAIRO_READONLY").is_ok() && std::env::var("KAIRO_DISCORD").is_err();
+    let busy = crate::welcome::busy(a) || a.data().get_welcome().show;
+    if !may_ask(crate::store::get(TOLD).is_some(), hidden, busy) {
+        return;
+    }
+    crate::store::save(TOLD, &true);
+    if !crate::store::settings().discord_rpc {
+        turn(true);
+        a.data().set_discord_ask(true);
+    }
+}
+
+fn turn(on: bool) {
+    let mut s = crate::store::settings();
+    s.discord_rpc = on;
+    crate::store::save_settings(&s);
+}
+
+pub fn action(a: &mut App, key: &str) -> bool {
+    match key {
+        "discord-keep" => a.data().set_discord_ask(false),
+        "discord-off" => {
+            turn(false);
+            a.data().set_discord_ask(false);
+            a.toast(tr!("Kairo ne s'affiche plus sur Discord. Tu peux le remettre dans les réglages.", "Kairo no longer shows on Discord. You can turn it back on in settings."));
+        }
+        _ => return false,
+    }
+    true
+}
+
 pub fn start() {
     if APP_ID.is_empty() {
         return;
@@ -120,6 +157,9 @@ pub fn start() {
         let mut spoken = crate::lang::en();
         loop {
             std::thread::sleep(Duration::from_secs(if STATE.load(Ordering::SeqCst) == 2 { 15 } else { 5 }));
+            if crate::store::get(TOLD).is_none() {
+                on_ui(|a| ask(a));
+            }
             if !crate::store::settings().discord_rpc {
                 (pipe, last) = (None, None);
                 STATE.store(0, Ordering::SeqCst);
@@ -152,6 +192,12 @@ pub fn start() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asks_once_and_never_in_game() {
+        assert!(may_ask(false, false, false));
+        assert!(!may_ask(true, false, false) && !may_ask(false, true, false) && !may_ask(false, false, true));
+    }
 
     #[test]
     fn frames_and_text() {

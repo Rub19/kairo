@@ -17,6 +17,8 @@ export global Act {
     in-out property <bool> middle;
     in-out property <length> page-y;
     in-out property <length> want-y;
+    in-out property <length> at-x;
+    in-out property <length> at-y;
     in-out property <float> page-move;
     in-out property <int> page-tick;
     callback act(string);
@@ -231,6 +233,8 @@ export component Press inherits Rectangle {
                 }
                 if (e.kind == PointerEventKind.up && e.button == PointerEventButton.right && root.armed-right && self.has-hover) {
                     root.armed-right = false;
+                    Act.at-x = self.absolute-position.x + self.mouse-x;
+                    Act.at-y = self.absolute-position.y + self.mouse-y;
                     root.right-clicked();
                 }
                 if (e.kind == PointerEventKind.up && e.button == PointerEventButton.middle && root.armed-middle && self.has-hover) {

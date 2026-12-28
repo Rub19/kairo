@@ -1,0 +1,101 @@
+import { Theme, Act, Press, Pic, T, Small, SearchBox, Skeleton, Empty, Page, PageHead } from "theme.slint";
+import { Data, VcItem } from "data.slint";
+import { FriendCard, PalZone } from "valo_compte.slint";
+
+component PalTile inherits Rectangle {
+    in property <VcItem> k;
+    height: 56px;
+    border-radius: 12px;
+    background: Theme.panel;
+    PalZone { k: root.k; ring: 12px; }
+    HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 11px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 34px;
+                height: 34px;
+                border-radius: 9px;
+                background: Theme.panel2;
+                if root.k.badge != "": Pic { width: 34px; height: 34px; url: root.k.badge; radius: 9px; }
+                if root.k.badge == "": Path { width: 16px; height: 16px; viewbox-width: 16; viewbox-height: 16; commands: "M8 7.5a2.7 2.7 0 1 0 0-5.4a2.7 2.7 0 1 0 0 5.4M2.800 14c.5-2.900 2.500-4.400 5.200-4.400s4.700 1.500 5.200 4.400"; stroke: Theme.muted; stroke-width: 1.4px; fill: transparent; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 1px;
+            T { text: root.k.name; font-size: 14px; font-weight: 600; overflow: elide; }
+            if root.k.sub != "": Small { text: root.k.sub; font-size: 12.5px; overflow: elide; }
+        }
+        if root.k.star != "": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Rectangle {
+                width: sk.preferred-width + 20px;
+                height: 30px;
+                border-radius: 8px;
+                background: sp.hover ? Theme.line : Theme.panel2;
+                accessible-role: button;
+                accessible-label: @tr("Skins de ") + root.k.name;
+                sp := Press { clicked => { Act.act(root.k.star); } }
+                sk := T { text: "Skins"; font-size: 13px; vertical-alignment: center; horizontal-alignment: center; }
+            }
+        }
+    }
+}
+
+export component PalsView inherits Rectangle {
+    Page {
+        width: 100%;
+        height: 100%;
+        VerticalLayout {
+            spacing: 16px;
+            HorizontalLayout {
+                spacing: 16px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px;
+                    Text { text: @tr("Amis"); font-family: Theme.num; font-size: 26px; font-weight: 700; color: Theme.text; }
+                    if Data.pals.note != "": Small { text: Data.pals.note; font-size: 13.5px; wrap: word-wrap; }
+                }
+                VerticalLayout { alignment: center; SearchBox { placeholder: @tr("Chercher un ami"); key: "am-q:"; width: 260px; } }
+            }
+            if Data.pals.loading: Skeleton { rows: 5; }
+            if Data.pals.empty: Empty { title: @tr("Personne pour l'instant"); text: @tr("Les joueurs que tu regardes et ceux que tu mets en favori restent ici."); }
+            for g in Data.pals.groups: VerticalLayout {
+                spacing: 10px;
+                HorizontalLayout {
+                    spacing: 9px;
+                    alignment: start;
+                    Text { text: g.title; font-family: Theme.num; font-weight: 700; font-size: 18px; color: Theme.text; vertical-alignment: center; }
+                    Small { text: g.sub; font-size: 13.5px; vertical-alignment: center; }
+                }
+                if g.big: big := Rectangle {
+                    property <int> cols: self.width > 1180px ? 3 : self.width > 700px ? 2 : 1;
+                    property <length> cw: (self.width - (cols - 1) * 12px) / cols;
+                    height: max(0px, ceil(g.items.length / cols) * 140px - 12px);
+                    for f[i] in g.items: FriendCard {
+                        x: mod(i, big.cols) * (big.cw + 12px);
+                        y: floor(i / big.cols) * 140px;
+                        width: big.cw;
+                        k: f;
+                    }
+                }
+                if !g.big: small := Rectangle {
+                    property <int> cols: max(1, floor((self.width + 10px) / 270px));
+                    property <length> cw: (self.width - (cols - 1) * 10px) / cols;
+                    height: max(0px, ceil(g.items.length / cols) * 66px - 10px);
+                    for f[i] in g.items: PalTile {
+                        x: mod(i, small.cols) * (small.cw + 10px);
+                        y: floor(i / small.cols) * 66px;
+                        width: small.cw;
+                        k: f;
+                    }
+                }
+            }
+        }
+    }
+}

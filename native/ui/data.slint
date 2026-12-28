@@ -136,7 +136,7 @@ export struct VRowV {
     kpr: string, adr: string, acs: string, hs: string, dm: bool, team1: [PlayerChip], team2: [PlayerChip],
 }
 export struct VWeapon { icon: string, agent: bool, label: string, kills: string, part: string, value: float }
-export struct VProfileData { own: bool,
+export struct VProfileData { own: bool, note: string,
     ask: bool,
     queue-label: string, act: string, acts: [Opt], tris: [VTri], tri-text: string, hits: [string], hs-path: string, hs-text: string, hs-delta: string, hs-tone: int,
     home: HomeData, has-rr: bool, rr: LpData, tips: [string], maps: [Perf], sides: [Stat],
@@ -185,7 +185,7 @@ export struct VArms { loading: bool, error: string, tabs: [Opt], cols: [Col], ro
 export struct VSkin { video: string, pic: string, name: string, sub: string, color: color, owned: bool }
 export struct VCollData { loading: bool, error: string, head: string, note: string, own: [Opt], weapon-label: string, weapons: [Opt], tier-label: string, tiers: [Opt], empty: bool, skins: [VSkin], more: string }
 export struct VcCoin { icon: string, name: string, value: string, trend: string }
-export struct VcItem { video: string, act: string, pic: string, name: string, sub: string, price: string, old: string, off: string, badge: string, star: string, starred: bool, on: bool, wide: bool, mine: bool, color: color }
+export struct VcItem { menu: [Opt], video: string, act: string, pic: string, name: string, sub: string, price: string, old: string, off: string, badge: string, star: string, starred: bool, on: bool, wide: bool, mine: bool, color: color }
 export struct VcLine { act: string, pic: string, art: string, name: string, sub: string, value: string, tag: string, part: float, mine: bool, color: color, items: [VcItem] }
 export struct VcRack { title: string, items: [VcItem] }
 export struct VcData {
@@ -212,7 +212,7 @@ export struct JeuxGun { image: string, name: string, kind: string, ammo: string,
 export struct JeuxData { advice: bool, corners: [Opt], actions: [Opt], rename: bool, loading: bool, error: string, empty: string, button: string, key: string, title: string, text: string, badge: string, search: bool, cats: [Opt], pick-label: string, pick: [Opt], stats: [Stat], cols: [Col], rows: [TRow], cards: [JeuxCard], news: [JeuxCard], news-title: string, picture: string, banner: string, portrait: string, tags: [string], home: bool, flat: bool, wide: bool, longest: int, groups: [JeuxGroup], tall: bool, news-long: bool, color: color, figure: string, lore: string, foot: string, spells: [JeuxSpell], guns: [JeuxGun], bars: [JeuxBar], tiles: bool }
 export struct GsLine { icon: string, title: string, sub: string, value: string, note: string, tone: int, bar: float, wide: bool, route: string, key: string }
 export struct GsList { title: string, note: string, lines: [GsLine] }
-export struct GsMode { title: string, sub: string, value: string, label: string, tone: int, bar: float, stats: [Stat] }
+export struct GsMode { art: string, game: string, title: string, sub: string, value: string, label: string, tone: int, bar: float, stats: [Stat] }
 export struct GsGame { items: [string], icon: string, title: string, sub: string, kda: string, kd: string, kd-tone: int, score: string, result: int, result-text: string, route: string }
 export struct GsData {
     score: HomeData,
@@ -232,6 +232,8 @@ export struct MatchupsData {
 }
 
 export struct FavItem { icon: string, title: string, sub: string, route: string, remove: string }
+export struct PalGroup { title: string, sub: string, big: bool, items: [VcItem] }
+export struct PalData { loading: bool, empty: bool, note: string, groups: [PalGroup] }
 export struct FavSection { title: string, items: [FavItem] }
 export struct FavData { empty: bool, sections: [FavSection] }
 
@@ -291,8 +293,9 @@ export global Data {
     in property <bool> has-account;
     in property <string> acc-avatar;
     in property <string> acc-name;
-    in property <string> acc-tag;
-    in property <string> acc-level;
+    in property <string> acc-sub;
+    in property <bool> acc-pick;
+    in property <[Opt]> acc-menu;
     in property <bool> banner;
     in property <string> banner-title;
     in property <string> banner-text;
@@ -309,6 +312,9 @@ export global Data {
     in-out property <string> duel-note;
     in-out property <string> hist-q;
     in property <HomeHide> home-hide;
+    in property <PalData> pals;
+    in property <bool> pals-view;
+    in-out property <[Opt]> ctx;
     in property <[string]> home-order;
     in property <[Opt]> home-rows;
     in property <bool> home-edit;
@@ -322,6 +328,7 @@ export global Data {
     in property <string> wrap-year;
     in-out property <string> coll-q;
     in-out property <WelcomeData> welcome;
+    in-out property <bool> discord-ask;
     in property <bool> fav-show;
     in property <bool> fav-on;
     in property <[MatchRow]> matches;

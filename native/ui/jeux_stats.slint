@@ -1,6 +1,7 @@
 import { Theme, Act, Press, Pic, T, Small, Num, Primary, Ghost, Seg, Select, Bar, Card, Skeleton, Empty, Page } from "theme.slint";
 import { Data, GsLine, GsList, GsMode, GsGame } from "data.slint";
 import { ScoreBadge } from "score.slint";
+import { GameMark } from "mark.slint";
 import { WrapBanner } from "wrapped.slint";
 
 component DarkStat inherits VerticalLayout {
@@ -196,11 +197,15 @@ component ModeCard inherits Rectangle {
     background: Theme.panel;
     clip: true;
     if root.first: Rectangle { background: @linear-gradient(135deg, Theme.accent.with-alpha(0.20) 0%, Theme.accent.with-alpha(0) 65%); }
+    if m.game != "": Pic { x: parent.width * 0.45; width: parent.width * 0.55; height: 100%; url: m.art; }
+    if m.game != "": Rectangle { background: @linear-gradient(90deg, Theme.panel 45%, Theme.panel.with-alpha(0.72) 100%); }
     VerticalLayout {
         padding: 18px;
         spacing: 8px;
         HorizontalLayout {
-            height: 20px;
+            height: m.game != "" ? 34px : 20px;
+            spacing: 10px;
+            if m.game != "": GameMark { game: m.game; size: 34px; }
             T { text: m.title; font-size: 15px; font-weight: 600; horizontal-stretch: 1; }
             Small { text: m.sub; font-size: 13px; horizontal-stretch: 0; }
         }

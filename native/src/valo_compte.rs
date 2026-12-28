@@ -145,6 +145,7 @@ pub struct CompteState {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 struct Friend {
+    id: String,
     name: String,
     tag: String,
     state: String,
@@ -474,7 +475,7 @@ async fn friends() -> Value {
 fn parse_friends(l: &Value, seen: &Value) -> Vec<Friend> {
     let mut out: Vec<Friend> = list(l)
         .map(|f| {
-            let mut x = Friend { name: t(&f["game_name"]), tag: t(&f["game_tag"]), state: tr!("Pas dans VALORANT", "Not in VALORANT").into(), ..Default::default() };
+            let mut x = Friend { id: t(&f["puuid"]), name: t(&f["game_name"]), tag: t(&f["game_tag"]), state: tr!("Pas dans VALORANT", "Not in VALORANT").into(), ..Default::default() };
             let Some(p) = list(seen).find(|p| p["puuid"] == f["puuid"] && p["product"] == "valorant") else { return x };
             let j = crate::valo_api::decode(p["private"].as_str().unwrap_or_default()).unwrap_or(Value::Null);
             let (m, g, w) = (&j["matchPresenceData"], &j["partyPresenceData"], &j["playerPresenceData"]);
@@ -970,7 +971,10 @@ fn group(a: &App, c: &CompteState, out: &mut VcData) {
     let person = |f: &Friend| {
         let id = format!("{}#{}", f.name, f.tag);
         let here = there.contains(&id);
+        let menu = pal_menu(&f.id, &id, f.online && !here && live);
         VcItem {
+            menu: ms(menu),
+            star: ss(format!("vlive-gear:{}", f.id)),
             act: ss(if f.online && !here && live { format!("vc-ask:{id}") } else { String::new() }),
             name: ss(&id),
             sub: ss(if here { tr!("Dans ton groupe", "In your party") } else { &f.state }),
@@ -986,6 +990,16 @@ fn group(a: &App, c: &CompteState, out: &mut VcData) {
     let (near, away): (Vec<&Friend>, Vec<&Friend>) = c.friends.iter().filter(|f| q.is_empty() || fold(&f.name).contains(&q)).partition(|f| f.online);
     out.friends = ms(near.into_iter().map(&person).collect());
     out.away = ms(away.into_iter().map(&person).collect());
+}
+
+fn pal_menu(puuid: &str, id: &str, ask: bool) -> Vec<crate::Opt> {
+    let all = [
+        (format!("go:v-profil/{puuid}"), tr!("Voir sa carrière", "View career"), !puuid.is_empty()),
+        (format!("vlive-gear:{puuid}"), tr!("Voir ses skins", "View skins"), !puuid.is_empty()),
+        (format!("vc-ask:{id}"), tr!("Inviter dans le groupe", "Invite to party"), ask),
+        (format!("vc-pal-copy:{id}"), tr!("Copier le Riot ID", "Copy Riot ID"), true),
+    ];
+    all.into_iter().filter(|x| x.2).map(|x| opt(x.0, x.1, false)).collect()
 }
 
 pub fn party_state(searching: bool, wait: usize, leader: bool, sec: i64) -> (String, String) {
@@ -1309,6 +1323,10 @@ pub fn render(a: &mut App) {
     if !a.compte.ready || !PAGES.contains(&page.as_str()) {
         return;
     }
+    let card = low(&a.compte.loadout["Identity"]["PlayerCardID"]);
+    if !card.is_empty() {
+        crate::page_valo::keep_card(a, &card);
+    }
     let c = &a.compte;
     let mut out = VcData { error: ss(&c.err), login: c.login, busy: c.busy, who: ss(&c.who), linked: crate::riot_web::account().is_some(), ..Default::default() };
     if let (Some(cat), false, true) = (c.cat.clone(), c.login, c.err.is_empty()) {
@@ -1615,6 +1633,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
             invite(a, &id);
         }
         "vc-ask" => invite(a, &v),
+        "vc-pal-copy" => crate::page_profile::copy_text(a, &v, "Riot ID"),
         "vc-join" => a.compte.code = v,
         "vc-join-go" => {
             let code = a.compte.code.trim().to_uppercase();
@@ -1722,6 +1741,13 @@ mod tests {
         cat.things.insert("c".into(), Thing { kind: "Titre", name: "Faucheur".into(), pic: String::new() });
         assert_eq!(guesses(&cat, "f"), ["a", "b"]);
         assert!(guesses(&cat, "").is_empty());
+    }
+
+    #[test]
+    fn the_friend_menu_only_offers_what_works() {
+        let keys = |ask| pal_menu("p", "Ami#EUW", ask).iter().map(|o| o.key.to_string()).collect::<Vec<_>>();
+        assert_eq!(keys(false), ["go:v-profil/p", "vlive-gear:p", "vc-pal-copy:Ami#EUW"]);
+        assert_eq!(keys(true), ["go:v-profil/p", "vlive-gear:p", "vc-ask:Ami#EUW", "vc-pal-copy:Ami#EUW"]);
     }
 
     #[test]

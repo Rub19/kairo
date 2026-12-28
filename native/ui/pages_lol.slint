@@ -15,6 +15,7 @@ component PlayerName {
         pr := Press {
             enabled: root.p.route != "";
             clicked => { Act.act("go:" + root.p.route); }
+            right-clicked => { Act.act("am-ctx:" + root.p.route + "|" + root.p.name); }
         }
         HorizontalLayout {
             spacing: 4px;
@@ -1406,7 +1407,7 @@ export component HomeView inherits Rectangle {
                         }
                     }
                     for k in Data.home-order: VerticalLayout {
-                        if k == "goal": Card {
+                        if k == "goal" && Data.plus.goal-opts.length > 0: Card {
                             VerticalLayout {
                                 padding: 18px;
                                 spacing: 8px;
@@ -1420,7 +1421,7 @@ export component HomeView inherits Rectangle {
                                 Select { label: Data.plus.goal.key != "" ? @tr("Changer d'objectif") : @tr("Choisir un objectif"); options: Data.plus.goal-opts; }
                             }
                         }
-                        if k == "time": Card {
+                        if k == "time" && Data.plus.times-opts.length > 0: Card {
                             VerticalLayout {
                                 padding: 18px;
                                 spacing: 10px;
@@ -3039,6 +3040,7 @@ component PCard inherits Rectangle {
         enabled: root.c.route != "";
         ring-radius: 14px;
         clicked => { Act.act("go:" + root.c.route); }
+        right-clicked => { Act.act("am-ctx:" + root.c.route + "|" + root.c.name); }
     }
     VerticalLayout {
         padding: 13px;

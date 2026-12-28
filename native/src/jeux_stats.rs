@@ -532,8 +532,20 @@ fn load(a: &mut App) {
                 crate::joueurs::keep(&game, &route, &name, &shown.avatar);
                 a.render_tabs();
             }
+            if fine && a.gs.other.is_none() && a.gs.who.is_none() && !a.gs.data.contains_key("recherche") {
+                let shown = a.data().get_gs();
+                keep_account(a, &game, &shown.name, "", &shown.avatar);
+            }
         });
     });
+}
+
+pub fn keep_account(a: &App, game: &str, name: &str, sub: &str, icon: &str) {
+    let new = [name, sub, icon].map(String::from);
+    if !name.is_empty() && store::load::<[String; 3]>(&format!("rw-compte-{game}")).as_ref() != Some(&new) {
+        store::save(&format!("rw-compte-{game}"), &new);
+        a.render_shell();
+    }
 }
 
 pub fn owner(game: &str) -> Option<String> {
@@ -725,7 +737,7 @@ impl Sum {
     }
 
     fn mode(&self, title: &str) -> GsMode {
-        GsMode { title: ss(title), sub: ss(count(self.n, tr!("partie", "game"))), value: ss(pct0(self.wr())), label: ss(tr!("de victoires", "win rate")), tone: good(self.wr() >= 0.5), bar: self.wr() as f32, stats: ms(vec![stat(d2(self.kda()), "KDA", 0), stat(d1(self.k / self.n.max(1.0)), "Kills", 0), stat(d1(self.d / self.n.max(1.0)), tr!("Morts", "Deaths"), 0)]) }
+        GsMode { art: Default::default(), game: Default::default(), title: ss(title), sub: ss(count(self.n, tr!("partie", "game"))), value: ss(pct0(self.wr())), label: ss(tr!("de victoires", "win rate")), tone: good(self.wr() >= 0.5), bar: self.wr() as f32, stats: ms(vec![stat(d2(self.kda()), "KDA", 0), stat(d1(self.k / self.n.max(1.0)), "Kills", 0), stat(d1(self.d / self.n.max(1.0)), tr!("Morts", "Deaths"), 0)]) }
     }
 }
 
@@ -892,7 +904,7 @@ fn dota(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, now: i
     }
     let mut modes: Vec<(&str, f64, f64)> = modes.into_iter().map(|(k, (g, w))| (k, g, w)).filter(|m| m.1 > 0.0).collect();
     modes.sort_by(|x, y| y.1.total_cmp(&x.1).then(x.0.cmp(y.0)));
-    out.modes = ms(modes.iter().take(4).map(|(name, g, w)| GsMode { title: ss(name), sub: ss(count(*g, tr!("partie", "game"))), value: ss(pct0(w / g)), label: ss(tr!("de victoires", "win rate")), tone: good(w / g >= 0.5), bar: (w / g) as f32, stats: ms(vec![stat(fr(*w as i64), tr!("Victoires", "Wins"), 0), stat(fr((g - w) as i64), tr!("Défaites", "Losses"), 0)]) }).collect());
+    out.modes = ms(modes.iter().take(4).map(|(name, g, w)| GsMode { art: Default::default(), game: Default::default(), title: ss(name), sub: ss(count(*g, tr!("partie", "game"))), value: ss(pct0(w / g)), label: ss(tr!("de victoires", "win rate")), tone: good(w / g >= 0.5), bar: (w / g) as f32, stats: ms(vec![stat(fr(*w as i64), tr!("Victoires", "Wins"), 0), stat(fr((g - w) as i64), tr!("Défaites", "Losses"), 0)]) }).collect());
     let mut best: Vec<&Value> = list(&own).filter(|h| num(&h["games"]) > 0.0).collect();
     best.sort_by(|x, y| num(&y["games"]).total_cmp(&num(&x["games"])));
     let top = best.first().map(|h| num(&h["games"])).unwrap_or(1.0);
@@ -956,7 +968,7 @@ fn fortnite(out: &mut GsData, v: &Value, recent: bool) {
         .filter_map(|(k, title, top, label)| {
             let m = &all[*k];
             let (n, wr) = (num(&m["matches"]), num(&m["winRate"]) / 100.0);
-            (n > 0.0).then(|| (n, GsMode { title: ss(title), sub: ss(count(n, tr!("partie", "game"))), value: ss(fr(num(&m["wins"]) as i64)), label: ss(tf!("tops 1, soit {}", "wins, or {}", pct1(wr))), tone: 0, bar: (num(&m[*top]) / n) as f32, stats: ms(vec![stat(fr(num(&m[*top]) as i64), label, 0), stat(d2(num(&m["kd"])), "K/D", 0), stat(fr(num(&m["kills"]) as i64), "Kills", 0)]) }))
+            (n > 0.0).then(|| (n, GsMode { art: Default::default(), game: Default::default(), title: ss(title), sub: ss(count(n, tr!("partie", "game"))), value: ss(fr(num(&m["wins"]) as i64)), label: ss(tf!("tops 1, soit {}", "wins, or {}", pct1(wr))), tone: 0, bar: (num(&m[*top]) / n) as f32, stats: ms(vec![stat(fr(num(&m[*top]) as i64), label, 0), stat(d2(num(&m["kd"])), "K/D", 0), stat(fr(num(&m["kills"]) as i64), "Kills", 0)]) }))
         })
         .collect();
     modes.sort_by(|x, y| y.0.total_cmp(&x.0));

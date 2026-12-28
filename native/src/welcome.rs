@@ -24,7 +24,7 @@ fn tests() -> bool {
     std::env::var("KAIRO_E2E").is_ok() || std::env::var("KAIRO_SCRIPT").is_ok()
 }
 
-fn busy(a: &App) -> bool {
+pub fn busy(a: &App) -> bool {
     a.data().get_onboard().show || a.phase.as_deref().is_some_and(|p| ["ChampSelect", "InProgress", "Reconnect", "GameStart"].contains(&p)) || matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME"))
 }
 
@@ -136,6 +136,15 @@ pub fn tft(a: &App) {
 
 pub fn tft_splash() -> String {
     format!("{TFT}3b0ebb24308884cb9a4c05ab433ec804ee401081-3840x1458.png")
+}
+
+pub fn back(game: &str) -> String {
+    match game {
+        "lol" => format!("hd:0:0:0:{}", crate::lol::img_splash("Jinx")),
+        "valo" => "hd:0:0:0:https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png".into(),
+        "tft" => format!("hd:0:0:0:{}", tft_splash()),
+        _ => scene(game).splash.to_string(),
+    }
 }
 
 fn scene(game: &str) -> WelcomeData {

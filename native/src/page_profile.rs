@@ -490,7 +490,7 @@ pub fn open_profile(a: &mut App, puuid: Option<String>) {
                 Err(e) => {
                     a.profile.err = e.clone();
                     let ask = a.profile.puuid.is_none() && (e.contains("_CLOSED") || e.starts_with("404"));
-                    a.data().set_profile(ProfileData { ask, error: ss(if ask { crate::public::ask_text("lol") } else { crate::text::friendly_error(&e) }), ..Default::default() });
+                    a.data().set_profile(ProfileData { ask, error: ss(if ask { crate::public::ask_text("lol") } else if a.profile.puuid.is_some() && e.contains("_CLOSED") { tr!("OP.GG ne trouve pas ce joueur. Ouvre League pour voir son profil par le client.", "OP.GG can't find this player. Open League to load their profile from the client.").into() } else { crate::text::friendly_error(&e) }), ..Default::default() });
                 }
             }
         });

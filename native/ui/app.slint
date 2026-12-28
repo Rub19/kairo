@@ -8,8 +8,12 @@ import { WrapView, WrapShareWindow } from "wrapped.slint";
 export { WrapShareWindow }
 import { BandeShareWindow } from "bande.slint";
 export { BandeShareWindow }
+import { TrayWindow } from "tray.slint";
+export { TrayWindow }
 import { HomeView, MatchupsView, FavsView, ClipsView, CollectionView, ProfilePage, MatchPageView, TierListView, ChampionsView, BuildsView, LiveView, ShareCard } from "pages_lol.slint";
-import { VProfileView, VMatchView, VLiveView } from "pages_valo.slint";
+import { VProfileView, VMatchView, VLiveView, VGearPanel } from "pages_valo.slint";
+import { PalsView } from "amis.slint";
+import { VLiveMenuItem } from "carte.slint";
 import { VHomeView, VAgentsView, VAgentView, VMapsView, VMapView, VArmsView, VCollView } from "valo_meta.slint";
 import { SensiView } from "sensi.slint";
 import { ChessView, ReviewView, ProblemView } from "echiquier.slint";
@@ -27,24 +31,34 @@ export { Api, Act, Motion, Theme, Data, OvG }
 
 component WinBtn {
     in property <string> path;
+    in property <string> label;
     in property <bool> close;
     in property <string> key;
-    width: 46px;
+    width: 36px;
     height: 40px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { Act.act(root.key); }
     Rectangle {
-        background: p.hover ? (root.close ? #c42b1c : Theme.ink.with-alpha(0.078)) : transparent;
+        width: 32px;
+        height: 32px;
+        border-radius: 10px;
+        background: p.hover ? (root.close ? #d8453a : Theme.ink.with-alpha(0.09)) : Theme.ink.with-alpha(0.035);
         animate background { duration: Motion.xfast; }
         p := Press {
+            ring-radius: 10px;
             clicked => { Act.act(root.key); }
         }
         Path {
-            width: 10px;
-            height: 10px;
-            viewbox-width: 10;
-            viewbox-height: 10;
+            width: 14px;
+            height: 14px;
+            viewbox-width: 14;
+            viewbox-height: 14;
             commands: root.path;
             stroke: p.hover ? (root.close ? #ffffff : Theme.text) : Theme.muted;
-            stroke-width: 1px;
+            stroke-width: 1.6px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
             fill: transparent;
             animate stroke { duration: Motion.xfast; }
         }
@@ -511,16 +525,19 @@ component Header {
                     HorizontalLayout {
                         WinBtn {
                             key: "win-min";
-                            path: "M0 5.5h10";
+                            label: @tr("Réduire");
+                            path: "M2.5 7h9";
                         }
                         WinBtn {
                             key: "win-max";
-                            path: Data.maximized ? "M2.5 .5h7v7M.5 2.5h7v7h-7z" : "M.5 .5h9v9h-9z";
+                            label: Data.maximized ? @tr("Rétablir") : @tr("Agrandir");
+                            path: Data.maximized ? "M5 2.500h5A1.500 1.500 0 0 1 11.500 4v5M4 5h3.500A1.500 1.500 0 0 1 9 6.500V10A1.500 1.500 0 0 1 7.500 11.500H4A1.500 1.500 0 0 1 2.500 10V6.500A1.500 1.500 0 0 1 4 5z" : "M4.500 2.500h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z";
                         }
                         WinBtn {
                             key: "win-close";
                             close: true;
-                            path: "M.5 .5l9 9M9.5 .5l-9 9";
+                            label: @tr("Fermer");
+                            path: "M3 3l8 8M11 3l-8 8";
                         }
                     }
                 }
@@ -739,6 +756,7 @@ component AccountMenu inherits Rectangle {
                         border-radius: 26px;
                         clip: true;
                         av := Press {
+                            enabled: Data.acc-pick;
                             clicked => {
                                 root.closed();
                                 Act.act("picker-open");
@@ -747,36 +765,31 @@ component AccountMenu inherits Rectangle {
                         Pic { url: Data.acc-avatar; }
                         Rectangle {
                             background: #000000aa;
-                            opacity: av.hover ? 1 : 0;
+                            opacity: av.hover && Data.acc-pick ? 1 : 0;
                             animate opacity { duration: Motion.fast; }
                             Text { text: @tr("Modifier"); font-size: 10px; font-weight: 700; color: white; }
                         }
                     }
                     VerticalLayout {
                         alignment: center;
-                        T { text: Data.acc-name; font-weight: 700; }
-                        Small { text: "#" + Data.acc-tag + @tr(", niveau ") + Data.acc-level; }
+                        horizontal-stretch: 1;
+                        T { text: Data.acc-name; font-weight: 700; font-size: 15px; overflow: elide; }
+                        Small { text: Data.acc-sub; overflow: elide; }
                     }
                 }
-                for it in [{ l: @tr("Mon profil"), k: "go:profil" }, { l: @tr("Changer d'avatar"), k: "picker-open" }, { l: "", k: "" }, { l: "Overlays", k: "go:overlays" }, { l: @tr("Paramètres"), k: "go:reglages" }, { l: "", k: "" }]: Rectangle {
-                    height: it.l == "" ? 9px : 38px;
+                Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.line; } }
+                for it in Data.acc-menu: Rectangle {
+                    height: 38px;
                     border-radius: 8px;
-                    background: ip.hover && it.l != "" ? Theme.panel2 : transparent;
-                    if it.l == "": Rectangle {
-                        height: 1px;
-                        background: Theme.line;
-                    }
+                    background: ip.hover ? Theme.panel2 : transparent;
                     ip := Press {
-                        enabled: it.l != "";
+                        ring-radius: 8px;
                         clicked => {
                             root.closed();
-                            Act.act(it.k);
+                            Act.act(it.key);
                         }
                     }
-                    T {
-                        x: 10px;
-                        text: it.l;
-                    }
+                    T { x: 10px; text: it.label; }
                 }
                 Small {
                     x: 10px;
@@ -1147,36 +1160,53 @@ component Sidebar inherits Rectangle {
             }
         }
         if Data.has-account: Rectangle {
-            height: 50px;
-            border-radius: 12px;
-            background: ap.hover || root.account ? Theme.ink.with-alpha(0.039) : transparent;
-            animate background { duration: Motion.xfast; }
+            height: root.slim ? 50px : 58px;
+            border-radius: 14px;
+            background: root.slim ? transparent : ap.hover || root.account ? Theme.panel2 : Theme.panel;
+            border-width: root.slim ? 0px : 1px;
+            border-color: root.account ? Theme.accent.with-alpha(0.5) : Theme.line-soft;
+            animate background, border-color { duration: Motion.xfast; }
+            accessible-role: button;
+            accessible-label: Data.acc-name;
+            accessible-action-default => { root.account = !root.account; }
             ap := Press {
-                ring-radius: 12px;
+                ring-radius: 14px;
                 clicked => { root.account = !root.account; }
             }
             HorizontalLayout {
-                padding-left: root.slim ? 0px : 8px;
-                padding-right: 8px;
-                spacing: 10px;
-                alignment: root.slim ? center : start;
+                padding-left: root.slim ? 0px : 9px;
+                padding-right: root.slim ? 0px : 12px;
+                spacing: 11px;
+                alignment: root.slim ? center : stretch;
                 VerticalLayout {
                     alignment: center;
-                    Pic {
-                        url: Data.acc-avatar;
-                        width: 34px;
-                        height: 34px;
-                        radius: 17px;
+                    horizontal-stretch: 0;
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        Pic { url: Data.acc-avatar; width: 40px; height: 40px; radius: 11px; back: Theme.panel2; }
+                        if Data.client-on: Rectangle {
+                            x: 31px;
+                            y: 31px;
+                            width: 12px;
+                            height: 12px;
+                            border-radius: 6px;
+                            background: Theme.teal;
+                            border-width: 2.5px;
+                            border-color: Theme.panel;
+                        }
                     }
                 }
                 if !root.slim: VerticalLayout {
                     alignment: center;
                     horizontal-stretch: 1;
-                    T { text: Data.acc-name; font-weight: 700; font-size: 14px; overflow: elide; }
-                    Small { text: "#" + Data.acc-tag; font-size: 12.5px; }
+                    spacing: 1px;
+                    T { text: Data.acc-name; font-weight: 700; font-size: 14.5px; overflow: elide; }
+                    Small { text: Data.acc-sub; font-size: 12.5px; overflow: elide; }
                 }
                 if !root.slim: VerticalLayout {
                     alignment: center;
+                    horizontal-stretch: 0;
                     Chevron { transform-rotation: root.account ? 0deg : 180deg; }
                 }
             }
@@ -1364,6 +1394,30 @@ component Garland inherits Rectangle {
     }
 }
 
+component DiscordAsk inherits Rectangle {
+    width: 380px;
+    height: body.preferred-height;
+    border-radius: 18px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.line;
+    accessible-role: groupbox;
+    accessible-label: @tr("Kairo s'affiche sur Discord");
+    TouchArea { }
+    body := VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        Text { text: @tr("Kairo s'affiche sur Discord"); color: Theme.text; font-family: Theme.num; font-size: 20px; font-weight: 700; }
+        Text { text: @tr("Tes amis voient ton jeu, ta partie et ton champion sur ton profil Discord. Tu peux changer d'avis dans les paramètres."); color: Theme.muted; font-size: 14px; wrap: word-wrap; }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: end;
+            Ghost { label: @tr("Désactiver"); clicked => { Act.act("discord-off"); } }
+            Primary { label: @tr("Garder"); clicked => { Act.act("discord-keep"); } }
+        }
+    }
+}
+
 component Welcome inherits Rectangle {
     property <bool> shown;
     init => { shown = true; }
@@ -1522,6 +1576,31 @@ export component AppWindow inherits Window {
     public function restore-focus() {
         root-scope.focus();
     }
+    public function open-ctx() {
+        ctx.show();
+    }
+    ctx := PopupWindow {
+        x: min(Act.at-x, root.width - 236px);
+        y: min(Act.at-y, root.height - self.height - 12px);
+        width: 224px;
+        height: Data.ctx.length * 34px + 12px;
+        Rectangle {
+            background: Theme.panel;
+            border-width: 1px;
+            border-color: Theme.line;
+            border-radius: 10px;
+            VerticalLayout {
+                padding: 6px;
+                for o in Data.ctx: VLiveMenuItem {
+                    label: o.label;
+                    tap => {
+                        ctx.close();
+                        Act.act(o.key);
+                    }
+                }
+            }
+        }
+    }
     init => {
         Theme.win-w = root.width - root.sw - 10px;
         Theme.win-h = root.height;
@@ -1666,6 +1745,8 @@ export component AppWindow inherits Window {
                     if Data.view == "partie": LiveView { width: 100%; height: 100%; }
                     if Data.view == "overlays" || Data.view == "v-overlays": OverlaysView { width: 100%; height: 100%; }
                     if Data.jeu-view: JeuxView { width: 100%; height: 100%; }
+                    if Data.pals-view: PalsView { width: 100%; height: 100%; }
+                    if Data.view == "v-groupe" && Data.vgear.open: VGearPanel { width: 100%; height: 100%; z: 5; }
                     if Data.stats-view: GameStatsView { width: 100%; height: 100%; }
                     if Data.view == "nouveautes": NewsView { width: 100%; height: 100%; }
                     if Data.view == "reglages": SettingsView { width: 100%; height: 100%; }
@@ -1743,9 +1824,9 @@ export component AppWindow inherits Window {
         }
         if root.account: AccountMenu {
             x: 12px;
-            y: root.height - 392px;
+            y: root.height - self.height - 78px;
             width: 260px;
-            height: 322px;
+            height: Data.acc-menu.length * 38px + 121px;
             closed => { root.account = false; }
         }
         if Data.banner: Reveal {
@@ -1841,6 +1922,10 @@ export component AppWindow inherits Window {
             d: Data.onboard;
         }
         WordBubble { room-w: root.width; room-h: root.height; }
+        if Data.discord-ask: DiscordAsk {
+            x: root.width - self.width - 24px;
+            y: root.height - self.height - 24px;
+        }
         if Data.welcome.show: Welcome {
             width: root.width;
             height: root.height;

@@ -1,0 +1,31 @@
+wait 3000
+go amis
+waitfor AmiLibre|20000
+expect En ligne
+expect Pas dans League
+expect AmiValo
+wait 4000
+snap 1-lol
+rclick AmiLibre
+wait 500
+expect Voir sa page Kairo
+expect Inviter dans le salon
+key Escape
+act am-fav:go:profil/p1
+wait 800
+expect Favoris
+act am-q:parti
+wait 500
+absent AmiLibre
+expect AmiParti
+act am-q:
+go t-amis
+waitfor AmiLibre|10000
+go c-amis
+waitfor AnaSteam|10000
+expect Amis Steam
+wait 1500
+snap 2-cs2
+go e-amis
+waitfor Ce jeu ne donne pas|10000
+snap 3-echecs

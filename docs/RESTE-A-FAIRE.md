@@ -16,14 +16,22 @@ Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE
 
 La 0.7.2 et la 0.7.3 sont publiées depuis le 27 décembre 2026. Demandé par Rub19 pour la 0.7.4 :
 
-- [ ] Statut Discord allumé de base, avec une petite fenêtre qui prévient et un bouton pour le couper. Une fois affiché, on ne redemande plus.
-- [ ] Un meilleur clic droit sur l'icône de Kairo, près de l'heure : un menu aux couleurs de Kairo, avec le logo et des raccourcis (accueil, partie en direct, overlays, paramètres, quitter), au lieu du menu blanc de Windows.
+- [x] Statut Discord allumé de base, avec une petite fenêtre qui prévient et un bouton pour le couper. Codé.
+- [x] Un meilleur clic droit sur l'icône de Kairo, près de l'heure : un menu aux couleurs de Kairo, avec le logo et des raccourcis (accueil, partie en direct, overlays, paramètres, quitter), au lieu du menu blanc de Windows. Codé.
+- [x] Clic droit sur un ami VALORANT, page Groupe : carrière, skins s'il joue dans la même partie, inviter, copier le Riot ID. Codé.
+- [x] Page Amis dans League, TFT et les autres jeux, avec clic droit, et clic droit sur les joueurs dans les parties. Hors d'une partie, Riot ne donne pas les skins équipés d'un ami : Kairo garde ceux vus en partie.
+- [x] Profils des amis et adversaires League et VALORANT quand le jeu est fermé (OP.GG).
+- [x] Compte et image du jeu ouvert en bas à gauche, boutons de fenêtre refaits.
+- [x] Overlay VALORANT : caché au stand de tir, Tab et les flèches pour le déplacer.
+- [x] « Ta semaine » et son image à partager : image et logo de chaque jeu. Codé.
+- [x] Cartes de l'accueil League : « Un seul objectif » et « J'ai le temps ? » pouvaient s'ouvrir sur des listes vides quand les parties ne sont pas chargées. Elles attendent maintenant les parties. À confirmer par Rub19.
 
 **Publier une version**, sur le PC qui a `kairo-updater.key` dans le dossier `.tauri` du compte Windows :
 
 1. `native/Cargo.toml`, `CHANGELOG.md`, `CHANGELOG.en.md`, puis la copie `site/public/data/nouveautes.md` sans les commentaires.
 2. Dans `native` : `cargo test`.
-3. Compiler vite (6 à 8 minutes au lieu de 25) : `CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=134217728 cargo build --release -j 16`. Il faut environ 12 Go de mémoire libre. L'app fait alors 47 Mo au lieu de 39.
+3. Recompiler aussi l'installeur, sinon il garde l'ancien numéro : `cargo build --release` dans `native/setup`.
+   Compiler vite (6 à 8 minutes au lieu de 25) : `CARGO_PROFILE_RELEASE_LTO=off CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16 RUST_MIN_STACK=134217728 cargo build --release -j 16`. Il faut environ 12 Go de mémoire libre. L'app fait alors 47 Mo au lieu de 39.
 4. `powershell -NoProfile -ExecutionPolicy Bypass -File release.ps1 -SkipBuild -Notes "…"` emballe et signe. Contrôler avec `outils/verifier.py` du dépôt privé.
 5. Avec l'accord de Rub19, créer la version sur GitHub avec l'installeur, sa signature, `latest.json` et une copie nommée `Kairo-Setup.exe`.
 6. Vérifier `releases/latest/download/latest.json`, puis mettre le site en ligne.

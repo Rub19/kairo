@@ -186,6 +186,7 @@ fn show(s: &Shown) -> GsData {
         }),
         name: ss(if s.game.is_empty() { tr!("Tous tes jeux", "All your games") } else { annee::label(&s.game) }),
         sub: ss(range(s)),
+        banner: ss(front(s)),
         periods: ms(vec![
             period(Span::Day, "jour", tr!("Aujourd'hui", "Today")),
             period(Span::Week, "0", tr!("Cette semaine", "This week")),
@@ -205,6 +206,7 @@ fn show(s: &Shown) -> GsData {
             .goals
             .iter()
             .map(|(g, goal, won)| GsLine {
+                icon: ss(format!("cover:{g}")),
                 title: ss(annee::label(g)),
                 sub: ss(if *goal == 0 {
                     tr!("Clique pour choisir un objectif", "Click to choose a goal").into()
@@ -249,7 +251,7 @@ fn show(s: &Shown) -> GsData {
         .map(|(g, n, won, counted)| {
             let r = rate(*won, *counted);
             let known = *counted > 0;
-            GsMode { title: ss(annee::label(g)), sub: ss(games_text(*n)), value: ss(if known { pct0(r) } else { "–".into() }), label: ss(tr!("de victoires", "win rate")), tone: if known { good(r >= 0.5) } else { 0 }, bar: r as f32, ..Default::default() }
+            GsMode { art: ss(crate::welcome::back(g)), game: ss(g), title: ss(annee::label(g)), sub: ss(games_text(*n)), value: ss(if known { pct0(r) } else { "–".into() }), label: ss(tr!("de victoires", "win rate")), tone: if known { good(r >= 0.5) } else { 0 }, bar: r as f32, ..Default::default() }
         })
         .collect());
     if s.span != Span::Day {
@@ -278,7 +280,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
     if key == "semaine-img" {
         let s = read(a);
         if s.w.count > 0 {
-            crate::bande::share_card(a, card(&s), at(s.dates[1]), false);
+            crate::bande::share_card(a, card(&s), at(s.dates[1]), crate::offscreen());
         }
         return true;
     }
@@ -310,6 +312,10 @@ fn after(goal: i64) -> i64 {
     STEPS[(STEPS.iter().position(|x| *x == goal).unwrap_or(0) + 1) % STEPS.len()]
 }
 
+fn front(s: &Shown) -> String {
+    s.w.games.first().map(|g| crate::welcome::back(g.0)).unwrap_or_default()
+}
+
 fn card(s: &Shown) -> BandeData {
     BandeData {
         title: ss(match s.span {
@@ -320,13 +326,14 @@ fn card(s: &Shown) -> BandeData {
         }),
         result: ss(games_text(s.w.count)),
         sub: ss(if s.time > 0 { format!("{}, {}", range(s), crate::temps::span(s.time)) } else { range(s) }),
-        splash: ss(""),
+        foot: ss("kairo.ethone.dev"),
+        splash: ss(front(s)),
         players: ms(s
             .w
             .games
             .iter()
             .take(5)
-            .map(|(g, n, won, counted)| BandePlayer { icon: ss(""), name: ss(annee::label(g)), title: ss(if *counted > 0 { pct0(rate(*won, *counted)) } else { "–".into() }), text: ss(games_text(*n)) })
+            .map(|(g, n, won, counted)| BandePlayer { game: ss(g), icon: ss(""), name: ss(annee::label(g)), title: ss(if *counted > 0 { pct0(rate(*won, *counted)) } else { "–".into() }), text: ss(games_text(*n)) })
             .collect()),
     }
 }

@@ -1,3 +1,36 @@
+## 0.7.4, en préparation
+
+### Tes amis, dans tous les jeux
+<!-- amis -->
+Nouvelle page Amis : ceux de League en direct, ceux de Steam, tes favoris et tes joueurs récents. Clic droit : sa page, ses skins, l'inviter ou l'ajouter aux favoris.
+
+### Amis VALORANT : page, skins, invitation
+<!-- v-groupe -->
+Trois boutons sur chaque ami. Riot montre ses skins seulement pendant une partie ensemble : Kairo les garde pour plus tard.
+
+### Le profil des autres joueurs s'ouvre toujours
+Clique sur un ami ou un adversaire dans une partie : Kairo charge son profil avec OP.GG quand le jeu est fermé. Dans VALORANT, si OP.GG ne le connaît pas, tu vois vos parties en commun.
+
+### Ton compte dans chaque jeu
+En bas à gauche, ton pseudo et ton image suivent le jeu ouvert, avec les bons raccourcis.
+
+### Overlay VALORANT plus facile à bouger
+<!-- v-overlays -->
+En partie, garde Tab et utilise les flèches. Il ne s'affiche plus au stand de tir.
+
+### Ta semaine avec les images de tes jeux
+<!-- semaine -->
+Chaque jeu a son image et son logo, sur la page et sur l'image à partager.
+
+### Kairo sur ton profil Discord
+Tes amis voient ton jeu et ta partie. Kairo te prévient la première fois, avec un bouton pour couper.
+
+### Nouveau menu sur l'icône de Kairo
+Clic droit près de l'horloge : partie en direct, ta semaine, overlays et paramètres, aux couleurs de Kairo.
+
+### Accueil League
+Les cartes « Un seul objectif » et « J'ai le temps ? » attendent tes parties avant de s'afficher. Avant, leurs listes pouvaient s'ouvrir vides.
+
 ## 0.7.3, 27 décembre 2026
 
 ### Mises à jour toutes seules

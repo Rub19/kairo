@@ -1,4 +1,4 @@
-import { Theme, Pic } from "theme.slint";
+import { Theme, Pic, Press, T } from "theme.slint";
 import { VDot, VCallout } from "data.slint";
 
 export component VMini inherits Rectangle {
@@ -42,5 +42,22 @@ export component VMini inherits Rectangle {
         background: d.tone == 1 ? #5fd4a8 : #ff5470;
         border-width: 2px;
         border-color: #15131a;
+    }
+}
+
+export component VLiveMenuItem inherits Rectangle {
+    in property <string> label;
+    callback tap;
+    height: 34px;
+    border-radius: 7px;
+    background: ip.hover ? Theme.panel2 : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.tap(); }
+    ip := Press { ring-radius: 7px; clicked => { root.tap(); } }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        T { text: root.label; font-size: 13.5px; }
     }
 }

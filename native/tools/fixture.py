@@ -40,6 +40,12 @@ for i in range(1, 10):
     d[f"lcu:/lol-summoner/v2/summoners/puuid/p{i}"] = {"puuid": f"p{i}", "gameName": f"Joueur{i}", "tagLine": "EUW", "summonerLevel": 50, "profileIconId": 29}
     d[f"lcu:/lol-ranked/v1/ranked-stats/p{i}"] = {"queueMap": {"RANKED_SOLO_5x5": {"tier": "PLATINUM", "division": "III", "leaguePoints": 10, "wins": 10, "losses": 5}}}
     d[f"lcu:/lol-match-history/v1/products/lol/p{i}/matches?begIndex=0&endIndex=19"] = {"games": {"games": [games[1], games[2]] if i in (1, 2) else [dict(g, gameId=g["gameId"] + 1000 * i) for g in games]}}
+d["lcu:/lol-chat/v1/friends"] = [
+    {"puuid": "p1", "gameName": "AmiLibre", "gameTag": "EUW", "icon": 4568, "availability": "chat", "product": "league_of_legends", "summonerId": 11, "lol": {"gameStatus": "outOfGame", "rankedLeagueTier": "GOLD", "rankedLeagueDivision": "II"}},
+    {"puuid": "p2", "gameName": "AmiEnJeu", "gameTag": "EUW", "icon": 29, "availability": "dnd", "product": "league_of_legends", "summonerId": 12, "lol": {"gameStatus": "inGame", "championId": "103", "rankedLeagueTier": "DIAMOND", "rankedLeagueDivision": "IV"}},
+    {"puuid": "p3", "gameName": "AmiValo", "gameTag": "VAL", "icon": 30, "availability": "dnd", "product": "valorant"},
+    {"puuid": "p4", "gameName": "AmiParti", "gameTag": "EUW", "icon": 31, "availability": "offline", "product": ""},
+]
 d["lcu:/lol-summoner/v2/summoners/puuid/me"] = d["lcu:/lol-summoner/v1/current-summoner"]
 d["lcu:/lol-champ-select/v1/session"] = {"localPlayerCellId": 0, "myTeam": [{"cellId": i, "puuid": "me" if i == 0 else f"p{i}", "championId": ids[i], "assignedPosition": ["middle", "jungle", "top", "bottom", "utility"][i], "gameName": ""} for i in range(5)], "theirTeam": [{"cellId": 5 + i, "puuid": "", "championId": ids[5 + i], "assignedPosition": "", "gameName": ""} for i in range(5)]}
 def defi(i, nom, texte, niveau, avant, valeur, apres, cat, **k): return {"id": i, "name": nom, "description": texte, "currentLevel": niveau, "currentThreshold": avant, "currentValue": valeur, "nextThreshold": apres, "nextLevel": "GOLD", "category": cat, "isCapstone": False, "isReverseDirection": False, "retireTimestamp": 0, **k}
