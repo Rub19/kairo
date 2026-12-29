@@ -22,7 +22,7 @@ fn found(key: String, name: &str, tag: &str, sub: String, icon: &str) -> Found {
 }
 
 pub fn page(game: &str) -> Option<String> {
-    ["deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "pubg", "echecs", "tetrio"].contains(&game).then(|| format!("{}stats", crate::page_jeux::home(game).unwrap_or_default().get(..2).unwrap_or_default()))
+    ["deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "pubg", "echecs", "tetrio", "wot", "osu", "wow"].contains(&game).then(|| format!("{}stats", crate::page_jeux::home(game).unwrap_or_default().get(..2).unwrap_or_default()))
 }
 
 pub fn possible(game: &str) -> bool {

@@ -10,7 +10,8 @@ const MAGIC: &[u8; 8] = b"KAIROPK1";
 const TRAILER: usize = 24;
 const NO_WINDOW: u32 = 0x0800_0000;
 const DETACHED: u32 = 0x0000_0008;
-const EXE: &str = "ethra.exe";
+const EXE: &str = "kairo.exe";
+const OLD_EXE: &str = "ethra.exe";
 const DATA_ID: &str = "dev.ethone.ethra";
 const LEGACY: &str = "Ethra";
 
@@ -89,8 +90,10 @@ pub fn stop_app(target: &Target) {
         return;
     }
     let _ = Command::new("taskkill").args(["/IM", EXE]).creation_flags(NO_WINDOW).output();
+    let _ = Command::new("taskkill").args(["/IM", OLD_EXE]).creation_flags(NO_WINDOW).output();
     std::thread::sleep(std::time::Duration::from_millis(1200));
     let _ = Command::new("taskkill").args(["/IM", EXE, "/F"]).creation_flags(NO_WINDOW).output();
+    let _ = Command::new("taskkill").args(["/IM", OLD_EXE, "/F"]).creation_flags(NO_WINDOW).output();
     std::thread::sleep(std::time::Duration::from_millis(500));
 }
 
@@ -275,9 +278,10 @@ fn refresh_icon(exe: &std::path::Path) {
 }
 
 pub fn remove_legacy(target: &Target) {
+    let _ = std::fs::remove_file(target.dir.join(OLD_EXE));
     let dir = target.location(LEGACY).unwrap_or_else(|| target.local.join(LEGACY));
     if dir != target.dir {
-        for name in [EXE, "Ethra.exe", "uninstall.exe"] {
+        for name in [EXE, OLD_EXE, "Ethra.exe", "uninstall.exe"] {
             let _ = std::fs::remove_file(dir.join(name));
         }
         let _ = std::fs::remove_dir(&dir);

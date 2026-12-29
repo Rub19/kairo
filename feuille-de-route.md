@@ -5,6 +5,17 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 4 — déploiement Worker + 3 nouveaux jeux + `kairo.exe`)
+- **Binaire renommé `ethra.exe` → `kairo.exe`** (`native/Cargo.toml`, `native/release.ps1`, `native/e2e/run.ps1`, `native/snap.ps1`, `native/setup/src/engine.rs`, `native/setup/src/main.rs`). L'installeur arrête et supprime automatiquement l'ancien `ethra.exe` ; le dossier de données (`dev.ethone.ethra`) reste identique pour ne perdre aucune donnée.
+- **Tests Rust** : `cargo test` (`379` OK, `0` échec, `3` ignorés).
+- **Worker `kairo` déployé en ligne** sur `https://kairo.ethone.dev` (version `1e6b46af-b041-4040-b054-5b7bfc504c17`). Endpoints testés en direct : `/api/esport-global?game=lol` (`200`), `/api/stats-osu?name=peppy&mode=osu` (`200`), `/api/stats-wot` (`404`, auth OK), `/api/stats-bnet` (`404`, OAuth OK).
+- **3 nouveaux jeux branchés dans l'app Windows** (zéro clé côté joueur, passent tous par le relais `kairo.ethone.dev`) :
+  - **World of Tanks** (`wot`, route `x-stats`, module `native/src/wot.rs`, détection `WorldOfTanks.exe`).
+  - **osu!** (`osu`, route `u-stats`, module `native/src/osu.rs`, détection `osu!.exe`).
+  - **World of Warcraft / Battle.net** (`wow`, route `b-stats`, module `native/src/wow.rs`, détection `Wow.exe`).
+- Intégrés dans `main.rs`, `jeux_stats.rs`, `page_jeux.rs`, `page_misc.rs`, `tabs.rs`, `discord.rs`, `joueurs.rs`, `temps.rs`, `annee.rs`, `update.rs`, `welcome.rs`, `images.rs`, `jeu_lance.rs` et `native/ui/mark.slint` (icônes vectorielles).
+- *Note* : `wot`, `osu` et `wow` réutilisent temporairement des images de fond existantes (`images.rs`) ; à remplacer par leurs visuels dédiés si souhaité.
+
 ### 29 décembre 2026 (lot 3 — relais serveur complets)
 - **Relais Worker ajoutés et testés** (`site/tools/test.mjs` : `ok`) :
   - `site/osu.js` → `/api/stats-osu` (`OSU_CLIENT_ID` / `OSU_CLIENT_SECRET`).

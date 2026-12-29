@@ -1,4 +1,4 @@
-param([string]$Script = "kairo.txt", [string]$Phase = "None", [string]$ValoPhase = "MENUS", [string]$Remove = "", [string]$Variant = "", [switch]$PendantJeu)
+﻿param([string]$Script = "kairo.txt", [string]$Phase = "None", [string]$ValoPhase = "MENUS", [string]$Remove = "", [string]$Variant = "", [switch]$PendantJeu)
 $ErrorActionPreference = "Stop"
 Set-Location (Split-Path $PSScriptRoot)
 if (-not $PendantJeu -and (Get-Process "League of Legends","VALORANT-Win64-Shipping" -ErrorAction SilentlyContinue)) { "Un jeu est ouvert : rien n'est lancé."; exit 2 }
@@ -21,7 +21,7 @@ $env:KAIRO_E2E_LOG = "$out\journal.txt"
 $env:KAIRO_E2E_SNAP = "$out\captures"
 New-Item -ItemType Directory "$out\exports" | Out-Null
 $env:KAIRO_E2E_EXPORT = "$out\exports"
-$app = Start-Process "target\debug\ethra.exe" -PassThru -WindowStyle Hidden
+$app = Start-Process "target\debug\kairo.exe" -PassThru -WindowStyle Hidden
 $app.PriorityClass = "BelowNormal"
 $app.WaitForExit()
 Get-Content "$out\journal.txt" -Encoding utf8

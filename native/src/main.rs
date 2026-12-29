@@ -10,6 +10,9 @@ mod imprimer;
 mod secours;
 mod spire;
 mod pubg;
+mod wot;
+mod osu;
+mod wow;
 mod teamups;
 mod fortnite;
 mod gpu;
@@ -202,6 +205,9 @@ pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
         "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-amis", Tr("Amis", "Friends"), GROUP)],
         "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-amis", Tr("Amis", "Friends"), GROUP), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-problemes", Tr("Problèmes", "Puzzles"), CROWN), ("e-conseils", Tr("Conseils", "Tips"), STAR)],
         "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-amis", Tr("Amis", "Friends"), GROUP)],
+        "wot" => &[("x-stats", Tr("Mes stats", "My stats"), CHART)],
+        "osu" => &[("u-stats", Tr("Mes stats", "My stats"), CHART)],
+        "wow" => &[("b-stats", Tr("Personnage", "Character"), PROFIL)],
         "cod" => &[("w-accueil", Tr("Accueil", "Home"), HOME), ("w-armes", Tr("Armes", "Weapons"), AIM), ("w-atouts", Tr("Atouts", "Perks"), STAR), ("w-classes", Tr("Mes classes", "My classes"), LIST)],
         "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART)],
         "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE)],

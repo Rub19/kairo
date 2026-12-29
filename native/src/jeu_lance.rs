@@ -5,7 +5,7 @@ use std::time::Duration;
 pub static PLAYING: AtomicBool = AtomicBool::new(false);
 static LEAGUE: AtomicBool = AtomicBool::new(false);
 
-const PROGRAMS: [(&str, &str); 49] = [
+const PROGRAMS: [(&str, &str); 52] = [
     ("LeagueClientUx.exe", "lol"),
     ("VALORANT-Win64-Shipping.exe", "valo"),
     ("cs2.exe", "cs2"),
@@ -19,6 +19,9 @@ const PROGRAMS: [(&str, &str); 49] = [
     ("RocketLeague.exe", "rocket"),
     ("SlayTheSpire2.exe", "spire"),
     ("TslGame.exe", "pubg"),
+    ("WorldOfTanks.exe", "wot"),
+    ("osu!.exe", "osu"),
+    ("Wow.exe", "wow"),
     ("cod.exe", "cod"),
     ("cod24-cod.exe", "cod"),
     ("cod23-cod.exe", "cod"),

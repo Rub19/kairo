@@ -185,12 +185,42 @@ const CHESS: Guide = Guide {
     plats: &[("chesscom", "Chess.com"), ("lichess", "Lichess")],
 };
 
+const WOT: Guide = Guide {
+    title: Tr("Voir tes stats World of Tanks", "See your World of Tanks stats"),
+    text: Tr("Écris ton pseudo Wargaming, c'est tout. Aucune clé à saisir : les stats passent par le relais Kairo.", "Type your Wargaming nickname, that's all. No key needed: stats go through the Kairo relay."),
+    steps: [Tr("Choisis ta région (Europe, Amérique du Nord ou Asie).", "Pick your region (Europe, North America or Asia)."), Tr("Écris ton pseudo exact.", "Type your exact nickname."), Tr("Kairo montre ta note, ton winrate et tes chars les plus joués.", "Kairo shows your rating, win rate and most played tanks.")],
+    link: "",
+    name: Tr("Ton pseudo World of Tanks", "Your World of Tanks nickname"),
+    plats: &[("eu", "Europe"), ("na", "Amérique du Nord"), ("asia", "Asie")],
+};
+
+const OSU: Guide = Guide {
+    title: Tr("Voir tes stats osu!", "See your osu! stats"),
+    text: Tr("Écris ton pseudo osu!, c'est tout. Aucune clé à saisir : les stats passent par le relais Kairo.", "Type your osu! username, that's all. No key needed: stats go through the Kairo relay."),
+    steps: [Tr("Choisis ton mode (osu!, taiko, catch ou mania).", "Pick your mode (osu!, taiko, catch or mania)."), Tr("Écris ton pseudo exact.", "Type your exact username."), Tr("Kairo montre ton rang, tes PP, ta précision et tes meilleurs scores.", "Kairo shows your rank, PP, accuracy and top plays.")],
+    link: "",
+    name: Tr("Ton pseudo osu!", "Your osu! username"),
+    plats: &[("osu", "osu!"), ("taiko", "taiko"), ("fruits", "catch"), ("mania", "mania")],
+};
+
+const WOW: Guide = Guide {
+    title: Tr("Voir un personnage World of Warcraft", "See a World of Warcraft character"),
+    text: Tr("Écris royaume-pseudo (ex. Hyjal-Thrall). Aucune clé à saisir : les stats passent par le relais Kairo.", "Type realm-name (e.g. Hyjal-Thrall). No key needed: stats go through the Kairo relay."),
+    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le royaume puis le nom, séparés par un tiret.", "Type the realm then character name, separated by a dash."), Tr("Kairo montre son niveau, son ilvl, sa spécialisation et sa guilde.", "Kairo shows level, item level, spec and guild.")],
+    link: "",
+    name: Tr("Royaume-Pseudo (ex. Hyjal-Thrall)", "Realm-Name (e.g. Hyjal-Thrall)"),
+    plats: &[("eu", "Europe"), ("us", "US"), ("kr", "KR"), ("tw", "TW")],
+};
+
 fn guide(game: &str) -> Option<&'static Guide> {
     match game {
         "echecs" => Some(&CHESS),
         "tetrio" => Some(&TETRIO),
         "dota" => Some(&DOTA),
         "pubg" => Some(&PUBG),
+        "wot" => Some(&WOT),
+        "osu" => Some(&OSU),
+        "wow" => Some(&WOW),
         "cs2" => Some(&STEAM),
         "fortnite" => Some(&FORTNITE),
         "apex" => Some(&APEX),
@@ -273,6 +303,17 @@ fn sources(st: &StatsState) -> Vec<Source> {
     match (game, me, &key) {
         ("echecs", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:echecs:{}:{}", acc.plat, acc.name), job: Job::Chess(acc.plat.clone(), acc.name.trim().to_string()), must: true }),
         ("pubg", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:pubg:{}:{}", acc.plat, acc.name), job: Job::Pubg(acc.name.clone(), acc.plat.clone()), must: true }),
+        ("wot", _, _) if st.ready() => {
+            json("joueur", format!("stats:wot:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}wot"), &[("name", acc.name.trim()), ("region", acc.plat.as_str())]), None, true);
+        }
+        ("osu", _, _) if st.ready() => {
+            json("joueur", format!("stats:osu:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}osu"), &[("name", acc.name.trim()), ("mode", acc.plat.as_str())]), None, true);
+        }
+        ("wow", _, _) if st.ready() => {
+            if let Some((realm, name)) = crate::wow::split_target(&acc.name) {
+                json("joueur", format!("stats:wow:{}:{realm}:{name}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
+            }
+        }
         ("deadlock", Some(id), _) => {
             let who = id.to_string();
             json("moi", format!("stats:dl:moi:{id}"), address(&format!("{DL}/players/steam"), &[("account_ids", who.as_str())]), None, false);
@@ -1368,6 +1409,9 @@ pub fn banner(game: &str) -> String {
     if ["echecs", "tetrio", "pubg"].contains(&game) {
         return format!("hd:500:70:50:cover:{game}-fond");
     }
+    if ["wot", "osu", "wow"].contains(&game) {
+        return format!("hd:500:70:50:cover:{game}");
+    }
     crate::jeux_plus::steam_app(game).map(|app| format!("hd:500:50:30:{}", crate::jeux_plus::banner(app))).unwrap_or_else(|| format!("hd:500:50:42:{}", crate::welcome::FORTNITE))
 }
 
@@ -1383,6 +1427,9 @@ fn build(st: &StatsState) -> GsData {
         "rivals" => "Marvel Rivals",
         "dota" => "Dota 2",
         "pubg" => "PUBG",
+        "wot" => "World of Tanks",
+        "osu" => "osu!",
+        "wow" => "World of Warcraft",
         "rocket" => "Rocket League",
         "spire" => "Slay the Spire 2",
         "echecs" => tr!("Échecs", "Chess"),
@@ -1398,6 +1445,9 @@ fn build(st: &StatsState) -> GsData {
         "rocket" => crate::rocket::stats(&mut out),
         "spire" => crate::spire::stats(&mut out),
         "pubg" => crate::pubg::stats(&mut out, &get("joueur"), st.recent),
+        "wot" => crate::wot::stats(&mut out, &get("joueur")),
+        "osu" => crate::osu::stats(&mut out, &get("joueur")),
+        "wow" => crate::wow::stats(&mut out, &get("joueur")),
         "tetrio" => crate::tetrio::stats(&mut out, &get),
         "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &st.account().plat, st.other.is_none()),
         "apex" => apex(&mut out, &get("joueur")),

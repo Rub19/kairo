@@ -238,7 +238,7 @@ fn main() {
     let exe_name = std::env::current_exe().ok().and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned())).unwrap_or_default();
     if args.first().map(String::as_str) == Some("--pack") {
         let (Some(app), Some(out)) = (args.get(1), args.get(2)) else {
-            eprintln!("kairo-setup --pack <ethra.exe> <Kairo_x.y.z_x64-setup.exe>");
+            eprintln!("kairo-setup --pack <kairo.exe> <Kairo_x.y.z_x64-setup.exe>");
             std::process::exit(2);
         };
         match engine::pack(std::path::Path::new(app), std::path::Path::new(out)) {

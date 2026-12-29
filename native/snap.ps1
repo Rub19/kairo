@@ -1,4 +1,4 @@
-﻿param([string]$Script = "start;go:tierlist;go:champions;go:champion/103/mid;go:overlays;go:reglages;game:valo;game:tft", [int]$Wait = 7000, [string]$Exe = ".\target\debug\ethra.exe", [string]$Seed = "")
+﻿param([string]$Script = "start;go:tierlist;go:champions;go:champion/103/mid;go:overlays;go:reglages;game:valo;game:tft", [int]$Wait = 7000, [string]$Exe = ".\target\debug\kairo.exe", [string]$Seed = "")
 $s = if ($env:KAIRO_SNAP_DIR) { $env:KAIRO_SNAP_DIR } else { "$env:TEMP\kairo_snap" }
 Remove-Item -Recurse -Force $s -ErrorAction SilentlyContinue
 New-Item -ItemType Directory "$s\data" -Force | Out-Null

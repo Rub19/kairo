@@ -1,4 +1,4 @@
-param([string]$Notes = "", [switch]$SkipBuild)
+﻿param([string]$Notes = "", [switch]$SkipBuild)
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
 if (-not $SkipBuild) {
@@ -13,9 +13,9 @@ New-Item -ItemType Directory -Force "release" | Out-Null
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
 $name = "Kairo_${version}_x64-setup.exe"
 $out = Join-Path $PSScriptRoot "release\$name"
-$pack = Start-Process -FilePath "setup\target\release\kairo-setup.exe" -ArgumentList "--pack", "target\release\ethra.exe", "`"$out`"" -Wait -PassThru
+$pack = Start-Process -FilePath "setup\target\release\kairo-setup.exe" -ArgumentList "--pack", "target\release\kairo.exe", "`"$out`"" -Wait -PassThru
 if ($pack.ExitCode -ne 0) { throw "paquet de l'installeur" }
-"{0} : {1:N1} Mo" -f "ethra.exe", ((Get-Item target\release\ethra.exe).Length / 1MB)
+"{0} : {1:N1} Mo" -f "kairo.exe", ((Get-Item target\release\kairo.exe).Length / 1MB)
 "{0} : {1:N1} Mo" -f $name, ((Get-Item $out).Length / 1MB)
 $key = if ($env:KAIRO_SIGN_KEY) { $env:KAIRO_SIGN_KEY } else { Join-Path $HOME ".tauri\kairo-updater.key" }
 if (-not (Test-Path $key)) {
