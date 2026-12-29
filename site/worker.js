@@ -1,6 +1,9 @@
 import { reserve } from "./reserve.js";
 import { count, mesure } from "./mesure.js";
+import { bnetRelay, NAME as BNET_NAME, REGIONS as BNET_REGIONS } from "./bnet.js";
 import { faceit } from "./faceit.js";
+import { esportGlobal, GAMES as PS_GAMES } from "./pandascore.js";
+import { MODES as OSU_MODES, NAME as OSU_NAME, osuRelay } from "./osu.js";
 import { NAME as PUBG_NAME, PLATS, pubg } from "./pubg.js";
 import { NAME as WOT_NAME, REGIONS as WOT_REGIONS, wot } from "./wot.js";
 
@@ -221,6 +224,38 @@ const API = {
       if (e.message === "joueur") throw new Up(404);
       throw e;
     });
+  }],
+  "stats-osu": [600, (q, env) => {
+    const [id, secret] = [env.OSU_CLIENT_ID?.trim(), env.OSU_CLIENT_SECRET?.trim()];
+    if (!id || !secret) throw new Up(501);
+    const [name, mode] = [word(q, "name", OSU_NAME), one(q, "mode", OSU_MODES, "osu")];
+    return osuRelay(id, secret, name, mode).catch((e) => {
+      if (e.message === "joueur") throw new Up(404);
+      if (e.message === "auth") throw new Up(503);
+      if (e.message === "limite") throw new Up(429);
+      throw new Up(502);
+    });
+  }],
+  "stats-bnet": [600, (q, env) => {
+    const [id, secret] = [env.BNET_CLIENT_ID?.trim(), env.BNET_CLIENT_SECRET?.trim()];
+    if (!id || !secret) throw new Up(501);
+    const game = one(q, "game", ["wow"], "wow");
+    const region = one(q, "region", BNET_REGIONS, "eu");
+    const realm = word(q, "realm", /^[a-z0-9'-]{2,40}$/i);
+    const name = word(q, "name", BNET_NAME);
+    return bnetRelay(id, secret, game, region, realm, name).catch((e) => {
+      if (e.message === "joueur") throw new Up(404);
+      if (e.message === "auth") throw new Up(503);
+      if (e.message === "limite") throw new Up(429);
+      throw new Up(502);
+    });
+  }],
+  "esport-global": [900, (q, env) => {
+    const key = env.PANDASCORE_KEY?.trim();
+    if (!key) throw new Up(501);
+    const game = one(q, "game", ["all", ...PS_GAMES], "all");
+    const head = { ...env, PANDASCORE_KEY: "Bearer " + key };
+    return esportGlobal((url) => relay(head, "PANDASCORE_KEY", url, {}, "authorization"), game === "all" ? "" : game);
   }],
   pros: [1800, async (q, env, url) => {
     const list = await (await env.ASSETS.fetch(new URL("/data/pros.json", url))).json();

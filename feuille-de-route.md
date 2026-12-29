@@ -5,6 +5,14 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 3 — relais serveur complets)
+- **Relais Worker ajoutés et testés** (`site/tools/test.mjs` : `ok`) :
+  - `site/osu.js` → `/api/stats-osu` (`OSU_CLIENT_ID` / `OSU_CLIENT_SECRET`).
+  - `site/bnet.js` → `/api/stats-bnet` (`BNET_CLIENT_ID` / `BNET_CLIENT_SECRET`, profil WoW).
+  - `site/pandascore.js` → `/api/esport-global` (`PANDASCORE_KEY`, matchs LoL/CS2/VALORANT/Dota 2/Rocket League).
+- **12 secrets Cloudflare actifs** sur `kairo` : `ADMIN_KEY`, `APEX_KEY`, `BNET_CLIENT_ID`, `BNET_CLIENT_SECRET`, `FACEIT_KEY`, `FORTNITE_KEY`, `OSU_CLIENT_ID`, `OSU_CLIENT_SECRET`, `PANDASCORE_KEY`, `PUBG_KEY`, `STEAM_KEY`, `WG_APP_ID`.
+- *Note* : ces 4 nouveaux relais (`stats-wot`, `stats-osu`, `stats-bnet`, `esport-global`) sont poussés sur `refonte-lol`, pas encore déployés sur Cloudflare (`npx wrangler deploy`) ni reliés à des écrans dédiés dans l'app Windows.
+
 ### 29 décembre 2026 (lot 2)
 - **World of Tanks (relais serveur prêt)** : ajout de `site/wot.js` et de la route `/api/stats-wot` dans `site/worker.js` (utilise `env.WG_APP_ID`, aucune clé côté joueur), avec tests dans `site/tools/test.mjs` (`ok`).
 - **PUBG** (`native/src/pubg.rs`) : extraction de `walkDistance` / `rideDistance` et ajout des cartes **Bilan de survie** (survie moyenne, Top 10 récent, dégâts moyens, distance moyenne) et **Tes cartes récentes** (sans aucun appel API supplémentaire).
