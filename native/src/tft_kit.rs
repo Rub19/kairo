@@ -193,6 +193,30 @@ pub fn paste() -> String {
     arboard::Clipboard::new().and_then(|mut c| c.get_text()).unwrap_or_default()
 }
 
+pub const SHOP_ODDS: [[u8; 5]; 10] = [
+    [100, 0, 0, 0, 0],
+    [100, 0, 0, 0, 0],
+    [75, 25, 0, 0, 0],
+    [55, 30, 15, 0, 0],
+    [45, 33, 20, 2, 0],
+    [30, 40, 25, 5, 0],
+    [19, 30, 40, 10, 1],
+    [18, 25, 32, 22, 3],
+    [15, 20, 25, 30, 10],
+    [5, 10, 20, 40, 25],
+];
+
+pub fn shop_odds(level: usize) -> [u8; 5] {
+    SHOP_ODDS[level.clamp(1, 10) - 1]
+}
+
+pub fn expected_hits(level: usize, cost: usize, rolls: usize) -> f64 {
+    if !(1..=5).contains(&cost) {
+        return 0.0;
+    }
+    rolls as f64 * 5.0 * (shop_odds(level)[cost - 1] as f64 / 100.0)
+}
+
 #[cfg(test)]
 pub fn sample() -> Kit {
     use crate::tft_api::Asset;
@@ -257,5 +281,15 @@ mod tests {
         for bad in ["", "-", "---", "é-é-é-é", "KTL-19", &seal("KTL", "19", "<b>"), &seal("KTL", "99999", "u"), &"A".repeat(CODE_MAX + 1)] {
             assert!(unseal("KTL", "19", bad).is_err());
         }
+    }
+
+    #[test]
+    fn shop_odds_sum_to_100() {
+        assert!(SHOP_ODDS.iter().all(|row| row.iter().map(|&x| x as u16).sum::<u16>() == 100));
+        assert_eq!(shop_odds(8), [18, 25, 32, 22, 3]);
+        assert_eq!(shop_odds(1), [100, 0, 0, 0, 0]);
+        assert_eq!(shop_odds(99), [5, 10, 20, 40, 25]);
+        assert!((expected_hits(8, 4, 10) - 11.0).abs() < 1e-6);
+        assert_eq!(expected_hits(8, 0, 10), 0.0);
     }
 }

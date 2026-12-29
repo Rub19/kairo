@@ -91,6 +91,29 @@ pub fn economy(all: &[Played]) -> Option<crate::GsList> {
     (!lines.is_empty()).then(|| crate::GsList { title: ss(tr!("Ton argent et tes manches", "Your money and your rounds")), note: ss(tr!("Tes victoires selon la valeur de ton équipement au début de la manche.", "Your wins by loadout value at the start of the round.")), lines: ms(lines) })
 }
 
+pub fn premier_maps(all: &[Played]) -> Option<crate::GsList> {
+    let mut by: BTreeMap<String, (usize, usize)> = BTreeMap::new();
+    for g in all {
+        if g.map.is_empty() || g.us == g.them {
+            continue;
+        }
+        let e = by.entry(place(&g.map)).or_default();
+        e.0 += 1;
+        e.1 += usize::from(g.us > g.them);
+    }
+    let mut rows: Vec<(String, usize, usize, f64)> = by.into_iter().filter(|x| x.1 .0 >= 2).map(|(m, (n, w))| (m, n, w, w as f64 / n as f64)).collect();
+    rows.sort_by(|a, b| b.3.total_cmp(&a.3).then_with(|| b.1.cmp(&a.1)));
+    let lines: Vec<crate::GsLine> = rows
+        .into_iter()
+        .take(7)
+        .map(|(m, n, w, r)| {
+            let note = if r >= 0.6 { tr!("À jouer", "Pick") } else if r <= 0.4 { tr!("À bannir", "Ban") } else { tr!("Neutre", "Even") };
+            crate::GsLine { title: ss(m), sub: ss(tf!("{w}V {d}D ({n} parties)", "{w}W {d}L ({n} games)", d = n - w)), value: ss(crate::text::pct0(r)), note: ss(note), tone: crate::good(r >= 0.5), bar: r as f32, ..Default::default() }
+        })
+        .collect();
+    (!lines.is_empty()).then(|| crate::GsList { title: ss(tr!("Bans et picks Premier", "Premier bans and picks")), note: ss(tr!("Classé d'après tes victoires sur les cartes jouées au moins 2 fois.", "Ranked by your wins on maps played at least twice.")), lines: ms(lines) })
+}
+
 pub fn installed() -> bool {
     folder().is_some()
 }
@@ -486,5 +509,14 @@ mod tests {
         assert_eq!(out.stats.row_data(0).unwrap().value, "12 / 6 / 0");
         let gun = out.guns.row_data(0).unwrap();
         assert_eq!((gun.name.as_str(), gun.image.as_str(), gun.ammo.as_str()), ("AK-47", "https://x.test/ak", "En main"));
+    }
+
+    #[test]
+    fn premier_maps_ranks_pick_and_ban() {
+        use slint::Model;
+        let g = |map: &str, us: i64, them: i64| Played { map: map.into(), us, them, ..Default::default() };
+        let l = premier_maps(&[g("de_mirage", 13, 5), g("de_mirage", 13, 9), g("de_inferno", 4, 13), g("de_inferno", 8, 13), g("de_nuke", 13, 1)]).unwrap();
+        let rows: Vec<(String, String)> = l.lines.iter().map(|x| (x.title.to_string(), x.note.to_string())).collect();
+        assert_eq!(rows, [("Mirage".to_string(), "À jouer".to_string()), ("Inferno".to_string(), "À bannir".to_string())]);
     }
 }

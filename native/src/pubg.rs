@@ -65,7 +65,8 @@ fn my_match(v: &Value, id: &str) -> Option<Value> {
     let s = &me["attributes"]["stats"];
     let teams = all.iter().filter(|x| x["type"] == "roster").count();
     Some(json!({"at": a["createdAt"], "mode": a["gameMode"], "map": a["mapName"], "kind": a["matchType"], "secs": a["duration"], "teams": teams,
-        "place": s["winPlace"], "kills": s["kills"], "damage": s["damageDealt"], "assists": s["assists"], "alive": s["timeSurvived"], "downs": s["DBNOs"]}))
+        "place": s["winPlace"], "kills": s["kills"], "damage": s["damageDealt"], "assists": s["assists"], "alive": s["timeSurvived"], "downs": s["DBNOs"],
+        "walk": s["walkDistance"], "ride": s["rideDistance"]}))
 }
 
 pub async fn load(name: &str, plat: &str) -> Result<Value, String> {
@@ -234,11 +235,63 @@ pub fn stats(out: &mut GsData, v: &Value, recent: bool) {
     out.modes = ms(modes.into_iter().map(|m| m.1).collect());
     let line = |title: &str, value: String| GsLine { title: ss(title), value: ss(value), ..Default::default() };
     let share = if t.kills > 0.0 { t.heads / t.kills } else { 0.0 };
-    out.right = ms(vec![GsList {
+    let mut right = vec![GsList {
         title: ss(tr!("Tes records", "Your records")),
         note: ss(""),
         lines: ms(vec![line(tr!("Kills en une partie", "Kills in a game"), fr(t.most as i64)), line(tr!("Kill le plus loin", "Longest kill"), format!("{} m", fr(t.longest.round() as i64))), line(tr!("Kills à la tête", "Headshot kills"), pct1(share)), line(tr!("Kills au total", "Total kills"), fr(t.kills as i64))]),
-    }]);
+    }];
+    if !list.is_empty() {
+        let mut by_map: HashMap<String, (f64, f64, f64, f64)> = HashMap::new();
+        let (mut alive, mut dist, mut top, mut dmg) = (0.0, 0.0, 0.0, 0.0);
+        for g in &list {
+            let e = by_map.entry(map(text(&g["map"]))).or_default();
+            e.0 += 1.0;
+            if num(&g["place"]) == 1.0 {
+                e.1 += 1.0;
+            }
+            if num(&g["place"]) <= 10.0 {
+                e.2 += 1.0;
+                top += 1.0;
+            }
+            let gd = num(&g["damage"]);
+            e.3 += gd;
+            dmg += gd;
+            alive += num(&g["alive"]);
+            dist += num(&g["walk"]) + num(&g["ride"]);
+        }
+        let n = list.len() as f64;
+        let mins = (alive / n / 60.0).round() as i64;
+        let km = dist / n / 1000.0;
+        right.push(GsList {
+            title: ss(tr!("Bilan de survie", "Survival summary")),
+            note: ss(tf!("Sur tes {} dernières parties.", "Across your last {} games.", list.len())),
+            lines: ms(vec![
+                line(tr!("Survie moyenne", "Average survival"), format!("{mins} min")),
+                line(tr!("Top 10 récent", "Recent top 10"), pct1(top / n)),
+                line(tr!("Dégâts moyens", "Average damage"), fr((dmg / n).round() as i64)),
+                line(tr!("Distance moyenne", "Average distance"), format!("{} km", d1(km))),
+            ]),
+        });
+        let mut maps: Vec<(String, f64, f64, f64, f64)> = by_map.into_iter().map(|(k, v)| (k, v.0, v.1, v.2, v.3)).collect();
+        maps.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+        right.push(GsList {
+            title: ss(tr!("Tes cartes récentes", "Your recent maps")),
+            note: ss(""),
+            lines: ms(maps
+                .into_iter()
+                .map(|(name, games, wins, tops, dmgs)| GsLine {
+                    title: ss(name),
+                    sub: ss(tf!("{} · {} dég./partie", "{} · {} dmg/game", count(games), fr((dmgs / games).round() as i64))),
+                    value: ss(pct1(tops / games)),
+                    note: ss(if wins >= 1.0 { tf!("{} vict.", "{} win", fr(wins as i64)) } else { "Top 10".into() }),
+                    tone: good(tops / games >= 0.35),
+                    bar: (tops / games) as f32,
+                    ..Default::default()
+                })
+                .collect()),
+        });
+    }
+    out.right = ms(right);
 }
 
 #[cfg(test)]
@@ -261,6 +314,7 @@ mod tests {
         assert_eq!(s, ["20,0%", "50,0%", "2,00", "250"]);
         let g: Vec<(String, i32)> = out.games.iter().map(|g| (g.title.to_string(), g.result)).collect();
         assert_eq!(g, [("Erangel".to_string(), 1), ("Neuve".into(), 2)]);
+        assert_eq!(out.right.row_count(), 3);
     }
 
     #[test]

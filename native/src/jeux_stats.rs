@@ -1462,8 +1462,12 @@ pub fn render(a: &mut App) {
             out.right = ms(out.right.iter().chain([l]).collect());
         }
         if a.gs.game == "cs2" {
-            if let Some(l) = crate::cs2::economy(&crate::cs2::games()) {
-                out.right = ms(out.right.iter().chain([l]).collect());
+            let cs_games = crate::cs2::games();
+            let mut extra = vec![];
+            extra.extend(crate::cs2::premier_maps(&cs_games));
+            extra.extend(crate::cs2::economy(&cs_games));
+            if !extra.is_empty() {
+                out.right = ms(out.right.iter().chain(extra).collect());
             }
         }
     }

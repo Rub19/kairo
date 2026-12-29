@@ -5,6 +5,14 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 2)
+- **World of Tanks (relais serveur prêt)** : ajout de `site/wot.js` et de la route `/api/stats-wot` dans `site/worker.js` (utilise `env.WG_APP_ID`, aucune clé côté joueur), avec tests dans `site/tools/test.mjs` (`ok`).
+- **PUBG** (`native/src/pubg.rs`) : extraction de `walkDistance` / `rideDistance` et ajout des cartes **Bilan de survie** (survie moyenne, Top 10 récent, dégâts moyens, distance moyenne) et **Tes cartes récentes** (sans aucun appel API supplémentaire).
+- **CS2** (`native/src/cs2.rs`, `native/src/jeux_stats.rs`) : ajout de la carte **Bans et picks Premier** classée selon les victoires par carte (jouée au moins 2 fois).
+- **TFT** (`native/src/tft_kit.rs`) : ajout de la table officielle des probabilités de boutique (`SHOP_ODDS`) et des fonctions `shop_odds` / `expected_hits` pour préparer l'UI/overlay du calculateur.
+- **Secrets Cloudflare (`kairo`)** : `ADMIN_KEY`, `WG_APP_ID`, `OSU_CLIENT_ID` et `OSU_CLIENT_SECRET` ajoutées (9 secrets actifs au total avec `STEAM_KEY`, `FORTNITE_KEY`, `APEX_KEY`, `PUBG_KEY`, `FACEIT_KEY`).
+- **Tests** : `node tools/test.mjs` (`ok`) et `cargo test` (`376` OK, `0` échec, `3` ignorés).
+
 ### 29 décembre 2026
 - **Suppression de `docs/RESTE-A-FAIRE.md`** dans le dépôt public, remplacé par cette feuille de route (`feuille-de-route.md`). Le lien dans [`docs/a-faire/README.md`](docs/a-faire/README.md) a été mis à jour.
 - **Comptes Riot séparés (VALORANT)** :

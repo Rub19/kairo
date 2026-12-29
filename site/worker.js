@@ -2,6 +2,7 @@ import { reserve } from "./reserve.js";
 import { count, mesure } from "./mesure.js";
 import { faceit } from "./faceit.js";
 import { NAME as PUBG_NAME, PLATS, pubg } from "./pubg.js";
+import { NAME as WOT_NAME, REGIONS as WOT_REGIONS, wot } from "./wot.js";
 
 const ROLES = ["top", "jungle", "mid", "adc", "support"];
 const REGIONS = ["euw", "eune", "na", "kr", "br", "tr", "jp", "lan", "las", "oce", "me", "vn", "sg", "tw"];
@@ -197,6 +198,30 @@ const API = {
     return faceit((url, query) => relay(head, "FACEIT_KEY", url, query, "authorization"), steam);
   }],
   "stats-rivals": [600, (q) => rivals(word(q, "name", NAME))],
+  "stats-wot": [600, (q, env) => {
+    const key = env.WG_APP_ID?.trim();
+    if (!key) throw new Up(501);
+    const [name, region] = [word(q, "name", WOT_NAME), one(q, "region", WOT_REGIONS, "eu")];
+    const ask = async (url, query) => {
+      const u = new URL(url);
+      u.search = new URLSearchParams({ ...query, application_id: key }).toString();
+      const r = await fetch(u.toString());
+      if (r.status === 429) throw new Up(429);
+      if (!r.ok) throw new Up(502);
+      const v = await r.json();
+      if (v?.status === "error") {
+        const code = v.error?.message;
+        if (code === "INVALID_APPLICATION_ID") throw new Up(503);
+        if (code === "REQUEST_LIMIT_EXCEEDED") throw new Up(429);
+        throw new Up(502);
+      }
+      return v;
+    };
+    return wot(ask, name, region).catch((e) => {
+      if (e.message === "joueur") throw new Up(404);
+      throw e;
+    });
+  }],
   pros: [1800, async (q, env, url) => {
     const list = await (await env.ASSETS.fetch(new URL("/data/pros.json", url))).json();
     const rows = await Promise.all(list.map((p) => player(p.region, p.jeu, p.tag, false).then((s) => ({ ...p, solo: s.league_stats?.find((l) => l.game_type === "SOLORANKED"), champs: (s.most_champions?.champion_stats || []).slice(0, 3).map((c) => c.id) })).catch(() => null)));
