@@ -1,3 +1,9 @@
+## 0.7.6, 29 décembre 2026
+
+### Des armes Call of Duty plus belles
+<!-- w-armes -->
+Toutes les photos ont maintenant la même lumière et plus de contraste, sur un fond gris neutre. Les armes sont aussi plus grandes sur les cartes.
+
 ## 0.7.5, 29 décembre 2026
 
 ### La recherche montre la carte des joueurs

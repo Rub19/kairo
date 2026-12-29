@@ -1,6 +1,6 @@
 # Reprise de Kairo
 
-État du 29 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. La version 0.7.5 est la dernière publiée. Le site est en ligne.
+État du 29 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. La version 0.7.6 est la dernière publiée. Le site est en ligne.
 
 Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE.md` du dépôt Rub19/kairo, branche `refonte-lol`, et branche tout ».
 
@@ -12,7 +12,7 @@ Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE
 - Dans les essais, ne rien écrire dans les vrais clients de jeu : `KAIRO_READONLY=1` et `KAIRO_OFFSCREEN=1`.
 - Ne jamais recréer un dépôt nommé `ethra` : les anciennes versions de Kairo passent par sa redirection.
 
-## 1. Version 0.7.5, publiée le 29 décembre 2026
+## 1. Versions 0.7.5 et 0.7.6, publiées le 29 décembre 2026
 
 Reste à vérifier dans cette version : les cases vides.
 

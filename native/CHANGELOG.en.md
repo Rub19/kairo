@@ -1,3 +1,9 @@
+## 0.7.6, December 29, 2026
+
+### Better looking Call of Duty weapons
+<!-- w-armes -->
+All photos now share the same lighting and stronger contrast, on a neutral grey background. Weapons are also bigger on the cards.
+
 ## 0.7.5, December 29, 2026
 
 ### Search shows player cards
