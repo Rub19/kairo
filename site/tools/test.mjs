@@ -164,6 +164,10 @@ reply = () => Response.json({ battleTag: "Hero#1234", guildName: "Nephalem", par
 const d3 = await call("stats-bnet?game=d3&region=eu&name=Hero-1234", { BNET_CLIENT_ID: "cid", BNET_CLIENT_SECRET: "bnsec" });
 assert.equal(d3.status, 200);
 assert.equal(JSON.parse(await d3.text()).paragon, 850);
+reply = () => Response.json({ cardCount: 1, cards: [{ name: "Boule de feu", manaCost: 4, text: "<b>Inflige 6 points</b>", image: "" }] });
+const hs = await call("stats-bnet?game=hs&region=eu&name=Fireball", { BNET_CLIENT_ID: "cid", BNET_CLIENT_SECRET: "bnsec" });
+assert.equal(hs.status, 200);
+assert.equal(JSON.parse(await hs.text()).cards[0].text, "Inflige 6 points");
 seen.length = 0;
 reply = () => Response.json([{ id: 77, name: "KC vs G2", videogame: { slug: "lol" }, league: { name: "LEC" }, number_of_games: 3, status: "not_started", opponents: [{ opponent: { name: "KC" } }, { opponent: { name: "G2" } }], results: [{ score: 0 }, { score: 0 }] }]);
 assert.equal((await call("esport-global?game=lol")).status, 501);

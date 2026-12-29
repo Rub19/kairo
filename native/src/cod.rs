@@ -303,11 +303,19 @@ fn ttk_ms(dmg: f64, rpm: f64, hp: f64) -> Option<i64> {
     Some((((shots - 1.0).max(0.0) * 60_000.0) / rpm).round() as i64)
 }
 
-fn gun_notes(kind: &str, e: &Value) -> Vec<slint::SharedString> {
+fn gun_notes(game: &str, kind: &str, e: &Value) -> Vec<slint::SharedString> {
     let mut out: Vec<slint::SharedString> = kind_notes(kind).iter().map(ss).collect();
     let (mag, rpm, dmg) = (e["mag"].as_i64().unwrap_or(0), e["rpm"].as_i64().unwrap_or(0), e["dmg"].as_f64().unwrap_or(0.0));
     if let Some(ms) = ttk_ms(dmg, rpm as f64, 100.0) {
         out.push(ss(tf!("TTK estimé (100 PV) : {ms} ms.", "Estimated TTK (100 HP): {ms} ms.")));
+    }
+    let avg_rpm: Vec<f64> = of(game, kind).iter().filter_map(|x| x["rpm"].as_f64().filter(|v| *v > 0.0)).collect();
+    if rpm > 0 && avg_rpm.len() >= 2 {
+        let mean = avg_rpm.iter().sum::<f64>() / avg_rpm.len() as f64;
+        let diff = ((rpm as f64 - mean) / mean * 100.0).round() as i64;
+        if diff.abs() >= 5 {
+            out.push(ss(if diff > 0 { tf!("Cadence +{diff} % par rapport à la moyenne de la catégorie.", "Fire rate +{diff}% vs category average.") } else { tf!("Cadence {diff} % par rapport à la moyenne de la catégorie.", "Fire rate {diff}% vs category average.") }));
+        }
     }
     if (2..=20).contains(&mag) && ["ar", "smg", "br", "lmg"].contains(&kind) {
         out.push(ss(tf!("Petit chargeur de {mag} balles : pense à un chargeur plus grand.", "Small {mag}-round magazine: consider a bigger one.")));
@@ -362,7 +370,7 @@ fn class_notes(c: &Class) -> Vec<slint::SharedString> {
         out.push(tr!("Ghost te cache des drones UAV, utile quand tu restes au même endroit.", "Ghost hides you from UAVs, useful when you hold a spot.").into());
     }
     if let Some((k, e)) = slot("prim") {
-        out.extend(gun_notes(k, e).into_iter().map(|x| x.to_string()));
+        out.extend(gun_notes(g, k, e).into_iter().map(|x| x.to_string()));
     }
     out.truncate(5);
     out.into_iter().map(ss).collect()
@@ -452,7 +460,7 @@ fn page(s: &State) -> CodData {
             }
             out.stats = ms(st);
             out.bars = ms(bars(&s.game, e));
-            out.notes = ms(gun_notes(kind, e));
+            out.notes = ms(gun_notes(&s.game, kind, e));
             let full = text(&e["n"]);
             out.apex = ms(of(&s.game, "att").iter().filter(|x| text(&x["w"]).split(", ").any(|w| w == full)).map(|x| item(String::new(), "att", x)).collect::<Vec<_>>());
             out.others = ms(of(&s.game, kind).iter().enumerate().filter(|(_, x)| text(&x["n"]) != full).map(|(i, x)| item(format!("go:w-arme/{}~{kind}~{i}", s.game), kind, x)).take(8).collect::<Vec<_>>());

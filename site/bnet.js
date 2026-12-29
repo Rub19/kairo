@@ -1,5 +1,5 @@
 export const REGIONS = ["eu", "us", "kr", "tw"];
-export const GAMES = ["wow", "sc2", "d3"];
+export const GAMES = ["wow", "sc2", "d3", "hs"];
 export const NAME = /^[\p{L}\p{N}_'#\-:]{2,40}$/u;
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
@@ -100,6 +100,29 @@ export async function d3Profile(ask, region, battletag) {
   };
 }
 
+export async function hsCards(ask, region, query) {
+  const reg = REGIONS.includes(region) ? region : "eu";
+  const host = `https://${reg}.api.blizzard.com`;
+  const v = await ask(`${host}/hearthstone/cards?locale=fr_FR&textFilter=${encodeURIComponent(query)}&pageSize=8`);
+  const list = Array.isArray(v?.cards) ? v.cards : [];
+  if (!list.length) throw new Error("joueur");
+  const clean = (s) => String(s || "").replace(/<[^>]+>/g, "").trim();
+  return {
+    game: "hs",
+    name: query,
+    region: reg,
+    count: num(v.cardCount),
+    cards: list.slice(0, 8).map((c) => ({
+      name: String(c.name || ""),
+      cost: num(c.manaCost),
+      attack: c.attack !== undefined ? num(c.attack) : null,
+      health: c.health !== undefined ? num(c.health) : null,
+      text: clean(c.text),
+      image: String(c.image || ""),
+    })),
+  };
+}
+
 export async function bnetRelay(clientId, clientSecret, game, region, realm, name) {
   if (!GAMES.includes(game)) throw new Error("inconnu");
   const tok = await bearer(clientId, clientSecret);
@@ -116,5 +139,6 @@ export async function bnetRelay(clientId, clientSecret, game, region, realm, nam
   };
   if (game === "sc2") return sc2Profile(ask, region, realm, name);
   if (game === "d3") return d3Profile(ask, region, name);
+  if (game === "hs") return hsCards(ask, region, name);
   return wowProfile(ask, region, realm, name);
 }

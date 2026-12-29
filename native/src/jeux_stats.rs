@@ -205,10 +205,10 @@ const OSU: Guide = Guide {
 
 const WOW: Guide = Guide {
     title: Tr("Voir un profil Battle.net", "See a Battle.net profile"),
-    text: Tr("WoW : royaume-pseudo (Hyjal-Thrall). SC2 : sc2:royaume:id. Diablo III : d3:BattleTag#1234. Aucune clé à saisir.", "WoW: realm-name (Hyjal-Thrall). SC2: sc2:realm:id. Diablo III: d3:BattleTag#1234. No key needed."),
-    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le format du jeu voulu (WoW, SC2 ou Diablo III).", "Type the format for the game you want (WoW, SC2 or Diablo III)."), Tr("Kairo lit le profil officiel via le relais Kairo.", "Kairo reads the official profile through the Kairo relay.")],
+    text: Tr("WoW : Hyjal-Thrall · SC2 : sc2:1:id · Diablo III : d3:Tag#1234 · Hearthstone : hs:carte. Aucune clé.", "WoW: Hyjal-Thrall · SC2: sc2:1:id · Diablo III: d3:Tag#1234 · Hearthstone: hs:card. No key."),
+    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le format du jeu voulu (WoW, SC2, D3 ou Hearthstone).", "Type the format for the game you want (WoW, SC2, D3 or Hearthstone)."), Tr("Kairo lit les données officielles via le relais Kairo.", "Kairo reads official data through the Kairo relay.")],
     link: "",
-    name: Tr("Hyjal-Thrall · sc2:1:id · d3:Tag#1234", "Hyjal-Thrall · sc2:1:id · d3:Tag#1234"),
+    name: Tr("Hyjal-Thrall · sc2:1:id · d3:Tag#1234 · hs:Fireball", "Hyjal-Thrall · sc2:1:id · d3:Tag#1234 · hs:Fireball"),
     plats: &[("eu", "Europe"), ("us", "US"), ("kr", "KR"), ("tw", "TW")],
 };
 
@@ -329,6 +329,9 @@ fn sources(st: &StatsState) -> Vec<Source> {
                 }
                 Some(crate::wow::Target::D3(tag)) => {
                     json("joueur", format!("stats:d3:{}:{tag}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "d3"), ("region", acc.plat.as_str()), ("name", tag.as_str())]), None, true);
+                }
+                Some(crate::wow::Target::Hs(q)) => {
+                    json("joueur", format!("stats:hs:{}:{q}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "hs"), ("region", acc.plat.as_str()), ("name", q.as_str())]), None, true);
                 }
                 None => {}
             }

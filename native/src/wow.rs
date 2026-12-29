@@ -6,10 +6,18 @@ pub enum Target {
     Wow(String, String),
     Sc2(String, String),
     D3(String),
+    Hs(String),
 }
 
 pub fn parse_target(input: &str) -> Option<Target> {
     let clean = input.trim();
+    if let Some(rest) = clean.strip_prefix("hs:").or_else(|| clean.strip_prefix("HS:")) {
+        let q = rest.trim();
+        if q.len() >= 2 && q.len() <= 32 {
+            return Some(Target::Hs(q.into()));
+        }
+        return None;
+    }
     if let Some(rest) = clean.strip_prefix("sc2:").or_else(|| clean.strip_prefix("SC2:")) {
         let (realm, id) = rest.split_once(':').or_else(|| rest.split_once('-'))?;
         let (r, i) = (realm.trim(), id.trim());
@@ -62,6 +70,27 @@ pub fn stats(out: &mut GsData, v: &Value) {
             ]);
             out.right = ms(vec![GsList { title: ss("StarCraft II"), note: ss(""), lines: ms(vec![line(tr!("Meilleur 1v1", "Best 1v1"), if text(&v["bestSolo"]).is_empty() { "–".into() } else { text(&v["bestSolo"]).into() }), line(tr!("Niveau Swarm", "Swarm level"), fr(num(&v["achievementPoints"]) as i64))]) }]);
         }
+        "hs" => {
+            out.note = ss(tr!("Données officielles Battle.net (Hearthstone), lues par le relais Kairo.", "Official Battle.net data (Hearthstone), read through the Kairo relay."));
+            out.sub = ss(tf!("Hearthstone · {}", "Hearthstone · {}", text(&v["region"]).to_uppercase()));
+            out.rank = ss(tf!("{} résultat(s)", "{} result(s)", fr(num(&v["count"]) as i64)));
+            out.games = ms(v["cards"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|c| {
+                    let atk = c["attack"].as_i64().map(|a| format!("{a}/")).unwrap_or_default();
+                    let hp = c["health"].as_i64().map(|h| h.to_string()).unwrap_or_default();
+                    GsGame {
+                        title: ss(text(&c["name"])),
+                        sub: ss(text(&c["text"])),
+                        kda: ss(tf!("{} mana", "{} mana", num(&c["cost"]) as i64)),
+                        kd: ss(if !atk.is_empty() || !hp.is_empty() { format!("{atk}{hp}") } else { String::new() }),
+                        ..Default::default()
+                    }
+                })
+                .collect());
+        }
         "d3" => {
             out.note = ss(tr!("Données officielles Battle.net (Diablo III), lues par le relais Kairo.", "Official Battle.net data (Diablo III), read through the Kairo relay."));
             out.sub = ss(format!("Diablo III · {}", text(&v["region"]).to_uppercase()));
@@ -111,6 +140,7 @@ mod tests {
         assert!(matches!(parse_target("Hyjal-Thrall"), Some(Target::Wow(r, n)) if r == "hyjal" && n == "thrall"));
         assert!(matches!(parse_target("sc2:1:12345"), Some(Target::Sc2(r, i)) if r == "1" && i == "12345"));
         assert!(matches!(parse_target("d3:Hero#1234"), Some(Target::D3(t)) if t == "Hero-1234"));
+        assert!(matches!(parse_target("hs:Fireball"), Some(Target::Hs(q)) if q == "Fireball"));
         assert!(parse_target("seul").is_none());
         let mut out = GsData::default();
         stats(&mut out, &json!({"game": "wow", "name": "Thrall", "realm": "Hyjal", "region": "eu", "level": 80, "itemLevel": 635, "faction": "Horde", "race": "Orc", "class": "Chaman", "spec": "Amélioration", "guild": "Horde", "achievementPoints": 12000}));

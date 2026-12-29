@@ -5,6 +5,11 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 8 — Hearthstone, comparaison CoD, release 0.7.8)
+- **Hearthstone sur Battle.net** (`site/bnet.js`, `site/worker.js`, `native/src/wow.rs`, `native/src/jeux_stats.rs`) : recherche de cartes officielles via `hs:<carte>`.
+- **Call of Duty — comparaison de cadence** (`native/src/cod.rs`) : écart en % par rapport à la moyenne de la catégorie sur la fiche arme.
+- **Version `0.7.8`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`, signature et publication sur GitHub Releases + redéploiement du site + installation locale `kairo.exe`.
+
 ### 29 décembre 2026 (lot 7 — finitions : Battle.net SC2/D3, visuels dédiés, MCP, alertes bureau, CoD TTK, Rivals FR)
 - **Battle.net élargi** (`site/bnet.js`, `site/worker.js`, `native/src/wow.rs`, `native/src/jeux_stats.rs`) : prise en charge de **World of Warcraft**, **StarCraft II** (`sc2:realm:id`) et **Diablo III** (`d3:BattleTag#1234`) via `/api/stats-bnet`.
 - **Visuels dédiés** (`native/assets/games/{wot,osu,wow,minecraft}.webp`, `native/src/images.rs`, `native/src/welcome.rs`) : 4 bannières originales 800×450 WebP intégrées à la place des fonds temporaires.

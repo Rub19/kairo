@@ -445,7 +445,7 @@ mod tests {
         let routes = |t| parse_news(t).into_iter().flat_map(|p| p.2).map(|b| b.route.to_string()).filter(|r| !r.is_empty()).collect::<Vec<_>>();
         let all = routes(CHANGES);
         assert_eq!(all, routes(CHANGES_EN));
-        let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio", "cod"];
+        let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio", "cod", "wot", "osu", "wow", "minecraft"];
         let known = |r: &str| ["semaine", "offerts", "v-passe"].contains(&r) || r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
         assert!(all.len() > 20 && all.iter().all(|r| known(r)), "{all:?}");
     }

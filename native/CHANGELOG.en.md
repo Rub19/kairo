@@ -1,3 +1,21 @@
+## 0.7.8, December 29, 2026
+
+### Four new games and full Battle.net support
+<!-- x-stats -->
+World of Tanks, osu!, Battle.net (World of Warcraft, StarCraft II, Diablo III, Hearthstone) and Minecraft join Kairo with dedicated cover art, icons and zero API keys required for players.
+
+### VALORANT: separated accounts, cache and masked players
+<!-- v-partie -->
+Hidden names, ranks, wins, form, stats, likely parties and levels are now shown in the public build. You can also keep the UI pinned to a chosen VALORANT account while the game runs on another one, with per-account offline cache.
+
+### Upgrades for PUBG, CS2, Dota 2, TFT, CoD, Chess and TETR.IO
+<!-- t-chances -->
+Survival summary and recent maps on PUBG, Premier bans and picks on CS2, objective timings on Dota 2, shop odds calculator on TFT, shareable codes for Call of Duty classes and VALORANT/CS2 sheets, estimated TTK and fire-rate comparison on CoD, PGN export on the chess board, recent average on TETR.IO and multi-game pro matches (PandaScore).
+
+### Quality of life: kairo.exe, software rendering, colorblind, alerts and MCP
+<!-- reglages/apparence -->
+The app binary is now kairo.exe (old ethra.exe is removed automatically). Added software rendering fallback for laptop black screens, light mode in game, colorblind mode in overlays, opt-in Windows desktop alerts and a local MCP server (kairo.exe --mcp).
+
 ## 0.7.7, December 29, 2026
 
 ### The welcome screen opens right away
