@@ -27,13 +27,14 @@ rclick Valo2
 wait 400
 click Ajouter en ami
 waitfor Mode lecture seule|5000
-absent Valo7
+expect Valo7
 scrollto Valo9|700,500
 wait 600
 scrollto Valo9|700,500
-expect Stats masquées
-rclick Joueur masqué
+absent Stats masquées
+absent Joueur masqué
+rclick Valo7
 wait 500
 expect Voir tout l'équipement
-absent Voir le profil
+expect Voir le profil
 snap 04-masque

@@ -35,9 +35,13 @@ pub fn rows(a: &App) -> Vec<Opt> {
     if game == "valo" {
         let all = riot_web::everyone();
         let now = a.vself.clone().unwrap_or_default();
+        let pinned = riot_web::chosen().is_some();
         let mut out: Vec<Opt> = all.iter().map(|x| row(format!("compte:{}", x.puuid), &x.name, &format!("#{}", x.tag), x.puuid == now)).collect();
         if let Some((n, t)) = public::saved("valo").filter(|_| !all.is_empty() && !out.iter().any(|x| x.on)) {
             out.insert(0, row(String::new(), &n, &format!("#{t}"), true));
+        }
+        if pinned {
+            out.push(row("compte:auto".into(), tr!("Suivre le jeu", "Follow the game"), "", false));
         }
         out.push(row("vc-login".into(), tr!("Ajouter un compte Riot", "Add a Riot account"), "", false));
         return out;
@@ -64,6 +68,15 @@ pub fn action(a: &mut App, key: &str) -> bool {
     let game = a.game.clone();
     match game.as_str() {
         "valo" => {
+            if id == "auto" {
+                riot_web::free();
+                a.compte = Default::default();
+                crate::valo_api::forget();
+                a.toast(tr!("Suivi du compte ouvert dans le jeu", "Following the in-game account"));
+                a.reload();
+                a.render_shell();
+                return true;
+            }
             if a.vself.as_deref() == Some(id) {
                 return true;
             }

@@ -1,0 +1,59 @@
+# Feuille de route de Kairo
+
+Journal des modifications et liste des tâches à faire sur Kairo (`Rub19/kairo`, branche `refonte-lol`).
+Dernière mise à jour : 29 décembre 2026.
+
+## Journal des modifications
+
+### 29 décembre 2026
+- **Suppression de `docs/RESTE-A-FAIRE.md`** dans le dépôt public, remplacé par cette feuille de route (`feuille-de-route.md`). Le lien dans [`docs/a-faire/README.md`](docs/a-faire/README.md) a été mis à jour.
+- **Comptes Riot séparés (VALORANT)** :
+  - `native/src/riot_web.rs` : le compte choisi (`rw-valo-choisi` / `riot-choisi.json`) et les comptes vus en jeu (`rw-valo-vus` / `riot-vus.json`) sont maintenant enregistrés sans aucun jeton ni cookie. `settle()` ne réinitialise plus le choix quand une partie est en cours ou qu'un autre compte est ouvert.
+  - `native/src/comptes.rs` : ajout de la ligne « Suivre le jeu » (`compte:auto`) pour revenir au suivi automatique.
+  - `native/src/page_valo.rs` : `poll_valo` garde `a.vself` sur le compte choisi et enregistre tout compte vu dans le jeu ; `load_live` et `render_live` utilisent toujours le compte du jeu (`riot_web::here()`), avec `as_account()` pour ne jamais mélanger les sessions.
+  - `native/src/valo_compte.rs` : objectif de rang (`rw-vgoal-<puuid>`) séparé par compte, et `a.render_shell()` appelé tout de suite après une connexion `vc-login` pour rafraîchir le menu des comptes sans relancer Kairo.
+- **Zéro clé côté utilisateur (relais serveur `kairo.ethone.dev`)** :
+  - Vérifié sur Cloudflare (`kairo`) : `STEAM_KEY`, `FORTNITE_KEY`, `APEX_KEY`, `PUBG_KEY` et `FACEIT_KEY` sont déjà configurées côté serveur. Seule `ADMIN_KEY` reste à poser pour `/admin`.
+  - `native/src/jeux_stats.rs` : retrait des champs/liens demandant une clé personnelle sur les écrans CS2, Fortnite et Apex, et messages d'erreur adaptés.
+- **Version publique — joueurs masqués et niveaux visibles (VALORANT, Partie en direct)** :
+  - **Pseudos cachés visibles** : dans `native/src/page_valo.rs`, Kairo demande désormais les Riot ID de tous les joueurs (`v_names`), y compris ceux qui ont `Incognito = true`, et affiche leur nom, leur `#tag`, le lien vers leur profil, leur équipement nommé, et les actions du clic droit (inviter, ajouter en ami, copier le Riot ID).
+  - **Valeurs cachées visibles** : `veiled()` renvoie toujours `false`. Le rang, le meilleur rang, les victoires, le taux de victoire, le nombre de parties, la forme récente (5 dernières), les stats récentes (HS, K/D), la moyenne d'équipe et les groupes probables sont maintenant affichés pour tous les joueurs en public.
+  - **Niveau du compte visible** : `parse_live` lit toujours `PlayerIdentity.AccountLevel` même lorsque `HideAccountLevel` vaut `true`, et `render_live` ne masque plus le niveau. Si Riot n'envoie aucun niveau (`0`), Kairo affiche `niveau masqué`.
+  - **Tests mis à jour** : tests unitaires de `native/src/page_valo.rs` et scénarios e2e `native/e2e/valo-direct.txt` et `native/e2e/comptes.txt`.
+- **Rappel de règle Riot** : afficher les pseudos, rangs, stats et niveaux des joueurs masqués dans la version publique va à l'encontre des règles de confidentialité du portail développeur Riot (choix assumé de Rub19, noté ici pour mémoire).
+- **Note pour LoL** : en mode streamer sur League of Legends, le client local n'envoie tout simplement pas le pseudo des joueurs anonymes ; il n'est donc pas lu par `ov_extra.rs` / `page_builds.rs` (seules les données envoyées localement par le client sont utilisées).
+
+### Versions précédentes déjà publiées
+- **0.7.7 (29 décembre 2026)** : accueil immédiat, sauvegarde automatique des parties pour tous les jeux (VALORANT, League, TFT, Deadlock, Dota 2, Marvel Rivals, Fortnite, PUBG), priorité aux images de la page ouverte, mode petite fenêtre.
+- **0.7.5 / 0.7.6 (29 décembre 2026)** : Call of Duty (jeux installés, armes, atouts, classes), plusieurs comptes, marché nocturne VALORANT, profils VALORANT plus complets, conseils en partie, sélection auto de la carte graphique économe sur PC portable.
+- **0.7.4** : overlays plein écran et Alt+M, partie en direct VALORANT, boutique Fortnite, sensi et viseurs lus automatiquement, matchs pro, jeux offerts centralisés, page Amis et profils jeu fermé.
+- **0.7.2 / 0.7.3** : mises à jour automatiques, menu des jeux, Nouveautés, souhaits, passe et groupe VALORANT, anglais complet.
+
+## À faire maintenant
+
+### Priorité 1 — Vérifications en vrai des ajouts du 29 décembre
+- [ ] **Comptes Riot séparés** (codé, 374 tests unitaires OK) : vérifier en vrai avec deux comptes Riot que le jeu ouvert sur B laisse tout le reste sur A (y compris après redémarrage) et que « Partie en direct » suit bien B. Ancienne spec : [`docs/a-faire/comptes-riot.md`](docs/a-faire/comptes-riot.md).
+- [ ] **Cache par puuid** pour boutique/missions/passe VALORANT lors d'un changement de compte jeu fermé (complément de `comptes-riot.md`).
+
+### Priorité 2 — Vérifications en vrai
+- [ ] Sauvegarde automatique après une vraie partie dans chaque jeu (0.7.7).
+- [ ] Connexion d'un deuxième compte Riot et partage d'un viseur (VALORANT fermé).
+- [ ] Coller dans VALORANT un code de viseur copié depuis Kairo (tester hors Europe).
+- [ ] Alt+M, overlay VALORANT en fenêtré plein écran, passage au stand de tir.
+- [ ] Call of Duty : détection Battle.net et anciens jeux lancés.
+- [ ] Écran noir chez un ami sur PC portable (réglage NVIDIA DXGI / fallback logiciel).
+- [ ] Overlays LoL, rôles ennemis en sélection (patch 27.1), page Défis, carte « Où tu meurs », annonces vocales.
+- [ ] Overlay Rocket League dans une vraie partie (`TAStatsAPI.ini`, port 49123, noms d'arènes).
+- [ ] PUBG : demande de hausse de limite (10 → 100 RPM), voir [`docs/PUBG-A-FAIRE.md`](docs/PUBG-A-FAIRE.md).
+- [ ] Site `kairo.ethone.dev` : secret `ADMIN_KEY` sur Cloudflare, mentions légales (`site/public/legal.js`), relecture conditions FACEIT.
+
+### Priorité 3 — Évolutions proposées (à valider par Rub19 avant de coder)
+- Voir le plan détaillé par jeu (existant + nouveaux jeux candidats) et choisir les lots à lancer.
+- Suivre la refonte **League of Legends: New Dawn** annoncée pour 2027 (changement du client).
+
+## Repères utiles
+- Règles techniques et pièges Slint : [`HANDOFF-RUST.md`](HANDOFF-RUST.md)
+- Étude des jeux et APIs : [`docs/JEUX.md`](docs/JEUX.md)
+- Overlays : [`docs/OVERLAYS.md`](docs/OVERLAYS.md)
+- Idées précédentes : [`docs/IDEES.md`](docs/IDEES.md), [`docs/IDEES-2.md`](docs/IDEES-2.md)
+- Historique et feuille de route antérieure : [`docs/ROADMAP.md`](docs/ROADMAP.md)

@@ -114,25 +114,25 @@ struct Guide {
 
 const STEAM: Guide = Guide {
     title: Tr("Tes vraies stats Counter-Strike", "Your real Counter-Strike stats"),
-    text: Tr("Kairo lit déjà ces stats pour toi. Tu peux aussi utiliser ta propre clé Steam : il lit tes kills, ta précision, tes armes et tes cartes depuis tes débuts.", "Kairo already reads these stats for you. You can also use your own Steam key: it reads your kills, accuracy, weapons and maps since you started."),
-    steps: [Tr("Ouvre la page des clés Steam et connecte-toi.", "Open the Steam key page and sign in."), Tr("Dans « Nom de domaine », écris kairo, puis valide.", "Under \"Domain Name\", type kairo, then confirm."), Tr("Copie la clé et colle-la ici. Ne la donne à personne.", "Copy the key and paste it here. Don't give it to anyone.")],
-    link: "https://steamcommunity.com/dev/apikey",
+    text: Tr("Kairo lit déjà ces stats pour toi : aucune clé à saisir. Il lit tes kills, ta précision, tes armes et tes cartes depuis tes débuts.", "Kairo already reads these stats for you: no key needed. It reads your kills, accuracy, weapons and maps since you started."),
+    steps: [Tr("Garde Steam ouvert sur ce PC.", "Keep Steam open on this PC."), Tr("Mets « Détails des jeux » en public dans ton profil Steam.", "Set \"Game details\" to public in your Steam profile."), Tr("Kairo charge tes stats CS2 et FACEIT automatiquement.", "Kairo loads your CS2 and FACEIT stats automatically.")],
+    link: "",
     name: Tr("", ""),
     plats: &[],
 };
 const FORTNITE: Guide = Guide {
     title: Tr("Voir tes stats Fortnite", "See your Fortnite stats"),
-    text: Tr("Écris ton pseudo Epic, c'est tout. Tes stats doivent être publiques dans Fortnite.", "Type your Epic name, that's all. Your stats must be public in Fortnite."),
-    steps: [Tr("Dans Fortnite, ouvre les paramètres de confidentialité du compte.", "In Fortnite, open the account privacy settings."), Tr("Rends tes stats de carrière publiques.", "Make your career stats public."), Tr("Écris ton pseudo Epic ici. La clé n'est pas obligatoire.", "Type your Epic name here. The key is optional.")],
-    link: "https://dash.fortnite-api.com/account",
+    text: Tr("Écris ton pseudo Epic, c'est tout. Aucune clé à saisir : tes stats doivent seulement être publiques dans Fortnite.", "Type your Epic name, that's all. No key needed: your stats only need to be public in Fortnite."),
+    steps: [Tr("Dans Fortnite, ouvre les paramètres de confidentialité du compte.", "In Fortnite, open the account privacy settings."), Tr("Rends tes stats de carrière publiques.", "Make your career stats public."), Tr("Écris ton pseudo Epic ici et valide.", "Type your Epic name here and confirm.")],
+    link: "",
     name: Tr("Ton pseudo Epic", "Your Epic name"),
     plats: &[("epic", "Epic"), ("psn", "PlayStation"), ("xbl", "Xbox")],
 };
 const APEX: Guide = Guide {
     title: Tr("Voir ton rang et tes légendes", "See your rank and legends"),
-    text: Tr("Écris ton pseudo EA, c'est tout. Les stats viennent d'Apex Legends Status.", "Type your EA name, that's all. The stats come from Apex Legends Status."),
-    steps: [Tr("Écris ton pseudo EA, même si tu joues sur Steam.", "Type your EA name, even if you play on Steam."), Tr("Choisis ta plateforme.", "Pick your platform."), Tr("La clé n'est pas obligatoire.", "The key is optional.")],
-    link: "https://apexlegendsapi.com/auth",
+    text: Tr("Écris ton pseudo EA, c'est tout. Aucune clé à saisir : les stats passent par le relais Kairo.", "Type your EA name, that's all. No key needed: stats go through the Kairo relay."),
+    steps: [Tr("Écris ton pseudo EA, même si tu joues sur Steam.", "Type your EA name, even if you play on Steam."), Tr("Choisis ta plateforme.", "Pick your platform."), Tr("Valide pour charger ton rang et tes légendes.", "Confirm to load your rank and legends.")],
+    link: "",
     name: Tr("Ton pseudo EA", "Your EA name"),
     plats: &[("PC", "PC"), ("PS4", "PlayStation"), ("X1", "Xbox")],
 };
@@ -427,14 +427,14 @@ async fn run(job: Job) -> Result<Value, String> {
 
 fn explain(game: &str, e: &str) -> String {
     match e.split(' ').next().unwrap_or_default() {
-        "401" => tr!("La clé est refusée. Vérifie que tu l'as copiée en entier.", "The key was refused. Check that you copied all of it.").into(),
+        "401" => tr!("Le service des stats a refusé l'accès. Réessaie plus tard.", "The stats service refused access. Try again later.").into(),
         "403" if game == "fortnite" => tr!("Tes stats Fortnite sont privées. Dans le jeu, ouvre les paramètres de confidentialité du compte et rends tes stats de carrière publiques.", "Your Fortnite stats are private. In the game, open the account privacy settings and make your career stats public.").into(),
-        "403" if game == "cs2" => tr!("Steam refuse. Vérifie ta clé, et mets « Détails des jeux » en public dans la confidentialité de ton profil Steam.", "Steam refused. Check your key, and set \"Game details\" to public in your Steam profile privacy settings.").into(),
-        "403" => tr!("Le site refuse ta clé. Vérifie-la, ou relie ton compte Discord au site s'il le demande.", "The site refused your key. Check it, or link your Discord account to the site if it asks for it.").into(),
+        "403" if game == "cs2" => tr!("Steam refuse l'accès. Mets « Détails des jeux » en public dans la confidentialité de ton profil Steam.", "Steam refused access. Set \"Game details\" to public in your Steam profile privacy settings.").into(),
+        "403" => tr!("Le site des stats refuse l'accès. Vérifie que ton profil est bien public.", "The stats site refused access. Check that your profile is public.").into(),
         "404" if game == "pubg" => tr!("Joueur introuvable. Écris ton pseudo avec les mêmes majuscules que dans le jeu, et vérifie ta plateforme.", "Player not found. Type your name with the same capital letters as in the game, and check your platform.").into(),
         "404" => tr!("Joueur introuvable. Vérifie ton pseudo et ta plateforme.", "Player not found. Check your name and platform.").into(),
         "501" if game == "pubg" => tr!("PUBG n'est pas encore ouvert sur le site Kairo. Réessaie plus tard.", "PUBG isn't available on the Kairo site yet. Try again later.").into(),
-        "501" => tr!("Ces stats ne sont pas encore ouvertes sur le site Kairo. Tu peux mettre ta propre clé avec le bouton Modifier.", "These stats aren't available on the Kairo site yet. You can use your own key with the Edit button.").into(),
+        "501" => tr!("Ces stats ne sont pas encore disponibles sur le serveur Kairo. Réessaie plus tard.", "These stats aren't available on the Kairo server yet. Try again later.").into(),
         "429" => tr!("Trop de demandes d'un coup. Attends une minute, puis réessaie.", "Too many requests at once. Wait a minute, then try again.").into(),
         "format" => tr!("Le site a répondu quelque chose d'inattendu. Réessaie plus tard.", "The site returned something unexpected. Try again later.").into(),
         c if c.len() == 3 && c.starts_with('5') => tr!("Le site des stats est en panne. Réessaie plus tard.", "The stats site is down. Try again later.").into(),

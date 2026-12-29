@@ -8,8 +8,8 @@ wait 9000
 expect Valo1
 absent Tu commences
 snap 00-direct
-scrollto Joueur masqué|900,600
-expect niveau masqué
+scrollto Valo7|900,600
+expect niv. 87
 scrollto Ton équipement|900,600
 wait 1500
 snap 01-equipement

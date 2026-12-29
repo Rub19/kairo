@@ -161,17 +161,22 @@ pub fn poll() {
             }
             if game == "valo" || (settings().ov_valo && running) {
                 let s = valo("session", "GET", "", None).await.ok();
-                let puuid = s.and_then(|v| v["puuid"].as_str().map(String::from)).filter(|x| !x.is_empty());
+                let puuid = s.as_ref().and_then(|v| v["puuid"].as_str().map(String::from)).filter(|x| !x.is_empty());
                 let seen = match &puuid {
                     Some(_) => valo("local", "GET", "/chat/v4/presences", None).await.unwrap_or(Value::Null),
                     None => Value::Null,
                 };
-                let here = if crate::riot_web::chosen().is_some() { crate::net::valo_here().await } else { None };
-                let playing = here.as_ref().is_some_and(|h| matches!(phase_of(&seen, h).1.as_str(), "PREGAME" | "INGAME"));
-                let puuid = match &here {
-                    Some(h) if crate::riot_web::settle(h, playing) => here.clone(),
-                    _ => puuid,
-                };
+                let here = crate::net::valo_here().await;
+                if let Some(h) = &here {
+                    let known = crate::riot_web::known(h).filter(|x| !x.name.is_empty());
+                    if known.is_none() {
+                        if let Some(n) = crate::riot_web::as_account(h.clone(), v_names(std::slice::from_ref(h))).await.ok().and_then(|l| l.into_iter().next()) {
+                            crate::riot_web::note_seen(crate::riot_web::Account { puuid: h.clone(), name: n.game_name, tag: n.tag_line, region: s.as_ref().and_then(|v| v["region"].as_str()).unwrap_or_default().into(), dir: String::new() });
+                        }
+                    } else if let Some(x) = known {
+                        crate::riot_web::note_seen(x);
+                    }
+                }
                 let on = here.or(puuid.clone());
                 let presence = on.as_ref().map(|p| phase_of(&seen, p));
                 let score = on.as_ref().and_then(|p| round_score(&seen, p));
@@ -1842,8 +1847,8 @@ fn worn_skin<'a>(d: &'a VD, skin: &str, chroma: &str) -> Option<(&'a Skin, &'a s
     }
 }
 
-fn veiled(p: &LiveP, me: &str) -> bool {
-    p.incognito && p.puuid != me
+fn veiled(_p: &LiveP, _me: &str) -> bool {
+    false
 }
 
 #[derive(Clone, Default, serde::Serialize, serde::Deserialize)]
@@ -1863,7 +1868,7 @@ fn worn_slot(id: &str) -> String {
 
 fn keep_worn(game: &LiveGame, friends: &Value) {
     let mates: Vec<&str> = friends["friends"].as_array().into_iter().flatten().filter_map(|f| f["puuid"].as_str()).collect();
-    for p in game.players.iter().filter(|p| !p.incognito && mates.contains(&p.puuid.as_str())) {
+    for p in game.players.iter().filter(|p| mates.contains(&p.puuid.as_str())) {
         if let Some(gear) = game.gear.get(&p.puuid).filter(|g| !g.arms.is_empty()) {
             crate::store::save(&worn_slot(&p.puuid), &Worn { p: p.clone(), gear: gear.clone(), at: crate::text::now_ms() });
         }
@@ -1927,7 +1932,7 @@ fn render_gear(a: &App) {
         a.data().set_vgear(VLiveGear { open: true, title: ss(tr!("Skins pas encore vus", "Skins not seen yet")), note: ss(tr!("Riot montre les skins d'un joueur seulement pendant une partie avec lui. Joue avec cet ami : Kairo les gardera ici.", "Riot only shows a player's skins during a match with them. Play with this friend and Kairo will keep them here.")), ..Default::default() });
         return;
     };
-    let hidden = p.incognito && a.vself.as_ref() != Some(&p.puuid);
+    let hidden = false;
     let agent = d.agents.get(&p.agent.to_lowercase());
     let name = st.names.get(id).map(|n| n.game_name.clone()).filter(|n| !hidden && !n.is_empty()).or(agent.map(|x| x.name.clone()));
     let thing = |id: &str| st.things.as_ref().and_then(|t| t.get(id)).cloned().unwrap_or_default();
@@ -1949,7 +1954,7 @@ fn render_gear(a: &App) {
 }
 
 fn reach(a: &mut App, id: &str, friend: bool) {
-    let open = a.valo.live.as_ref().is_some_and(|g| g.players.iter().any(|p| p.puuid == id && !p.incognito));
+    let open = a.valo.live.as_ref().is_some_and(|g| g.players.iter().any(|p| p.puuid == id));
     let name = a.valo.names.get(id).filter(|n| open && !n.game_name.is_empty()).cloned();
     let (Some(n), Some(me)) = (name, a.vself.clone()) else { return a.toast(tr!("Le Riot ID de ce joueur n'est pas disponible", "This player's Riot ID isn't available")) };
     if a.valo.sending {
@@ -2059,7 +2064,7 @@ pub fn parse_live(m: &Value, pre: bool) -> LiveGame {
             agent: if range(m["MapID"].as_str().unwrap_or_default()) { String::new() } else { x["CharacterID"].as_str().unwrap_or_default().into() },
             team: if queue == "deathmatch" { String::new() } else { x["TeamID"].as_str().unwrap_or(ally).into() },
             incognito: x["PlayerIdentity"]["Incognito"] == true,
-            level: if x["PlayerIdentity"]["HideAccountLevel"] == true { 0 } else { x["PlayerIdentity"]["AccountLevel"].as_i64().unwrap_or(0) },
+            level: x["PlayerIdentity"]["AccountLevel"].as_i64().unwrap_or(0),
             locked: if pre { Some(x["CharacterSelectionState"] == "locked") } else { None },
             card: x["PlayerIdentity"]["PlayerCardID"].as_str().unwrap_or_default().to_lowercase(),
             title: x["PlayerIdentity"]["PlayerTitleID"].as_str().unwrap_or_default().to_lowercase(),
@@ -2077,26 +2082,30 @@ pub fn load_live(a: &mut App) {
         }
         return;
     }
-    let Some(me) = a.vself.clone() else { return };
+    let Some(me) = crate::riot_web::here().map(|x| x.puuid).or_else(|| a.vself.clone()) else { return };
     spawn(async move {
         let pre = phase == "PREGAME";
         let base = if pre { "pregame" } else { "core-game" };
-        let r: Result<Value, String> = async {
-            let p = valo("glz", "GET", &format!("/{base}/v1/players/{me}"), None).await?;
-            valo("glz", "GET", &format!("/{base}/v1/matches/{}", p["MatchID"].as_str().unwrap_or_default()), None).await
-        }
+        let (r, seen, gear, mates) = crate::riot_web::as_account(me.clone(), async {
+            let r: Result<Value, String> = async {
+                let p = valo("glz", "GET", &format!("/{base}/v1/players/{me}"), None).await?;
+                valo("glz", "GET", &format!("/{base}/v1/matches/{}", p["MatchID"].as_str().unwrap_or_default()), None).await
+            }
+            .await;
+            let Ok(m) = r else { return (Err(String::new()), Value::Null, Err(String::new()), Ok(Value::Null)) };
+            let game = parse_live(&m, pre);
+            let gear = format!("/{base}/v1/matches/{}/loadouts", game.id);
+            let (seen, gear, mates) = tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None), valo("local", "GET", "/chat/v4/friends", None));
+            (Ok(game), seen.unwrap_or(Value::Null), gear, mates)
+        })
         .await;
-        let Ok(m) = r else { return };
-        let mut game = parse_live(&m, pre);
+        let Ok(mut game) = r else { return };
         let id = game.id.clone();
-        let gear = format!("/{base}/v1/matches/{id}/loadouts");
-        let (seen, gear, mates) = tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None), valo("local", "GET", "/chat/v4/friends", None));
-        let seen = seen.unwrap_or(Value::Null);
         game.score = if pre { None } else { round_score(&seen, &me) };
         game.gear = gear.map(|g| parse_gear(&g, &game.players)).unwrap_or_default();
         keep_worn(&game, &mates.unwrap_or(Value::Null));
         let ids: Vec<String> = game.players.iter().map(|p| p.puuid.clone()).collect();
-        let parties = v_parties(&seen, &ids, &me).await;
+        let parties = crate::riot_web::as_account(me.clone(), v_parties(&seen, &ids, &me)).await;
         on_ui(move |a| {
             if a.vph.as_deref() != Some(phase.as_str()) {
                 return;
@@ -2121,7 +2130,7 @@ pub fn load_live(a: &mut App) {
                 game.gear = old.gear.clone();
             }
             let key = format!("{id}:{}", ids.len());
-            let shown: Vec<String> = game.players.iter().filter(|p| !p.incognito || p.puuid == me).map(|p| p.puuid.clone()).collect();
+            let shown: Vec<String> = game.players.iter().map(|p| p.puuid.clone()).collect();
             let rated: Vec<String> = game.players.iter().filter(|p| !veiled(p, &me)).map(|p| p.puuid.clone()).collect();
             let teams = game.queue != "deathmatch";
             if !pre {
@@ -2181,7 +2190,7 @@ pub fn render_live(a: &mut App) {
         crate::valo_meta::render_maps(a);
         return;
     };
-    let self_ = a.vself.clone().unwrap_or_default();
+    let self_ = crate::riot_web::here().map(|x| x.puuid).or_else(|| a.vself.clone()).unwrap_or_default();
     let my_team = game.players.iter().find(|p| p.puuid == self_).map(|p| p.team.clone()).unwrap_or_default();
     let mut teams = vec![my_team.clone()];
     for p in &game.players {
@@ -2220,7 +2229,7 @@ pub fn render_live(a: &mut App) {
                 .iter()
                 .map(|p| {
                     let ag = d.agents.get(&p.agent.to_lowercase());
-                    let hidden = p.incognito && p.puuid != self_;
+                    let hidden = false;
                     let name = st.names.get(&p.puuid);
                     let veil = veiled(p, &self_);
                     let r = st.ranks.get(&p.puuid).filter(|_| !veil);
@@ -2409,7 +2418,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
     } else if let Some(id) = key.strip_prefix("vlive-ami:") {
         reach(a, id, true);
     } else if let Some(id) = key.strip_prefix("vlive-copy:") {
-        let shown = a.vself.as_deref() == Some(id) || a.valo.live.as_ref().is_some_and(|g| g.players.iter().any(|p| p.puuid == id && !p.incognito));
+        let shown = a.vself.as_deref() == Some(id) || a.valo.live.as_ref().is_some_and(|g| g.players.iter().any(|p| p.puuid == id));
         match a.valo.names.get(id).filter(|n| shown && !n.game_name.is_empty()).cloned() {
             Some(n) => copy_text(a, &format!("{}#{}", n.game_name, n.tag_line), "Riot ID"),
             None => a.toast(tr!("Le Riot ID de ce joueur n'est pas disponible", "This player's Riot ID isn't available")),
@@ -2486,7 +2495,7 @@ mod tests {
         assert_eq!(g.players[0].team, "Blue");
         assert_eq!(g.players[0].locked, Some(true));
         assert!(g.players[1].incognito);
-        assert_eq!(g.players[1].level, 0);
+        assert_eq!(g.players[1].level, 9);
         let solo = parse_live(&json!({"MatchID": "z", "MatchmakingData": {"QueueID": "deathmatch"}, "Players": [{"Subject": "a", "TeamID": "a"}, {"Subject": "b", "TeamID": "b"}]}), false);
         assert_eq!((solo.id.as_str(), solo.players[0].team.as_str(), solo.players[1].team.as_str()), ("z", "", ""));
     }
@@ -2513,9 +2522,9 @@ mod tests {
     }
 
     #[test]
-    fn masked_players_keep_their_stats_hidden() {
+    fn masked_players_show_their_stats() {
         let p = LiveP { puuid: "x".into(), incognito: true, ..Default::default() };
-        assert!(veiled(&p, "me") && !veiled(&p, "x"));
+        assert!(!veiled(&p, "me") && !veiled(&p, "x"));
         assert!(!veiled(&LiveP { incognito: false, ..p }, "me"));
     }
 

@@ -63,10 +63,60 @@ pub fn accounts() -> Vec<Account> {
     std::fs::read(list_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| account().into_iter().collect())
 }
 
+const PICK_KEY: &str = "rw-valo-choisi";
+const SEEN_KEY: &str = "rw-valo-vus";
+
+fn pick_file() -> PathBuf {
+    data_dir().join("riot-choisi.json")
+}
+
+fn seen_file() -> PathBuf {
+    data_dir().join("riot-vus.json")
+}
+
+fn read_json_file<T: for<'de> Deserialize<'de>>(p: PathBuf) -> Option<T> {
+    std::fs::read(p).ok().and_then(|b| serde_json::from_slice(&b).ok())
+}
+
+fn write_account_meta(p: PathBuf, list: &[Account]) {
+    let clean: Vec<Account> = list.iter().map(|x| Account { puuid: x.puuid.clone(), name: x.name.clone(), tag: x.tag.clone(), region: x.region.clone(), dir: String::new() }).collect();
+    crate::net::write_json(&p, &serde_json::to_value(&clean).unwrap_or_default());
+}
+
+fn saved_seen() -> Vec<Account> {
+    if crate::net::faked() {
+        return vec![];
+    }
+    read_json_file::<Vec<Account>>(seen_file()).unwrap_or_else(|| crate::store::load(SEEN_KEY).unwrap_or_default())
+}
+
+pub fn note_seen(x: Account) {
+    if x.puuid.is_empty() {
+        return;
+    }
+    *HERE.lock().unwrap() = Some(x.clone());
+    if crate::net::faked() {
+        return;
+    }
+    let old = saved_seen();
+    let new = with(old.clone(), &x);
+    if new != old {
+        write_account_meta(seen_file(), &new);
+        crate::store::save(SEEN_KEY, &new.into_iter().map(|a| Account { dir: String::new(), ..a }).collect::<Vec<_>>());
+    }
+}
+
+pub fn here() -> Option<Account> {
+    HERE.lock().unwrap().clone()
+}
+
 pub fn everyone() -> Vec<Account> {
     let mut all = accounts();
-    let here = HERE.lock().unwrap().clone();
-    all.extend(here.filter(|h| all.iter().all(|x| x.puuid != h.puuid)));
+    for x in saved_seen().into_iter().chain(HERE.lock().unwrap().clone()) {
+        if !x.puuid.is_empty() && all.iter().all(|y| y.puuid != x.puuid) {
+            all.push(x);
+        }
+    }
     all
 }
 
@@ -90,12 +140,34 @@ pub async fn as_account<T>(puuid: String, f: impl std::future::Future<Output = T
     ONLY.scope(puuid, f).await
 }
 
+fn saved_choice() -> Option<String> {
+    if crate::net::faked() {
+        return None;
+    }
+    crate::store::get(PICK_KEY).or_else(|| read_json_file::<String>(pick_file())).filter(|s| !s.is_empty())
+}
+
 pub fn chosen() -> Option<String> {
-    ONLY.try_with(String::clone).ok().or_else(|| CHOSEN.lock().unwrap().clone())
+    if let Ok(x) = ONLY.try_with(String::clone) {
+        return Some(x);
+    }
+    let cur = CHOSEN.lock().unwrap().clone();
+    if cur.is_some() {
+        return cur;
+    }
+    let disk = saved_choice();
+    if let Some(ref p) = disk {
+        *CHOSEN.lock().unwrap() = Some(p.clone());
+    }
+    disk
 }
 
 pub fn free() {
     *CHOSEN.lock().unwrap() = None;
+    if !crate::net::faked() {
+        crate::store::remove(&[PICK_KEY.to_string()]);
+        let _ = std::fs::remove_file(pick_file());
+    }
 }
 
 pub fn known(puuid: &str) -> Option<Account> {
@@ -103,27 +175,25 @@ pub fn known(puuid: &str) -> Option<Account> {
 }
 
 pub fn pick(puuid: &str, before: Option<Account>) -> Option<Account> {
-    if chosen().is_none() && before.is_some() {
-        *HERE.lock().unwrap() = before;
+    if let Some(b) = before {
+        note_seen(b);
     }
     let x = known(puuid)?;
     let mine = accounts().iter().any(|y| y.puuid == x.puuid);
     if mine && !crate::net::faked() {
         crate::net::write_json(&file(), &serde_json::to_value(&x).unwrap_or_default());
     }
-    *CHOSEN.lock().unwrap() = mine.then(|| x.puuid.clone());
+    *CHOSEN.lock().unwrap() = Some(x.puuid.clone());
+    if !crate::net::faked() {
+        crate::store::set(PICK_KEY, x.puuid.clone());
+        crate::net::write_json(&pick_file(), &json!(x.puuid));
+    }
     FAILED.lock().unwrap().retain(|f| f.0 != x.puuid);
     Some(x)
 }
 
-pub fn settle(here: &str, playing: bool) -> bool {
-    let Some(c) = CHOSEN.lock().unwrap().clone() else { return false };
-    let moved = HERE.lock().unwrap().as_ref().is_some_and(|h| h.puuid != here);
-    let back = playing || moved || c == here;
-    if back {
-        free();
-    }
-    back
+pub fn settle(_here: &str, _playing: bool) -> bool {
+    false
 }
 
 pub fn account() -> Option<Account> {
@@ -230,6 +300,10 @@ pub async fn login() -> Result<Account, String> {
     save_list(&with(accounts(), &s.account));
     crate::net::write_json(&file(), &serde_json::to_value(&s.account).unwrap_or_default());
     *CHOSEN.lock().unwrap() = Some(s.account.puuid.clone());
+    if !crate::net::faked() {
+        crate::store::set(PICK_KEY, s.account.puuid.clone());
+        crate::net::write_json(&pick_file(), &json!(s.account.puuid));
+    }
     if let Some(old) = old {
         let _ = std::fs::remove_dir_all(web_dir(&old.dir));
     }
@@ -394,6 +468,7 @@ mod tests {
         assert_eq!((old.dir.as_str(), web_dir("").file_name().unwrap().to_str()), ("", Some("riot-web")));
         let l = with(with(vec![old.clone()], &Account { puuid: "b".into(), ..Default::default() }), &Account { dir: "riot-web-2".into(), ..old });
         assert_eq!((l.len(), l[0].dir.as_str()), (2, "riot-web-2"));
+        assert!(!settle("other", true) && !settle("other", false));
     }
 
     #[test]

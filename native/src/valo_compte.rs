@@ -1251,10 +1251,18 @@ fn pass(c: &CompteState, cat: &Cat, out: &mut VcData) {
         .collect());
 }
 
+fn goal_key(me: &str) -> String {
+    if me.is_empty() { GOAL.into() } else { format!("{GOAL}-{me}") }
+}
+
+fn goal_of(me: &str) -> i64 {
+    store::load::<i64>(&goal_key(me)).or_else(|| store::load::<i64>(GOAL)).unwrap_or(0)
+}
+
 fn aim(a: &App, c: &CompteState, out: &mut VcData) {
     let tiers = a.valo.d.as_ref().map(|d| d.tiers.clone()).unwrap_or_default();
     let pic = |t: i64| ss(tiers.get(&t).filter(|_| t > 2).map(|x| x.icon.as_str()).unwrap_or_default());
-    let (at, rr, goal) = (int(&c.rank["tier"]), int(&c.rank["rr"]), store::load::<i64>(GOAL).unwrap_or(0));
+    let (at, rr, goal) = (int(&c.rank["tier"]), int(&c.rank["rr"]), goal_of(&c.me));
     out.rank_name = ss(tiers.get(&at).filter(|_| at > 2).map(|x| format!("{}, {rr} RR", x.name)).unwrap_or_else(|| tr!("Non classé", "Unranked").into()));
     out.rank_pic = if at > 2 { pic(at) } else { ss(tiers.get(&0).map(|x| x.icon.as_str()).unwrap_or_default()) };
     out.goal_pic = pic(goal);
@@ -1300,7 +1308,7 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
             })
             .collect());
     }
-    let goal: i64 = store::load(GOAL).unwrap_or(0);
+    let goal: i64 = goal_of(&c.me);
     let label = |t: i64| tiers.get(&t).map(|x| x.name.clone()).unwrap_or_default();
     out.goal = ss(if goal > 2 { label(goal) } else { tr!("Choisir un rang", "Choose a rank").into() });
     out.goals = ms((3..=27).filter(|t| !label(*t).is_empty()).map(|t| Opt { icon: ss(a.valo.d.as_ref().and_then(|d| d.tiers.get(&t)).map(|x| x.icon.as_str()).unwrap_or_default()), ..opt(format!("vc-goal:{t}"), label(t), t == goal) }).collect());
@@ -1516,7 +1524,9 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 on_ui(move |a| match r {
                     Ok(x) => {
                         crate::public::remember_valo(&x.puuid, &x.name, &x.tag);
+                        a.vself = Some(x.puuid);
                         a.toast(tf!("Connecté : {}#{}", "Signed in: {}#{}", x.name, x.tag));
+                        a.render_shell();
                         a.reload();
                     }
                     Err(e) if e == "CONNEXION_ANNULEE" => a.toast(tr!("Connexion annulée", "Sign-in canceled")),
@@ -1680,7 +1690,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
             a.toast(if ok { tr!("Code copié", "Code copied") } else { tr!("Impossible de copier", "Can't copy") });
         }
         "vc-goal" => {
-            store::save(GOAL, &v.parse::<i64>().unwrap_or(0));
+            store::save(&goal_key(&a.compte.me), &v.parse::<i64>().unwrap_or(0));
             render(a);
         }
         "vc-invite" => a.compte.invite = v,
