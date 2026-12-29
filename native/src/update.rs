@@ -153,7 +153,7 @@ pub fn parse_news(text: &str) -> Vec<News> {
     out
 }
 
-const NAMED: [(&str, &[&str]); 18] = [
+const NAMED: [(&str, &[&str]); 19] = [
     ("lol", &["League", "ARAM", "Faille"]),
     ("valo", &["VALORANT"]),
     ("tft", &["TFT"]),
@@ -172,6 +172,7 @@ const NAMED: [(&str, &[&str]); 18] = [
     ("wot", &["World of Tanks", "WoT"]),
     ("osu", &["osu!"]),
     ("wow", &["World of Warcraft", "WoW"]),
+    ("minecraft", &["Minecraft"]),
 ];
 
 fn named(text: &str) -> Vec<&'static str> {

@@ -300,6 +300,8 @@ component Classes inherits VerticalLayout {
         SearchBox { horizontal-stretch: 1; placeholder: @tr("Accessoires et notes, par exemple silencieux et grand chargeur"); key: "cod-note:"; value <=> Data.cod-note; }
         Primary { label: @tr("Enregistrer"); clicked => { Act.act("cod-save"); } }
         Ghost { label: @tr("Copier"); clicked => { Act.act("cod-copy"); } }
+        Ghost { label: @tr("Code"); clicked => { Act.act("cod-export"); } }
+        Ghost { label: @tr("Importer"); clicked => { Act.act("cod-import"); } }
     }
     box := Rectangle {
         property <int> cols: self.width > 1080px ? 3 : 2;

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 const MOST: usize = 4000;
-pub const GAMES: [(&str, &str); 18] = [("lol", "League of Legends"), ("tft", "Teamfight Tactics"), ("valo", "VALORANT"), ("cs2", "Counter-Strike 2"), ("deadlock", "Deadlock"), ("dota", "Dota 2"), ("rivals", "Marvel Rivals"), ("fortnite", "Fortnite"), ("apex", "Apex Legends"), ("rocket", "Rocket League"), ("echecs", "Échecs"), ("tetrio", "TETR.IO"), ("spire", "Slay the Spire 2"), ("pubg", "PUBG"), ("cod", "Call of Duty"), ("wot", "World of Tanks"), ("osu", "osu!"), ("wow", "World of Warcraft")];
+pub const GAMES: [(&str, &str); 19] = [("lol", "League of Legends"), ("tft", "Teamfight Tactics"), ("valo", "VALORANT"), ("cs2", "Counter-Strike 2"), ("deadlock", "Deadlock"), ("dota", "Dota 2"), ("rivals", "Marvel Rivals"), ("fortnite", "Fortnite"), ("apex", "Apex Legends"), ("rocket", "Rocket League"), ("echecs", "Échecs"), ("tetrio", "TETR.IO"), ("spire", "Slay the Spire 2"), ("pubg", "PUBG"), ("cod", "Call of Duty"), ("wot", "World of Tanks"), ("osu", "osu!"), ("wow", "World of Warcraft"), ("minecraft", "Minecraft")];
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]

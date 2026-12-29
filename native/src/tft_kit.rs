@@ -227,6 +227,33 @@ pub fn odds_list(level: usize) -> crate::GsList {
     }
 }
 
+pub fn open_odds(a: &App) {
+    let lv: usize = crate::store::get("rw-tft-odds-lv").and_then(|s| s.parse().ok()).unwrap_or(8).clamp(3, 10);
+    let rolls = |r: usize| crate::GsList {
+        title: crate::ss(tf!("Espérance sur {r} relances ({} PO)", "Expected hits in {r} rolls ({} gold)", r * 2)),
+        note: crate::ss(tr!("Nombre moyen de cartes de chaque coût vues en boutique.", "Average number of cards of each cost seen in the shop.")),
+        lines: crate::ms((1..=5).map(|c| crate::GsLine { title: crate::ss(tf!("Coût {c} PO", "{c}-cost")), value: crate::ss(format!("{:.1}", expected_hits(lv, c, r))), ..Default::default() }).collect()),
+    };
+    let out = crate::GsData {
+        title: crate::ss("Teamfight Tactics"),
+        name: crate::ss(tr!("Chances en boutique", "Shop odds")),
+        sub: crate::ss(tr!("Choisis ton niveau pour voir les probabilités officielles.", "Pick your level to see official shop odds.")),
+        periods: crate::ms((3..=10).map(|n| crate::opt(format!("tft-odds:{n}"), tf!("Niv. {n}", "Lv. {n}"), n == lv)).collect()),
+        left: crate::ms(vec![odds_list(lv)]),
+        right: crate::ms(vec![rolls(10), rolls(25)]),
+        note: crate::ss(tr!("Calcul purement local à partir des probabilités officielles de boutique TFT.", "Purely local calculation from official TFT shop odds.")),
+        ..Default::default()
+    };
+    a.data().set_gs(out);
+}
+
+pub fn odds_action(a: &mut App, key: &str) -> bool {
+    let Some(lv) = key.strip_prefix("tft-odds:") else { return false };
+    crate::store::set("rw-tft-odds-lv", lv.to_string());
+    open_odds(a);
+    true
+}
+
 #[cfg(test)]
 pub fn sample() -> Kit {
     use crate::tft_api::Asset;

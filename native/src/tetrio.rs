@@ -125,8 +125,35 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
         })
         .collect();
     past.sort_by_key(|x| std::cmp::Reverse(x.0));
+    let mut right = vec![];
+    let recent_stats: Vec<(f64, f64, f64)> = recent["data"]["entries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|g| {
+            let mine = g["results"]["leaderboard"].as_array()?.iter().find(|p| p["id"] == id)?;
+            let st = &mine["stats"];
+            Some((num(&st["apm"]), num(&st["pps"]), num(&st["vsscore"])))
+        })
+        .collect();
+    if !recent_stats.is_empty() {
+        let n = recent_stats.len() as f64;
+        let (apm, pps, vs) = recent_stats.iter().fold((0.0, 0.0, 0.0), |a, x| (a.0 + x.0, a.1 + x.1, a.2 + x.2));
+        right.push(GsList {
+            title: ss(tr!("Moyenne récente", "Recent average")),
+            note: ss(tf!("Sur tes {} derniers duels.", "Across your last {} duels.", recent_stats.len())),
+            lines: ms(vec![
+                GsLine { title: ss("APM"), value: ss(d1(apm / n)), ..Default::default() },
+                GsLine { title: ss("PPS"), value: ss(d2(pps / n)), ..Default::default() },
+                GsLine { title: ss("VS"), value: ss(d1(vs / n)), ..Default::default() },
+            ]),
+        });
+    }
     if !past.is_empty() {
-        out.right = ms(vec![GsList { title: ss(tr!("Saisons passées", "Past seasons")), note: ss(""), lines: ms(past.into_iter().map(|x| x.1).collect()) }]);
+        right.push(GsList { title: ss(tr!("Saisons passées", "Past seasons")), note: ss(""), lines: ms(past.into_iter().map(|x| x.1).collect()) });
+    }
+    if !right.is_empty() {
+        out.right = ms(right);
     }
 }
 
@@ -154,7 +181,7 @@ mod tests {
         assert_eq!((out.rank.as_str(), out.modes.row_count(), out.games.row_count()), ("Rang S+", 1, 2));
         assert_eq!(out.modes.row_data(0).unwrap().value, "1:23,622");
         assert_eq!(out.strip.iter().collect::<Vec<_>>(), [true, false]);
-        assert_eq!(out.right.row_data(0).unwrap().lines.row_data(0).unwrap().title, "Saison 2");
+        assert_eq!(out.right.row_data(1).unwrap().lines.row_data(0).unwrap().title, "Saison 2");
         assert_eq!(past(&get("joueur"), &get("parties")).iter().map(|p| p.0.win).collect::<Vec<_>>(), [1, 2]);
         stats(&mut GsData::default(), &|_: &str| Arc::new(Value::Null));
         assert!(valid("garbo_1") && !valid("a/b") && !valid("x"));

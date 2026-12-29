@@ -46,7 +46,7 @@ pub fn page(view: &str, id: i64, q: &str, armed: bool) -> JeuxData {
         out.title = ss(&s.name);
         out.rename = true;
         out.picture = ss(format!("fiche:{id}"));
-        out.actions = ms(vec![opt("fiche-sup", if armed { tr!("Confirmer : supprimer la fiche", "Confirm: delete this sheet") } else { tr!("Supprimer", "Delete") }, armed)]);
+        out.actions = ms(vec![opt("fiche-export", tr!("Copier le code", "Copy code"), false), opt("fiche-sup", if armed { tr!("Confirmer : supprimer la fiche", "Confirm: delete this sheet") } else { tr!("Supprimer", "Delete") }, armed)]);
         return out;
     }
     let mine = game(view);
@@ -114,6 +114,16 @@ pub fn action(a: &mut App, key: &str) -> bool {
             s.name = name.trim().chars().take(300).collect();
             store::save(KEY, &list);
             crate::page_jeux::render(a);
+        }
+        return true;
+    }
+    if key == "fiche-export" {
+        use base64::Engine;
+        let list = all();
+        if let Some(s) = list.iter().find(|s| s.id == id) {
+            let raw = serde_json::json!({"g": s.game, "n": s.name}).to_string();
+            let body = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw).replace('-', ".");
+            crate::tft_kit::copy(a, crate::tft_kit::seal("KLF", "1", &body));
         }
         return true;
     }

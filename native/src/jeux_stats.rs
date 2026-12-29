@@ -212,6 +212,15 @@ const WOW: Guide = Guide {
     plats: &[("eu", "Europe"), ("us", "US"), ("kr", "KR"), ("tw", "TW")],
 };
 
+const MINECRAFT: Guide = Guide {
+    title: Tr("Voir un profil Minecraft", "See a Minecraft profile"),
+    text: Tr("Écris ton pseudo Minecraft (Java). Aucune clé à saisir : Kairo lit les données publiques Mojang et tes mondes locaux.", "Type your Minecraft (Java) username. No key needed: Kairo reads public Mojang data and your local worlds."),
+    steps: [Tr("Écris ton pseudo Minecraft exact.", "Type your exact Minecraft username."), Tr("Kairo affiche ton skin, ton UUID et la dernière version du jeu.", "Kairo shows your skin, UUID and latest game version."), Tr("Tes mondes dans .minecraft/saves apparaissent automatiquement.", "Your worlds in .minecraft/saves show up automatically.")],
+    link: "",
+    name: Tr("Ton pseudo Minecraft", "Your Minecraft username"),
+    plats: &[],
+};
+
 fn guide(game: &str) -> Option<&'static Guide> {
     match game {
         "echecs" => Some(&CHESS),
@@ -221,6 +230,7 @@ fn guide(game: &str) -> Option<&'static Guide> {
         "wot" => Some(&WOT),
         "osu" => Some(&OSU),
         "wow" => Some(&WOW),
+        "minecraft" => Some(&MINECRAFT),
         "cs2" => Some(&STEAM),
         "fortnite" => Some(&FORTNITE),
         "apex" => Some(&APEX),
@@ -303,16 +313,23 @@ fn sources(st: &StatsState) -> Vec<Source> {
     match (game, me, &key) {
         ("echecs", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:echecs:{}:{}", acc.plat, acc.name), job: Job::Chess(acc.plat.clone(), acc.name.trim().to_string()), must: true }),
         ("pubg", _, _) if st.ready() => out.push(Source { key: "joueur", disk: format!("stats:pubg:{}:{}", acc.plat, acc.name), job: Job::Pubg(acc.name.clone(), acc.plat.clone()), must: true }),
-        ("wot", _, _) if st.ready() => {
+        ("wot", _, _) if st.ready() && crate::wot::valid(acc.name.trim()) => {
             json("joueur", format!("stats:wot:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}wot"), &[("name", acc.name.trim()), ("region", acc.plat.as_str())]), None, true);
         }
-        ("osu", _, _) if st.ready() => {
+        ("osu", _, _) if st.ready() && crate::osu::valid(acc.name.trim()) => {
             json("joueur", format!("stats:osu:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}osu"), &[("name", acc.name.trim()), ("mode", acc.plat.as_str())]), None, true);
         }
         ("wow", _, _) if st.ready() => {
             if let Some((realm, name)) = crate::wow::split_target(&acc.name) {
                 json("joueur", format!("stats:wow:{}:{realm}:{name}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
             }
+        }
+        ("minecraft", _, _) => {
+            let name = acc.name.trim();
+            if crate::minecraft::valid(name) {
+                json("joueur", format!("stats:mc:{name}"), address(&format!("{}/{}", crate::minecraft::API, enc(name)), &[]), None, false);
+            }
+            out.push(keep("versions", crate::minecraft::VERSIONS.to_string()));
         }
         ("deadlock", Some(id), _) => {
             let who = id.to_string();
@@ -1409,7 +1426,7 @@ pub fn banner(game: &str) -> String {
     if ["echecs", "tetrio", "pubg"].contains(&game) {
         return format!("hd:500:70:50:cover:{game}-fond");
     }
-    if ["wot", "osu", "wow"].contains(&game) {
+    if ["wot", "osu", "wow", "minecraft"].contains(&game) {
         return format!("hd:500:70:50:cover:{game}");
     }
     crate::jeux_plus::steam_app(game).map(|app| format!("hd:500:50:30:{}", crate::jeux_plus::banner(app))).unwrap_or_else(|| format!("hd:500:50:42:{}", crate::welcome::FORTNITE))
@@ -1430,6 +1447,7 @@ fn build(st: &StatsState) -> GsData {
         "wot" => "World of Tanks",
         "osu" => "osu!",
         "wow" => "World of Warcraft",
+        "minecraft" => "Minecraft",
         "rocket" => "Rocket League",
         "spire" => "Slay the Spire 2",
         "echecs" => tr!("Échecs", "Chess"),
@@ -1452,6 +1470,7 @@ fn build(st: &StatsState) -> GsData {
         "wot" => crate::wot::stats(&mut out, &get("joueur")),
         "osu" => crate::osu::stats(&mut out, &get("joueur")),
         "wow" => crate::wow::stats(&mut out, &get("joueur")),
+        "minecraft" => crate::minecraft::stats(&mut out, &get),
         "tetrio" => crate::tetrio::stats(&mut out, &get),
         "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &st.account().plat, st.other.is_none()),
         "apex" => apex(&mut out, &get("joueur")),

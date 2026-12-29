@@ -192,6 +192,7 @@ pub fn pick(puuid: &str, before: Option<Account>) -> Option<Account> {
     Some(x)
 }
 
+#[cfg(test)]
 pub fn settle(_here: &str, _playing: bool) -> bool {
     false
 }

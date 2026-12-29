@@ -629,6 +629,29 @@ fn view(g: &Game) -> ChessData {
     out
 }
 
+fn uci(m: Move) -> String {
+    let promo = match m.promo {
+        2 => "n",
+        3 => "b",
+        4 => "r",
+        5 => "q",
+        _ => "",
+    };
+    format!("{}{}{promo}", square(m.from), square(m.to))
+}
+
+pub fn to_pgn(moves: &[Move]) -> String {
+    let mut body = String::new();
+    for (i, m) in moves.iter().enumerate() {
+        if i % 2 == 0 {
+            body.push_str(&format!("{}. ", i / 2 + 1));
+        }
+        body.push_str(&uci(*m));
+        body.push(' ');
+    }
+    format!("[Event \"Kairo\"]\n[Site \"Local\"]\n[Result \"*\"]\n\n{}*", body)
+}
+
 pub fn action(a: &mut App, key: &str) -> bool {
     let Some(what) = key.strip_prefix("ec-") else { return false };
     GAME.with(|g| {
@@ -656,6 +679,11 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 }
             }
             "retour" => g.back(),
+            "pgn" => {
+                let text = to_pgn(&g.moves);
+                let ok = arboard::Clipboard::new().and_then(|mut c| c.set_text(text)).is_ok();
+                a.toast(if ok { tr!("PGN copié", "PGN copied") } else { tr!("Impossible de copier le PGN", "Can't copy PGN") });
+            }
             "nouvelle" => *g = Game { camp: g.camp, level: g.level, help: g.help, gen: g.gen + 1, ..Game::new() },
             _ => {}
         }
@@ -726,5 +754,6 @@ mod tests {
             assert!(bot(g.pos(), &g.list, level, 3).is_some());
         }
         assert!(Game { list: vec![Pos::read("7k/5Q2/6K1/8/8/8/8/8 b - -").unwrap()], ..Game::new() }.end().unwrap().contains("Pat"));
+        assert!(to_pgn(&[Move { from: sq("e2"), to: sq("e4"), promo: 0 }, Move { from: sq("e7"), to: sq("e5"), promo: 0 }]).contains("1. e2e4 e7e5 *"));
     }
 }

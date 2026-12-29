@@ -209,6 +209,7 @@ fn scene(game: &str) -> WelcomeData {
         "wot" => ("World of Tanks", "hd:178:72:0:cover:pubg-fond".into(), String::new(), String::new()),
         "osu" => ("osu!", "hd:178:72:0:cover:tetrio-fond".into(), String::new(), String::new()),
         "wow" => ("World of Warcraft", "hd:178:72:0:cover:dota".into(), String::new(), String::new()),
+        "minecraft" => ("Minecraft", "hd:178:72:0:cover:pubg-fond".into(), String::new(), String::new()),
         "cod" => ("Call of Duty", steam(1_938_090, 85), String::new(), logo(1_938_090)),
         "spire" => ("Slay the Spire 2", steam(2_868_840, 50), String::new(), logo(2_868_840)),
         "rocket" => ("Rocket League", steam(252_950, 60), String::new(), logo(252_950)),

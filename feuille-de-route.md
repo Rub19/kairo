@@ -5,6 +5,15 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 6 — Minecraft, calculateur boutique TFT, partages par code, PGN, TETR.IO)
+- **Minecraft** (`minecraft`, route `m-stats`, `native/src/minecraft.rs`) : nouveau jeu **sans aucune clé** (profil Mojang, skin/avatar, UUID, dernière version stable/snapshot, et lecture locale de `.minecraft/saves`), icône vectorielle dans `native/ui/mark.slint`.
+- **TFT — Calculateur de probabilités de boutique** (`t-chances` dans `nav("tft")`, `native/src/tft_kit.rs`) : page complète avec choix du niveau (`Niv. 3` → `Niv. 10`), probabilités officielles par coût (`1` à `5 PO`), et espérance sur `10` relances (`20 PO`) / `25` relances (`50 PO`).
+- **Call of Duty — Partage de classes par code** (`native/src/cod.rs`, `native/ui/cod.slint`) : boutons **Code** / **Importer** (format `KCOD` vérifié).
+- **VALORANT / CS2 — Partage de fiches/lineups par code** (`native/src/fiches.rs`) : bouton **Copier le code** (format `KLIN` vérifié).
+- **Échecs — Export PGN** (`native/src/echiquier.rs`, `native/ui/echiquier.slint`) : bouton **Copier PGN** sur l'échiquier local.
+- **TETR.IO** (`native/src/tetrio.rs`) : ajout de la carte **Moyenne récente** (`APM`, `PPS`, `VS` sur les derniers duels).
+- **Nettoyage des warnings** (`wot::valid`, `osu::valid`, `riot_web::settle`, `tft_kit`) — `cargo test` : **`380` OK, `0` échec, `3` ignorés, `0` warning**, `kairo.exe` release compilé (`55,5 Mo`).
+
 ### 29 décembre 2026 (lot 5 — socle commun, cache VALO, PandaScore, Dota 2)
 - **Daltoniens dans les overlays** (`native/src/overlay.rs`) : `Theme.color_safe` est maintenant propagé à la fenêtre d'overlay à la création et à chaque rafraîchissement.
 - **Rendu logiciel de secours & Mode léger en partie** (`native/src/store.rs`, `native/src/main.rs`, `native/src/page_misc.rs`, `native/src/page_valo.rs`) : deux nouveaux réglages dans **Paramètres → Apparence** (`softRender` active `SLINT_BACKEND=winit-software` au prochain lancement pour les écrans noirs sur PC portable ; `lightInGame` espace le polling pendant une partie).

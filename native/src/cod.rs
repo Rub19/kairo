@@ -595,6 +595,20 @@ pub fn sheet(out: &mut JeuxData, key: &str, feed: &Value) {
     out.news = ms(news.into_iter().map(|n| JeuxCard { image: ss(n.image), title: ss(n.title), sub: ss(n.text), value: ss(ago(n.at)), route: ss(format!("open:{}", n.link)), ..Default::default() }).collect::<Vec<_>>());
 }
 
+fn export_code(c: &Class) -> String {
+    use base64::Engine;
+    let raw = serde_json::to_vec(c).unwrap_or_default();
+    let body = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(raw).replace('-', ".");
+    crate::tft_kit::seal("KCD", "1", &body)
+}
+
+fn import_code(code: &str) -> Result<Class, String> {
+    use base64::Engine;
+    let body = crate::tft_kit::unseal("KCD", "1", code)?.replace('.', "-");
+    let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(body).map_err(|_| crate::tft_kit::broken())?;
+    serde_json::from_slice(&raw).map_err(|_| crate::tft_kit::broken())
+}
+
 pub fn action(a: &mut App, key: &str) -> bool {
     let Some((what, arg)) = key.strip_prefix("cod-").map(|k| k.split_once(':').unwrap_or((k, ""))) else { return false };
     let mut fields = false;
@@ -702,6 +716,25 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 }
             });
         }
+        "export" => {
+            let code = with(|s| export_code(&s.class));
+            crate::tft_kit::copy(a, code);
+        }
+        "import" => {
+            let raw = crate::tft_kit::paste();
+            match import_code(&raw) {
+                Ok(c) => {
+                    fields = true;
+                    with(|s| {
+                        s.game = valid(&c.game);
+                        s.class = c;
+                        s.editing = None;
+                    });
+                    a.toast(tr!("Classe importée", "Class imported"));
+                }
+                Err(e) => a.toast(e),
+            }
+        }
         "del" => with(|s| {
             let i = arg.parse::<usize>().ok();
             if s.del != i {
@@ -782,6 +815,8 @@ mod tests {
         c.slots.insert("p1".into(), "Overkill".into());
         assert!(!two(&c));
         assert!(as_text(&c).contains("VEL 46"));
+        let back = import_code(&export_code(&c)).unwrap();
+        assert_eq!(back.slots, c.slots);
     }
 
     #[test]

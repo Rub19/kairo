@@ -63,6 +63,7 @@ pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &st
         ("wot", _) => ("World of Tanks", tr!("Regarde ses chars", "Looking at their tanks")),
         ("osu", _) => ("osu!", tr!("Regarde ses scores", "Looking at their plays")),
         ("wow", _) => ("World of Warcraft", tr!("Regarde son personnage", "Looking at their character")),
+        ("minecraft", _) => ("Minecraft", tr!("Regarde son profil", "Looking at their profile")),
         ("cod", _) => ("Call of Duty", tr!("Prépare ses classes", "Building classes")),
         ("spire", _) => ("Slay the Spire 2", tr!("Regarde ses parties", "Looking at their runs")),
         ("rocket", _) => ("Rocket League", tr!("Regarde ses parties", "Looking at their games")),

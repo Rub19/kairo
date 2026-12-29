@@ -7,7 +7,7 @@ const KEY: &str = "rw-temps";
 const YEAR: &str = "rw-temps-annee-";
 const STEP: i64 = 5;
 const LIMITS: [i64; 6] = [0, 1, 2, 3, 4, 6];
-const NAMES: [(&str, &str); 15] = [("lol", "League"), ("valo", "VALORANT"), ("cs2", "CS2"), ("deadlock", "Deadlock"), ("fortnite", "Fortnite"), ("apex", "Apex"), ("rivals", "Marvel Rivals"), ("dota", "Dota 2"), ("rocket", "Rocket League"), ("spire", "Slay the Spire 2"), ("pubg", "PUBG"), ("cod", "Call of Duty"), ("wot", "World of Tanks"), ("osu", "osu!"), ("wow", "WoW")];
+const NAMES: [(&str, &str); 16] = [("lol", "League"), ("valo", "VALORANT"), ("cs2", "CS2"), ("deadlock", "Deadlock"), ("fortnite", "Fortnite"), ("apex", "Apex"), ("rivals", "Marvel Rivals"), ("dota", "Dota 2"), ("rocket", "Rocket League"), ("spire", "Slay the Spire 2"), ("pubg", "PUBG"), ("cod", "Call of Duty"), ("wot", "World of Tanks"), ("osu", "osu!"), ("wow", "WoW"), ("minecraft", "Minecraft")];
 
 type Days = BTreeMap<String, BTreeMap<String, i64>>;
 
