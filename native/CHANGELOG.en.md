@@ -1,3 +1,21 @@
+## 0.7.7, December 29, 2026
+
+### The welcome screen opens right away
+<!-- reglages/general -->
+At launch, the welcome screen is there from the first frame, without showing the app before it. It also shows your favorite character, your wins and your day. Enter or Escape closes it.
+
+### Your latest games stay visible when the game is closed
+<!-- v-profil -->
+Kairo keeps your VALORANT, League and TFT games when the game opens and after each match, even if you don't open your profile. For Deadlock, Dota 2, Marvel Rivals, Fortnite and PUBG, it reads your stats again two minutes after the game closes. In VALORANT, when the game is closed, a button lets you sign in to your Riot account.
+
+### Images of the open page load first
+<!-- f-boutique -->
+When you leave a page full of images, such as the Fortnite shop, the next page no longer waits behind it.
+
+### Everything fits in a small window
+<!-- reglages/apparence -->
+Below a certain width, the interface shrinks on its own. Filters, columns and names are no longer cut off on the right.
+
 ## 0.7.6, December 29, 2026
 
 ### Better looking Call of Duty weapons

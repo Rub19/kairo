@@ -12,6 +12,14 @@ Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE
 - Dans les essais, ne rien écrire dans les vrais clients de jeu : `KAIRO_READONLY=1` et `KAIRO_OFFSCREEN=1`.
 - Ne jamais recréer un dépôt nommé `ethra` : les anciennes versions de Kairo passent par sa redirection.
 
+## 0. Version 0.7.7, prête mais pas publiée
+
+- [x] Accueil visible dès la première image, avec personnage préféré, victoires et journée.
+- [x] Parties gardées toutes seules : VALORANT, League et TFT à l'ouverture et après chaque partie. Deadlock, Dota 2, Marvel Rivals, Fortnite et PUBG après la fermeture du jeu.
+- [x] Images de la page ouverte en premier, interface réduite dans une petite fenêtre.
+- [ ] À vérifier en vrai : la sauvegarde après une vraie partie, dans chaque jeu.
+- [ ] Publier, mettre le site à jour, installer la version privée : demander à Rub19.
+
 ## 1. Versions 0.7.5 et 0.7.6, publiées le 29 décembre 2026
 
 Reste à vérifier dans cette version : les cases vides.

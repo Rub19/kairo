@@ -290,7 +290,7 @@ component Classes inherits VerticalLayout {
     Head { text: @tr("Idées de classes"); }
     HorizontalLayout {
         spacing: 12px;
-        height: 200px;
+        height: 222px;
         for i in Data.cod.ideas: IdeaCard { i: i; horizontal-stretch: 1; preferred-width: 0px; }
     }
     Head { text: Data.cod.editing ? @tr("Ta classe enregistrée") : @tr("Ta classe"); }

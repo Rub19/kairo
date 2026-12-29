@@ -632,8 +632,13 @@ async fn fetch(game: &'static str) {
     let st = StatsState { game: game.into(), plat: account(game).plat, ..Default::default() };
     let mut data = HashMap::new();
     for s in sources(&st).into_iter().filter(|s| s.must || ["parties", "heros"].contains(&s.key)) {
+        let own = !matches!(s.job, Job::Keep(_) | Job::Heroes);
         match run(s.job).await {
             Ok(v) => {
+                if own {
+                    let (path, v) = (crate::images::disk(&s.disk), v.clone());
+                    let _ = tokio::task::spawn_blocking(move || crate::net::write_json(&path, &v)).await;
+                }
                 data.insert(s.key, Arc::new(v));
             }
             Err(_) if s.must => return,
@@ -654,6 +659,16 @@ pub async fn dota_year(year: i32) {
     let (Ok(all), Ok(names)) = (all, names) else { return };
     let (all, names) = (Arc::new(all), Arc::new(names));
     crate::annee::learn("dota", &id, past("dota", &|k| if k == "heros" { names.clone() } else { all.clone() }));
+}
+
+const TRACKED: [&str; 7] = ["deadlock", "dota", "rivals", "echecs", "tetrio", "fortnite", "pubg"];
+
+pub fn after(game: &str) {
+    let Some(game) = TRACKED.into_iter().find(|g| *g == game && ready(g)) else { return };
+    spawn(async move {
+        tokio::time::sleep(std::time::Duration::from_secs(120)).await;
+        fetch(game).await;
+    });
 }
 
 pub fn daily() {

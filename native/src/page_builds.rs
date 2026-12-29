@@ -1204,6 +1204,10 @@ async fn accept_match() {
     on_ui(|a| a.toast(tr!("Kairo n'a pas pu accepter la partie : accepte-la dans le client", "Kairo couldn't accept the game: accept it in the client")));
 }
 
+fn game_over(old: Option<&str>, now: Option<&str>) -> bool {
+    old == Some("InProgress") && now.is_some_and(|p| !["InProgress", "Reconnect"].contains(&p))
+}
+
 pub fn on_phase(a: &mut App, p: Option<String>) {
     let old = a.phase.clone();
     a.phase = p.clone();
@@ -1219,6 +1223,9 @@ pub fn on_phase(a: &mut App, p: Option<String>) {
             a.go("partie");
         }
         crate::page_profile::record_lp();
+    }
+    if game_over(old.as_deref(), p.as_deref()) {
+        crate::lol::keep_after(vec![20, 60]);
     }
     if p.as_deref() == Some("EndOfGame") && old.as_deref() != Some("EndOfGame") {
         crate::page_profile::record_lp();
@@ -1443,6 +1450,12 @@ pub fn action(a: &mut App, key: &str) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_finished_game_is_kept() {
+        assert!(game_over(Some("InProgress"), Some("WaitForStats")) && game_over(Some("InProgress"), Some("EndOfGame")));
+        assert!(!game_over(Some("InProgress"), Some("Reconnect")) && !game_over(Some("InProgress"), None) && !game_over(Some("Lobby"), Some("None")));
+    }
 
     fn g(champ: i64, w: bool) -> Game {
         serde_json::from_value(json!({"participants": [{"championId": champ, "stats": {"win": w}}]})).unwrap()

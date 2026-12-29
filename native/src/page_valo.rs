@@ -202,6 +202,9 @@ pub fn poll() {
                         a.valo.forms.clear();
                         a.valo.recent.clear();
                         reload_later(a.route());
+                        if let Some(p) = a.vself.clone() {
+                            keep_after_game(p);
+                        }
                     }
                     if changed && a.vph.as_deref() == Some("INGAME") {
                         a.valo.last.clear();
@@ -275,6 +278,23 @@ fn recap(a: &mut App) {
     });
 }
 
+async fn keep_games(puuid: &str) {
+    let _ = tokio::join!(crate::valo_api::try_rank(puuid), v_rr_updates(puuid));
+    for id in v_history(puuid, PAGE, "", 0).await.unwrap_or_default() {
+        let _ = v_match(&id).await;
+    }
+}
+
+fn keep_after_game(puuid: String) {
+    spawn(async move {
+        for secs in [20, 60] {
+            tokio::time::sleep(Duration::from_secs(secs)).await;
+            crate::valo_api::forget();
+            keep_games(&puuid).await;
+        }
+    });
+}
+
 fn on_open(puuid: String) {
     spawn(async move {
         crate::valo_api::forget();
@@ -282,6 +302,7 @@ fn on_open(puuid: String) {
             crate::public::remember_valo(&puuid, &n.game_name, &n.tag_line);
         }
         let _ = crate::valo_api::v_owned(&puuid).await;
+        keep_games(&puuid).await;
         on_ui(|a| {
             if ["v-accueil", "v-profil", "v-collection", "v-boutique", "v-equipement", "v-groupe", "v-missions", "v-passe", "v-objectifs"].contains(&a.route().as_str()) {
                 a.reload();
@@ -1261,8 +1282,10 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     } else {
         (vec![col(match tab.as_str() { "agents" => "Agent", "roles" => tr!("Rôle", "Role"), _ => tr!("Carte", "Map") }, 0.0), col(tr!("Temps", "Time"), 66.0), col(tr!("Parties", "Games"), 62.0), col(tr!("Winrate", "Win rate"), 68.0), col("K/D", 52.0), col("ADR", 52.0), col("ACS", 52.0), col(tr!("Écart", "Diff"), 54.0), col("HS", 54.0), col("RR", 54.0)], table)
     };
+    let home = a.vself.as_deref() == Some(who.as_str());
     let data = VProfileData {
-        note: ss(if crate::public::only_shared(&who) { tr!("Le jeu est fermé et OP.GG ne connaît pas ce joueur : voici vos parties en commun. Ouvre VALORANT pour voir toute sa carrière.", "The game is closed and OP.GG doesn't know this player: here are your shared games. Open VALORANT to see their full career.") } else { "" }),
+        link: home && crate::public::only_shared(&who),
+        note: ss(if home && crate::public::only_shared(&who) { tr!("VALORANT est fermé : voici les parties gardées sur ce PC. Connecte ton compte Riot pour voir les dernières.", "VALORANT is closed: here are the games kept on this PC. Sign in to your Riot account to see the latest ones.") } else if crate::public::only_shared(&who) { tr!("Le jeu est fermé et OP.GG ne connaît pas ce joueur : voici vos parties en commun. Ouvre VALORANT pour voir toute sa carrière.", "The game is closed and OP.GG doesn't know this player: here are your shared games. Open VALORANT to see their full career.") } else { "" }),
         own: a.page() == "v-profil" && a.vself.as_deref() == Some(who.as_str()),
         ask: false,
         loading: false,
@@ -1325,7 +1348,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     a.data().set_vrows(a.valo.rows.clone().map(ModelRc::from).unwrap_or_default());
     a.data().set_vprofile(data);
     let fav = fav.map(|f| f.name.clone()).unwrap_or_default();
-    crate::welcome::valo(a, &fav);
+    crate::welcome::valo(a, &fav, agg.g as i64, st.rank.is_some());
 }
 
 pub fn open_match(a: &mut App, id: String, puuid: String) {

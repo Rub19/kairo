@@ -1,0 +1,11 @@
+expect Entrer dans Kairo
+snap 01-tout-de-suite
+waitfor de victoires|20000
+wait 1500
+snap 02-chiffres
+key Enter
+wait 900
+absent Entrer dans Kairo
+snap 03-app
+wait 3000
+absent Entrer dans Kairo

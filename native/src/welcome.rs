@@ -1,101 +1,147 @@
 use crate::lol::*;
-use crate::{on_ui, spawn, ss, App, WelcomeData};
+use crate::{ms, on_ui, spawn, ss, App, WelcomeData, WelcomeFact};
 use slint::Model;
 use std::cell::RefCell;
-use std::time::Instant;
 
-const FRESH_SECS: u64 = 20;
-const LAUNCH_SECS: u64 = 45;
 const TFT: &str = "https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/";
 pub const FORTNITE: &str = "https://cdn2.unrealengine.com/fr-fn-og-42-10-c1sx-egs-launcher-blade-2560x1440-2560x1440-0d73208cdcb5.jpg";
 
-#[derive(Default)]
-struct State {
-    launch: Option<Instant>,
-    done: bool,
-    wait: Option<(String, Instant)>,
-}
-
 thread_local! {
-    static STATE: RefCell<State> = RefCell::default();
+    static WAIT: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
 fn tests() -> bool {
-    std::env::var("KAIRO_E2E").is_ok() || std::env::var("KAIRO_SCRIPT").is_ok()
+    std::env::var("KAIRO_ACCUEIL").is_err() && (std::env::var("KAIRO_E2E").is_ok() || std::env::var("KAIRO_SCRIPT").is_ok())
 }
 
 pub fn busy(a: &App) -> bool {
     a.data().get_onboard().show || a.phase.as_deref().is_some_and(|p| ["ChampSelect", "InProgress", "Reconnect", "GameStart"].contains(&p)) || matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME"))
 }
 
-pub fn enter(a: &App) {
-    let greet = STATE.with(|s| {
-        let mut s = s.borrow_mut();
-        let age = s.launch.get_or_insert_with(Instant::now).elapsed().as_secs();
-        may_greet(s.done, age)
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Kept {
+    splash: String,
+    figure: String,
+    icon: String,
+    name: String,
+    tag: String,
+    ranked: bool,
+    emblem: String,
+    rank: String,
+    lp: String,
+    color: u32,
+    facts: Vec<(String, String)>,
+}
+
+fn slot(game: &str) -> String {
+    format!("rw-accueil-{game}")
+}
+
+fn facts(list: Vec<(String, String)>) -> slint::ModelRc<WelcomeFact> {
+    ms(list.into_iter().filter(|f| !f.0.is_empty()).map(|(v, l)| WelcomeFact { value: ss(v), label: ss(l) }).collect())
+}
+
+fn keep(game: &str, w: &WelcomeData) {
+    crate::store::save(&slot(game), &Kept {
+        splash: w.splash.to_string(),
+        figure: w.figure.to_string(),
+        icon: w.icon.to_string(),
+        name: w.name.to_string(),
+        tag: w.tag.to_string(),
+        ranked: w.ranked,
+        emblem: w.emblem.to_string(),
+        rank: w.rank.to_string(),
+        lp: w.lp.to_string(),
+        color: w.color.as_argb_encoded(),
+        facts: w.facts.iter().map(|f| (f.value.to_string(), f.label.to_string())).collect(),
     });
-    if tests() || busy(a) || !greet || !crate::store::settings().welcome_screen {
+}
+
+fn kept(game: &str) -> Option<WelcomeData> {
+    let k: Kept = crate::store::load(&slot(game))?;
+    Some(WelcomeData {
+        show: true,
+        splash: ss(k.splash),
+        figure: ss(k.figure),
+        icon: ss(k.icon),
+        name: ss(k.name),
+        tag: ss(k.tag),
+        ranked: k.ranked,
+        emblem: ss(k.emblem),
+        rank: ss(k.rank),
+        lp: ss(k.lp),
+        color: slint::Color::from_argb_encoded(k.color),
+        facts: facts(k.facts),
+        ..Default::default()
+    })
+}
+
+pub fn enter(a: &App) {
+    if tests() || busy(a) || !crate::store::settings().welcome_screen {
         return;
     }
+    a.data().set_welcome_now(true);
     open(a);
 }
 
-fn may_greet(done: bool, age: u64) -> bool {
-    !done && age < LAUNCH_SECS
-}
-
 pub fn skip(a: &App) {
-    STATE.with(|s| {
-        let mut s = s.borrow_mut();
-        s.wait = None;
-        s.done = true;
-    });
-    close(a);
-}
-
-fn open(a: &App) {
-    let game = a.game.clone();
-    match game.as_str() {
-        "lol" => start(a, true),
-        "valo" | "tft" => STATE.with(|s| s.borrow_mut().wait = Some((game, Instant::now()))),
-        _ => other(a),
+    if a.data().get_welcome().show && !busy(a) {
+        open(a);
     }
 }
 
-fn expected(a: &App, game: &str) -> bool {
-    a.game == game && !busy(a) && STATE.with(|s| s.borrow().wait.as_ref().is_some_and(|(g, t)| g == game && t.elapsed().as_secs() < FRESH_SECS))
+fn open(a: &App) {
+    let own = ["lol", "valo", "tft"].contains(&a.game.as_str());
+    WAIT.set(own.then(|| a.game.clone()));
+    a.data().set_welcome_leaving(false);
+    a.data().set_welcome(if own { kept(&a.game).unwrap_or_else(|| first(&a.game)) } else { scene(&a.game) });
+    if a.game == "lol" {
+        refresh(a);
+    }
 }
 
-fn show(a: &App, w: WelcomeData) {
-    STATE.with(|s| {
-        let mut s = s.borrow_mut();
-        s.wait = None;
-        s.done = true;
-    });
+fn first(game: &str) -> WelcomeData {
+    WelcomeData { show: true, splash: ss(back(game)), name: ss(crate::annee::label(game)), color: light(), ..Default::default() }
+}
+
+fn expected(a: &App, game: &str) -> bool {
+    a.game == game && !busy(a) && a.data().get_welcome().show && WAIT.with_borrow(|w| w.as_deref() == Some(game))
+}
+
+fn show(a: &App, game: &str, w: WelcomeData) {
+    keep(game, &w);
     a.data().set_welcome(w);
 }
 
 pub fn close(a: &App) {
+    WAIT.set(None);
     let mut w = a.data().get_welcome();
     if w.show {
         w.show = false;
         a.data().set_welcome(w);
     }
+    a.data().set_welcome_leaving(false);
+    a.data().set_welcome_now(false);
 }
 
 fn light() -> slint::Color {
     slint::Color::from_rgb_u8(0xf3, 0xee, 0xe8)
 }
 
-pub fn valo(a: &App, agent: &str) {
+pub fn valo(a: &App, agent: &str, games: i64, known: bool) {
     let p = a.data().get_vprofile();
     if !expected(a, "valo") || !p.me || p.ids_loading || !p.can_copy {
         return;
     }
+    if !known {
+        return;
+    }
     let ranked = !p.rank_name.is_empty();
-    show(a, WelcomeData {
+    let today: Vec<bool> = p.session_strip.iter().collect();
+    let won = today.iter().filter(|w| **w).count();
+    show(a, "valo", WelcomeData {
         show: true,
-        splash: ss("hd:0:0:0:https://media.valorant-api.com/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/splash.png"),
+        splash: ss(back("valo")),
         figure: p.portrait.clone(),
         icon: ss(crate::page_misc::avatar_or("cover:valo")),
         logo: ss(""),
@@ -106,8 +152,11 @@ pub fn valo(a: &App, agent: &str) {
         rank: if ranked { p.rank_name.clone() } else { ss(tr!("Non classé", "Unranked")) },
         lp: p.rank_rr.clone(),
         color: if ranked { p.rank_color } else { light() },
-        champ: ss(agent),
-        points: ss(if agent.is_empty() { "" } else { tr!("ton agent le plus joué", "your most played agent") }),
+        facts: facts(vec![
+            (agent.to_string(), tr!("ton agent le plus joué", "your most played agent").into()),
+            (if games > 0 { crate::text::pct0(p.wr as f64) } else { String::new() }, tf!("de victoires, {} parties", "wins, {} games", games)),
+            (if today.is_empty() { String::new() } else { tf!("{}V {}D", "{}W {}L", won, today.len() - won) }, tr!("aujourd'hui", "today").into()),
+        ]),
     });
 }
 
@@ -117,7 +166,7 @@ pub fn tft(a: &App) {
         return;
     }
     let top = p.top_units.row_data(0);
-    show(a, WelcomeData {
+    show(a, "tft", WelcomeData {
         show: true,
         splash: ss(format!("hd:0:0:0:{}", tft_splash())),
         figure: ss(format!("{TFT}12210015038f15148d157c5a4facdd8bd5cb5e78-1232x978.png")),
@@ -128,8 +177,7 @@ pub fn tft(a: &App) {
         emblem: p.rank.emblem.clone(),
         rank: p.rank.value.clone(),
         color: p.rank.color,
-        champ: top.as_ref().map(|t| t.title.clone()).unwrap_or_default(),
-        points: ss(if top.is_some() { tr!("ton unité la plus jouée", "your most played unit") } else { "" }),
+        facts: facts(vec![(top.map(|t| t.title.to_string()).unwrap_or_default(), tr!("ton unité la plus jouée", "your most played unit").into())]),
         ..Default::default()
     });
 }
@@ -167,10 +215,6 @@ fn scene(game: &str) -> WelcomeData {
     WelcomeData { show: true, splash: ss(splash), icon: ss(icon), logo: ss(logo), name: ss(name), color: light(), ..Default::default() }
 }
 
-fn other(a: &App) {
-    show(a, scene(&a.game));
-}
-
 pub fn points(p: i64) -> String {
     if p >= 1_000_000 {
         crate::lang::dec(format!("{:.1}M points", p as f64 / 1e6))
@@ -181,9 +225,9 @@ pub fn points(p: i64) -> String {
     }
 }
 
-pub fn start(a: &App, force: bool) {
-    if !force {
-        return enter(a);
+pub fn refresh(a: &App) {
+    if !expected(a, "lol") {
+        return;
     }
     let Some(s) = a.self_.clone() else { return };
     spawn(async move {
@@ -206,7 +250,6 @@ pub fn start(a: &App, force: bool) {
         let q = ranks.get("RANKED_SOLO_5x5").filter(|q| has_rank(Some(q)));
         let data = WelcomeData {
             show: true,
-            figure: ss(""),
             splash: ss(champ.as_ref().map(|(c, _)| img_splash(&c.id)).unwrap_or_default()),
             icon: ss(img_icon(&dd, s.profile_icon_id)),
             logo: ss(""),
@@ -217,12 +260,18 @@ pub fn start(a: &App, force: bool) {
             rank: ss(q.map(|q| format!("{} {}", title_tier(&q.tier), if tier_index(&q.tier) >= 7 { "" } else { q.division.as_str() }).trim().to_string()).unwrap_or_else(|| tr!("Non classé", "Unranked").into())),
             lp: ss(q.map(|q| format!("{} LP", q.league_points)).unwrap_or_default()),
             color: q.map(|q| tier_color(&q.tier)).unwrap_or(light()),
-            champ: ss(champ.as_ref().map(|(c, _)| c.name.clone()).unwrap_or_default()),
-            points: ss(champ.as_ref().map(|(_, p)| if *p > 0 { points(*p) } else { tr!("le plus joué", "most played").into() }).unwrap_or_default()),
+            ..Default::default()
         };
+        let mut told = vec![];
+        if let Some((c, p)) = &champ {
+            told.push((c.name.clone(), if *p > 0 { points(*p) } else { tr!("le plus joué", "most played").into() }));
+        }
+        if let Some(q) = q.filter(|q| q.wins + q.losses > 0) {
+            told.push((crate::text::pct0(q.wins as f64 / (q.wins + q.losses) as f64), tf!("de victoires, {} parties", "wins, {} games", q.wins + q.losses)));
+        }
         on_ui(move |a| {
-            if a.game == "lol" && !busy(a) {
-                show(a, data);
+            if expected(a, "lol") {
+                show(a, "lol", WelcomeData { facts: facts(told), ..data });
             }
         });
     });
@@ -268,9 +317,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn greets_only_at_launch() {
-        assert!(may_greet(false, 3));
-        assert!(!may_greet(true, 3) && !may_greet(false, LAUNCH_SECS));
+    fn first_screen_needs_no_network() {
+        for g in ["lol", "valo", "tft"] {
+            let w = first(g);
+            assert!(w.show && !w.splash.is_empty() && !w.name.is_empty() && !w.ranked);
+        }
+    }
+
+    #[test]
+    fn kept_screen_comes_back() {
+        let k = Kept { splash: "a".into(), figure: String::new(), icon: "i".into(), name: "Testeur".into(), tag: "#EUW".into(), ranked: true, emblem: "e".into(), rank: "Or 2".into(), lp: "40 RR".into(), color: 0xff112233, facts: vec![("53%".into(), "x".into())] };
+        let back: Kept = serde_json::from_str(&serde_json::to_string(&k).unwrap()).unwrap();
+        assert_eq!((back.name, back.rank, back.color, back.facts.len()), ("Testeur".into(), "Or 2".into(), 0xff112233, 1));
     }
 
     #[test]

@@ -259,6 +259,19 @@ pub async fn history(puuid: &str, count: i64) -> Result<Vec<Game>, String> {
     serde_json::from_value(r["games"]["games"].clone()).map_err(|e| e.to_string())
 }
 
+pub fn keep_after(waits: Vec<u64>) {
+    crate::spawn(async move {
+        for secs in waits {
+            tokio::time::sleep(std::time::Duration::from_secs(secs)).await;
+            let Ok(s) = me().await else { continue };
+            let (_, _, _, games) = tokio::join!(ranked(&s.puuid), history(&s.puuid, 100), tft_history(&s.puuid, 0, 20), history(&s.puuid, 20));
+            for g in games.unwrap_or_default().iter().filter(|g| !crate::public::is_public(g.game_id)) {
+                let _ = tokio::join!(game_details(g.game_id), timeline(g.game_id));
+            }
+        }
+    });
+}
+
 pub async fn tft_history(puuid: &str, begin: usize, count: usize) -> Result<Value, String> {
     get(&format!("/lol-match-history/v1/products/tft/{puuid}/matches?begin={begin}&count={count}")).await
 }

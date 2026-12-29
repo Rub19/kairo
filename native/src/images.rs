@@ -6,9 +6,9 @@ use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::OnceLock;
-use tokio::sync::Semaphore;
+use tokio::sync::{oneshot, Semaphore};
 
 const MAX_DIM: u32 = 1280;
 const MAX_WIDE: u32 = 2560;
@@ -272,12 +272,58 @@ fn styled(bytes: &[u8], look: Look) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
     Some(SharedPixelBuffer::clone_from_slice(out.as_raw(), out.width(), out.height()))
 }
 
-async fn fetch(asked: String) -> Option<Decoded> {
+static PAGE: AtomicU64 = AtomicU64::new(0);
+
+pub fn turn_page() {
+    PAGE.fetch_add(1, Ordering::Relaxed);
+}
+
+struct Line {
+    free: usize,
+    wait: Vec<(u64, oneshot::Sender<()>)>,
+}
+
+static LINE: std::sync::Mutex<Line> = std::sync::Mutex::new(Line { free: 8, wait: vec![] });
+
+struct Turn;
+
+fn next(wait: &[u64]) -> Option<usize> {
+    let last = wait.iter().max()?;
+    wait.iter().position(|x| x == last)
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        let mut l = LINE.lock().unwrap();
+        while let Some(i) = next(&l.wait.iter().map(|x| x.0).collect::<Vec<_>>()) {
+            if l.wait.remove(i).1.send(()).is_ok() {
+                return;
+            }
+        }
+        l.free += 1;
+    }
+}
+
+async fn turn(page: u64) -> Turn {
+    let rx = {
+        let mut l = LINE.lock().unwrap();
+        if l.free > 0 {
+            l.free -= 1;
+            return Turn;
+        }
+        let (tx, rx) = oneshot::channel();
+        l.wait.push((page, tx));
+        rx
+    };
+    let _ = rx.await;
+    Turn
+}
+
+async fn fetch(asked: String, page: u64) -> Option<Decoded> {
     let key = hash(&asked);
     let (look, full) = parse_look(&asked);
     let full = full.to_string();
-    static GATE: OnceLock<Semaphore> = OnceLock::new();
-    let _permit = GATE.get_or_init(|| Semaphore::new(8)).acquire().await.ok()?;
+    let _permit = turn(page).await;
     let (gray, url) = match full.strip_prefix("gray:") {
         Some(u) => (true, u.to_string()),
         None => (false, full),
@@ -368,8 +414,9 @@ pub fn img(url: &str) -> Image {
     }
     if PENDING.with(|p| p.borrow_mut().insert(url.to_string())) {
         let u = url.to_string();
+        let page = PAGE.load(Ordering::Relaxed);
         crate::spawn(async move {
-            let d = fetch(u.clone()).await;
+            let d = fetch(u.clone(), page).await;
             if d.is_none() {
                 tokio::time::sleep(std::time::Duration::from_secs(30)).await;
                 let _ = slint::invoke_from_event_loop(move || {
@@ -478,6 +525,12 @@ mod tests {
         for list in data["games"].as_object().unwrap().values().flat_map(|g| g.as_object().unwrap().values()).filter_map(|v| v.as_array()) {
             assert!(list.iter().all(|e| art.contains_key(e["s"].as_str().unwrap())));
         }
+    }
+
+    #[test]
+    fn the_open_page_loads_first() {
+        assert_eq!(next(&[3, 3, 7, 5, 7]), Some(2));
+        assert_eq!((next(&[4, 4]), next(&[])), (Some(0), None));
     }
 
     #[test]

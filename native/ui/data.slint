@@ -136,7 +136,7 @@ export struct VRowV {
     kpr: string, adr: string, acs: string, hs: string, dm: bool, team1: [PlayerChip], team2: [PlayerChip],
 }
 export struct VWeapon { icon: string, agent: bool, label: string, kills: string, part: string, hs: string, cells: [string] }
-export struct VProfileData { past: [Perf], arms-top: [VWeapon], own: bool, note: string,
+export struct VProfileData { link: bool, past: [Perf], arms-top: [VWeapon], own: bool, note: string,
     ask: bool,
     queue-label: string, act: string, acts: [Opt], tris: [VTri], tri-text: string, hits: [string], hs-path: string, hs-text: string, hs-delta: string, hs-tone: int,
     home: HomeData, has-rr: bool, rr: LpData, tips: [string], maps: [Perf], sides: [Stat],
@@ -270,7 +270,8 @@ export struct WrapData {
 
 export struct ClipsData { loading: bool, installed: bool, running: bool, state: string, last: string, session: int, alert: bool }
 
-export struct WelcomeData { show: bool, figure: string, splash: string, icon: string, logo: string, name: string, tag: string, ranked: bool, emblem: string, rank: string, lp: string, color: color, champ: string, points: string }
+export struct WelcomeFact { value: string, label: string }
+export struct WelcomeData { facts: [WelcomeFact], show: bool, figure: string, splash: string, icon: string, logo: string, name: string, tag: string, ranked: bool, emblem: string, rank: string, lp: string, color: color }
 
 export struct TopTab { title: string, pic: string, path: string, on: bool, pinned: bool }
 
@@ -344,6 +345,9 @@ export global Data {
     in property <string> wrap-year;
     in-out property <string> coll-q;
     in-out property <WelcomeData> welcome;
+    in-out property <bool> welcome-now;
+    in-out property <float> grow: 1;
+    in-out property <bool> welcome-leaving;
     in-out property <bool> discord-ask;
     in property <bool> fav-show;
     in property <bool> fav-on;

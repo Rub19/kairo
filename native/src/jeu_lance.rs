@@ -97,6 +97,9 @@ pub fn start() {
             if let Some(g) = opened(&before, &now) {
                 on_ui(move |a| follow(a, g));
             }
+            for g in before.iter().filter(|g| !now.contains(g)) {
+                crate::jeux_stats::after(g);
+            }
             crate::seances::keep(watch.see(&now, crate::text::now_ms()));
             PLAYING.store(playing(&now), Ordering::SeqCst);
             crate::temps::tick(&now.iter().copied().filter(|g| *g != "lol" || LEAGUE.load(Ordering::SeqCst)).collect::<Vec<_>>());

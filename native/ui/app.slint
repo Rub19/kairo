@@ -66,6 +66,25 @@ component WinBtn {
     }
 }
 
+component WinBtns inherits HorizontalLayout {
+    WinBtn {
+        key: "win-min";
+        label: @tr("Réduire");
+        path: "M2.5 7h9";
+    }
+    WinBtn {
+        key: "win-max";
+        label: Data.maximized ? @tr("Rétablir") : @tr("Agrandir");
+        path: Data.maximized ? "M5 2.500h5A1.500 1.500 0 0 1 11.500 4v5M4 5h3.500A1.500 1.500 0 0 1 9 6.500V10A1.500 1.500 0 0 1 7.500 11.500H4A1.500 1.500 0 0 1 2.500 10V6.500A1.500 1.500 0 0 1 4 5z" : "M4.500 2.500h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z";
+    }
+    WinBtn {
+        key: "win-close";
+        close: true;
+        label: @tr("Fermer");
+        path: "M3 3l8 8M11 3l-8 8";
+    }
+}
+
 component HeadIcon {
     in property <string> key;
     in property <string> path;
@@ -525,22 +544,7 @@ component Header {
                 VerticalLayout {
                     alignment: center;
                     HorizontalLayout {
-                        WinBtn {
-                            key: "win-min";
-                            label: @tr("Réduire");
-                            path: "M2.5 7h9";
-                        }
-                        WinBtn {
-                            key: "win-max";
-                            label: Data.maximized ? @tr("Rétablir") : @tr("Agrandir");
-                            path: Data.maximized ? "M5 2.500h5A1.500 1.500 0 0 1 11.500 4v5M4 5h3.500A1.500 1.500 0 0 1 9 6.500V10A1.500 1.500 0 0 1 7.500 11.500H4A1.500 1.500 0 0 1 2.500 10V6.500A1.500 1.500 0 0 1 4 5z" : "M4.500 2.500h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z";
-                        }
-                        WinBtn {
-                            key: "win-close";
-                            close: true;
-                            label: @tr("Fermer");
-                            path: "M3 3l8 8M11 3l-8 8";
-                        }
+                        WinBtns { }
                     }
                 }
             }
@@ -1467,8 +1471,9 @@ component Welcome inherits Rectangle {
     property <bool> shown;
     init => { shown = true; }
     background: #0a090d;
-    opacity: shown ? 1 : 0;
+    opacity: Data.welcome-leaving ? 0 : shown || Data.welcome-now ? 1 : 0;
     animate opacity { duration: Motion.slow; easing: ease-out; }
+    Timer { interval: max(Motion.slow, 10ms); running: Data.welcome-leaving; triggered => { Act.act("welcome-close"); } }
     TouchArea { }
     Rectangle {
         clip: true;
@@ -1507,8 +1512,8 @@ component Welcome inherits Rectangle {
         }
         if Data.welcome.logo == "": HorizontalLayout {
             alignment: center;
-            if Data.welcome.icon == "": GameMark { size: 92px; game: Data.game; }
-            if Data.welcome.icon != "": Rectangle {
+            if Data.welcome.icon == "" && Data.welcome.figure == "": GameMark { size: 92px; game: Data.game; }
+            if Data.welcome.icon != "" && Data.welcome.figure == "": Rectangle {
                 width: 92px;
                 height: 92px;
                 border-radius: 22px;
@@ -1522,9 +1527,9 @@ component Welcome inherits Rectangle {
         Text {
             text: @tr("Bienvenue sur Kairo");
             horizontal-alignment: center;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 600;
-            color: Theme.accent;
+            color: #f3eee8;
         }
         if Data.welcome.logo == "": HorizontalLayout {
             alignment: center;
@@ -1535,14 +1540,17 @@ component Welcome inherits Rectangle {
                 font-weight: 800;
                 color: #f3eee8;
             }
-            Text {
-                text: Data.welcome.tag;
-                font-size: 26px;
-                color: #9d95a3;
-                vertical-alignment: bottom;
+            VerticalLayout {
+                padding-bottom: 9px;
+                Text {
+                    text: Data.welcome.tag;
+                    font-size: 26px;
+                    color: #b5adbb;
+                    vertical-alignment: bottom;
+                }
             }
         }
-        HorizontalLayout {
+        if Data.welcome.rank != "": HorizontalLayout {
             alignment: center;
             spacing: 14px;
             if Data.welcome.ranked: Pic {
@@ -1566,12 +1574,22 @@ component Welcome inherits Rectangle {
                 vertical-alignment: center;
             }
         }
+        if Data.welcome.facts.length > 0: HorizontalLayout {
+            alignment: center;
+            padding-top: 8px;
+            spacing: 38px;
+            for f in Data.welcome.facts: VerticalLayout {
+                spacing: 1px;
+                Text { text: f.value; horizontal-alignment: center; font-family: Theme.num; font-size: 22px; font-weight: 700; color: #f3eee8; }
+                Text { text: f.label; horizontal-alignment: center; font-size: 12.5px; color: #b5adbb; }
+            }
+        }
         HorizontalLayout {
             alignment: center;
             padding-top: 18px;
             Primary {
                 label: @tr("Entrer dans Kairo");
-                clicked => { Act.act("welcome-close"); }
+                clicked => { Data.welcome-leaving = true; }
             }
         }
         HorizontalLayout {
@@ -1588,14 +1606,14 @@ component Welcome inherits Rectangle {
             }
         }
     }
-    if Data.welcome.champ != "": HorizontalLayout {
-        x: 26px;
-        y: root.height - 40px;
-        width: self.preferred-width;
-        height: 20px;
-        spacing: 8px;
-        Text { text: Data.welcome.champ; font-size: 12.5px; font-weight: 700; color: #f3eee8; }
-        Text { text: Data.welcome.points; font-size: 12.5px; color: #9d95a3; }
+    Rectangle {
+        x: parent.width - self.width - 8px;
+        y: 6px;
+        width: 116px;
+        height: 40px;
+        border-radius: 12px;
+        background: Theme.panel.with-alpha(0.82);
+        WinBtns { x: 4px; width: 108px; }
     }
 }
 
@@ -1604,8 +1622,8 @@ export component AppWindow inherits Window {
     icon: Data.logo;
     no-frame: true;
     background: Theme.bg;
-    min-width: 1000px;
-    min-height: 640px;
+    min-width: 1000px * Data.grow;
+    min-height: 640px * Data.grow;
     preferred-width: 1360px;
     preferred-height: 860px;
     default-font-family: "Sora";
@@ -1684,6 +1702,10 @@ export component AppWindow inherits Window {
             return reject;
         }
         capture-key-pressed(e) => {
+            if (Data.welcome.show && (e.text == Key.Return || e.text == Key.Escape)) {
+                Data.welcome-leaving = true;
+                return accept;
+            }
             if (e.modifiers.control && (e.text == "k" || e.text == "K" || e.text == "f" || e.text == "F")) {
                 Act.act("kbd");
                 head.focus-search();

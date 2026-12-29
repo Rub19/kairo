@@ -11,7 +11,7 @@ act game:valo
 wait 2500
 act welcome
 waitfor Entrer dans Kairo|30000
-expect RR
+waitfor RR|20000
 wait 2500
 snap 02-valo
 act welcome-close

@@ -430,7 +430,7 @@ mod tests {
         assert_eq!(game_of_news("Le bon moment", "Dans plusieurs jeux.", "s-stats"), "");
         let list = joined(parse_news("## 1, x\n#### Mieux\n- un\n- deux").remove(0).2);
         assert_eq!((list.len(), list[0].text.lines().count()), (1, 2));
-        let [l, r] = columns(parse_news(CHANGES).remove(1).2);
+        let [l, r] = columns(parse_news(CHANGES).into_iter().find(|p| p.0 == "0.7.5").unwrap().2);
         assert!(l.len().abs_diff(r.len()) < 12 && !r.is_empty());
     }
 

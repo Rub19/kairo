@@ -1414,7 +1414,9 @@ export component SearchBox {
         }
         if ti.text == "": Text {
             x: 12px;
+            width: parent.width - 24px;
             text: root.placeholder;
+            overflow: elide;
             color: Theme.muted;
             vertical-alignment: center;
         }

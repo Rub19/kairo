@@ -347,7 +347,15 @@ export component VProfileView inherits Rectangle {
         if Data.vprofile.loading && Data.vprofile.error == "": Skeleton { rows: 7; }
         if !Data.vprofile.loading && Data.vprofile.error == "": VerticalLayout {
             spacing: 6px;
-            if Data.vprofile.note != "": Small { text: Data.vprofile.note; font-size: 14px; wrap: word-wrap; }
+            if Data.vprofile.note != "": HorizontalLayout {
+                spacing: 14px;
+                padding-bottom: 6px;
+                Small { text: Data.vprofile.note; font-size: 14px; wrap: word-wrap; horizontal-stretch: 1; }
+                if Data.vprofile.link: VerticalLayout {
+                    alignment: center;
+                    Primary { label: @tr("Se connecter avec Riot"); clicked => { Act.act("vc-login"); } }
+                }
+            }
             Rectangle {
                 height: 170px;
                 border-radius: 18px;
@@ -357,7 +365,7 @@ export component VProfileView inherits Rectangle {
                 clip: true;
                 Pic {
                     url: Data.vprofile.portrait;
-                    x: parent.width - self.width - (Data.vprofile.home.score-arc != "" ? 300px : 190px);
+                    x: max(parent.width - self.width - (Data.vprofile.home.score-arc != "" ? 300px : 190px), min(560px, parent.width - self.width - 130px));
                     width: 400px;
                     height: 440px;
                     y: 4px;
@@ -460,8 +468,8 @@ export component VProfileView inherits Rectangle {
                     horizontal-stretch: 0;
                     HorizontalLayout {
                         spacing: 8px;
-                        Select { width: 176px; label: Data.vprofile.act; options: Data.vprofile.acts; list-width: 200px; }
-                        Select { width: 168px; label: Data.vprofile.queue-label; options: Data.vprofile.filters; list-width: 200px; }
+                        Select { width: 150px; label: Data.vprofile.act; options: Data.vprofile.acts; list-width: 200px; }
+                        Select { width: 150px; label: Data.vprofile.queue-label; options: Data.vprofile.filters; list-width: 200px; }
                     }
                 }
             }

@@ -214,6 +214,10 @@ async fn step<T: ComponentHandle>(ui: &T, verb: &str, arg: &str, snap: &Snap<T>)
             element.set_accessible_value(right);
             Ok(String::new())
         }
+        "taille" => {
+            ui.window().set_size(slint::LogicalSize::new(left.parse().unwrap_or(1360.0), right.parse().unwrap_or(860.0)));
+            Ok(String::new())
+        }
         "key" => press(ui, arg).await.map(|()| String::new()),
         "scroll" => {
             let element = find(ui, left).ok_or("introuvable à l'écran")?;

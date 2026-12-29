@@ -472,7 +472,7 @@ export component ProfilePage inherits Rectangle {
                         label: Data.profile.period-label;
                         options: Data.profile.periods;
                     }
-                    Seg {
+                    if root.width >= 1080px || Data.profile.sub != "apercu": Seg {
                         options: Data.profile.results;
                         fsize: 13px;
                         pad: 8px;
@@ -629,7 +629,11 @@ export component ProfilePage inherits Rectangle {
                     spacing: 8px;
                     alignment: start;
                     horizontal-stretch: 1;
-                    if Data.profile.show-filters && Data.profile.sub == "apercu": SearchBox { placeholder: @tr("Cherche un champion, un joueur, une date ou un mot de tes notes"); key: "hist-q:"; value <=> Data.hist-q; }
+                    if Data.profile.show-filters && Data.profile.sub == "apercu": HorizontalLayout {
+                        spacing: 8px;
+                        SearchBox { horizontal-stretch: 1; placeholder: @tr("Cherche un champion, un joueur, une date ou un mot de tes notes"); key: "hist-q:"; value <=> Data.hist-q; }
+                        if root.width < 1080px: Seg { options: Data.profile.results; fsize: 13px; pad: 8px; }
+                    }
                     if Data.profile.games-loading: Skeleton { rows: 8; }
                     if !Data.profile.games-loading && Data.profile.empty-title != "": Empty {
                         title: Data.profile.empty-title;
@@ -2122,13 +2126,13 @@ export component ChampionsView inherits Rectangle {
                 spacing: 10px;
                 alignment: start;
                 SearchBox {
-                    width: 216px;
-                    placeholder: @tr("Rechercher un champion");
+                    width: root.width < 1080px ? 130px : 216px;
+                    placeholder: root.width < 1080px ? @tr("Rechercher") : @tr("Rechercher un champion");
                     key: "champ-q:";
                     value <=> Data.champ-q;
                 }
                 Seg { options: Data.champions.lanes; }
-                Select { options: Data.champions.classes; label: Data.champions.class-label; min-width: 174px; }
+                Select { options: Data.champions.classes; label: Data.champions.class-label; min-width: 150px; }
                 if Data.champions.played.length > 0: Seg { options: Data.champions.played; }
             }
             if Data.champions.show-table: Table {

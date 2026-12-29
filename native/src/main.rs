@@ -307,6 +307,7 @@ impl App {
     }
 
     pub fn after_nav(&mut self) {
+        images::turn_page();
         let owner = owner_of(&self.page());
         if owner.as_deref() == Some(self.game.as_str()) {
             store::set_later(&format!("rw-route-{}", self.game), self.route());
@@ -538,14 +539,14 @@ impl App {
             let pals = page.split_once('-').map(|x| (format!("go:{}-amis", x.0), tr!("Mes amis", "My friends")));
             let linked = kept.is_some();
             let name = kept.map(|k| k[0].clone()).unwrap_or_else(|| tr!("Mon compte", "My account").into());
-            let sub = if linked { annee::GAMES.iter().find(|x| x.0 == game).map(|x| x.1).unwrap_or_default().into() } else { tr!("Ajoute ton pseudo", "Add your name").into() };
+            let sub = if linked { annee::GAMES.iter().find(|x| x.0 == game).map(|x| x.1).unwrap_or_default().into() } else { tr!("Sans pseudo", "No name yet").into() };
             return Some((name, sub, icon, [stats].into_iter().chain(pals).chain([settings]).collect()));
         }
         let (s, dd) = (self.self_.as_ref()?, self.d.as_ref()?);
         let me = if game == "tft" { "go:t-profil" } else { "go:profil" };
         let pals = if game == "tft" { "go:t-amis" } else { "go:amis" };
         let menu = vec![(me.to_string(), tr!("Mon profil", "My profile")), (pals.into(), tr!("Mes amis", "My friends")), ("picker-open".into(), tr!("Changer d'avatar", "Change avatar")), ("go:overlays".into(), "Overlays"), settings];
-        Some((s.game_name.clone(), format!("#{}, {}", s.tag_line, tf!("niveau {}", "level {}", s.summoner_level)), page_misc::avatar_or(&lol::img_icon(dd, s.profile_icon_id)), menu))
+        Some((s.game_name.clone(), format!("#{}, {}", s.tag_line, tf!("niv. {}", "lvl {}", s.summoner_level)), page_misc::avatar_or(&lol::img_icon(dd, s.profile_icon_id)), menu))
     }
 
     pub fn render_shell(&self) {
@@ -645,11 +646,28 @@ pub fn apply_look(ui: &AppWindow) {
     ui.global::<Data>().set_home_hide(HomeHide { news: !s.home_news });
     ranger::show(ui, &s);
     ui.global::<Motion>().set_reduced(s.reduced_motion || reduced_motion() || std::env::var("KAIRO_REDUCED").is_ok());
-    let zoom = s.ui_scale.clamp(80, 150) as f32 / 100.0;
+    rescale(ui);
+}
+
+fn fit(width: f32) -> f32 {
+    if width < 1.0 {
+        return 1.0;
+    }
+    ((width / 1240.0 * 50.0).floor() / 50.0).clamp(0.78, 1.0)
+}
+
+fn rescale(ui: &AppWindow) {
+    let zoom = store::settings().ui_scale.clamp(80, 150) as f32 / 100.0;
     let win = ui.window();
     win.with_winit_window(|w: &winit::window::Window| {
         images::widen(w.inner_size().width);
-        let scale_factor = w.scale_factor() as f32 * zoom;
+        if w.is_minimized() == Some(true) {
+            return;
+        }
+        let base = w.scale_factor() as f32 * zoom;
+        let fit = fit(w.inner_size().width as f32 / base);
+        ui.global::<Data>().set_grow(1.0 / fit);
+        let scale_factor = base * fit;
         if (win.scale_factor() - scale_factor).abs() > 0.001 {
             win.dispatch_event(slint::platform::WindowEvent::ScaleFactorChanged { scale_factor });
             let size = w.inner_size().to_logical::<f32>(scale_factor as f64);
@@ -936,6 +954,7 @@ fn poll_lcu() {
                     if back {
                         public::remember("lol", &s.game_name, &s.tag_line);
                         spawn(collection::refresh());
+                        lol::keep_after(vec![15]);
                         if let Ok(dd) = lol::ddragon().await {
                             on_ui(move |a| a.d = Some(dd));
                         }
@@ -953,7 +972,7 @@ fn poll_lcu() {
                             a.refresh_view();
                         }
                         onboard::render(a);
-                        welcome::start(a, false);
+                        welcome::refresh(a);
                     });
                 }
             }
@@ -1214,6 +1233,9 @@ fn main() {
                     });
                 }
                 WindowEvent::Resized(_) => {
+                    slint::Timer::single_shot(Duration::ZERO, || {
+                        with_app(|a| rescale(&a.ui));
+                    });
                     with_app(|a| {
                         let m = a.ui.window().is_maximized();
                         a.data().set_maximized(m);
@@ -1273,6 +1295,12 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn small_windows_shrink_the_content() {
+        assert_eq!((fit(1360.0), fit(1240.0), fit(0.0)), (1.0, 1.0, 1.0));
+        assert!((1240.0..1300.0).contains(&(1000.0 / fit(1000.0))) && fit(300.0) == 0.78);
+    }
 
     #[test]
     fn window_place_needs_a_screen() {
