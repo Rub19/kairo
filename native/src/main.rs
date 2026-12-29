@@ -1062,7 +1062,11 @@ fn install_img(ui: &AppWindow) {
 }
 
 fn main() {
-    lang::set(&store::settings().lang);
+    let init_cfg = store::settings();
+    if init_cfg.soft_render && std::env::var_os("SLINT_BACKEND").is_none() {
+        std::env::set_var("SLINT_BACKEND", "winit-software");
+    }
+    lang::set(&init_cfg.lang);
     if riot_web::child() || video::child() || gpu::restarted() {
         return;
     }

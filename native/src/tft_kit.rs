@@ -217,6 +217,16 @@ pub fn expected_hits(level: usize, cost: usize, rolls: usize) -> f64 {
     rolls as f64 * 5.0 * (shop_odds(level)[cost - 1] as f64 / 100.0)
 }
 
+pub fn odds_list(level: usize) -> crate::GsList {
+    let lv = level.clamp(1, 10);
+    let odds = shop_odds(lv);
+    crate::GsList {
+        title: crate::ss(tf!("Chances en boutique (niv. {lv})", "Shop odds (lv. {lv})")),
+        note: crate::ss(tr!("Par emplacement sur les 5 cartes de chaque boutique.", "Per slot across the 5 cards in each shop.")),
+        lines: crate::ms((1..=5).map(|cost| crate::GsLine { title: crate::ss(tf!("Coût {cost} PO", "{cost}-cost")), value: crate::ss(format!("{}%", odds[cost - 1])), bar: odds[cost - 1] as f32 / 100.0, ..Default::default() }).collect()),
+    }
+}
+
 #[cfg(test)]
 pub fn sample() -> Kit {
     use crate::tft_api::Asset;
@@ -291,5 +301,7 @@ mod tests {
         assert_eq!(shop_odds(99), [5, 10, 20, 40, 25]);
         assert!((expected_hits(8, 4, 10) - 11.0).abs() < 1e-6);
         assert_eq!(expected_hits(8, 0, 10), 0.0);
+        use slint::Model;
+        assert_eq!(odds_list(8).lines.row_count(), 5);
     }
 }

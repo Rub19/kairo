@@ -1441,7 +1441,11 @@ fn build(st: &StatsState) -> GsData {
         "deadlock" => deadlock(&mut out, &get, st.recent, now_ms()),
         "fortnite" => fortnite(&mut out, &get("joueur"), st.recent),
         "dota" if st.data.contains_key("recherche") => dota_search(&mut out, &get("recherche")),
-        "dota" => dota(&mut out, &get, st.recent, now_ms()),
+        "dota" => {
+            dota(&mut out, &get, st.recent, now_ms());
+            use slint::Model;
+            out.right = ms(out.right.iter().chain([crate::dota::objectives()]).collect());
+        }
         "rocket" => crate::rocket::stats(&mut out),
         "spire" => crate::spire::stats(&mut out),
         "pubg" => crate::pubg::stats(&mut out, &get("joueur"), st.recent),

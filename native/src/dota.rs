@@ -307,6 +307,22 @@ pub fn ratio(k: f64, d: f64, a: f64) -> String {
     d2((k + a) / d.max(1.0))
 }
 
+pub fn objectives() -> crate::GsList {
+    let row = |title: &str, value: &str, sub: &str| crate::GsLine { title: ss(title), value: ss(value), sub: ss(sub), ..Default::default() };
+    crate::GsList {
+        title: ss(tr!("Temps des objectifs", "Objective timings")),
+        note: ss(tr!("Repères fixes officiels de la carte Dota 2.", "Official fixed timings on the Dota 2 map.")),
+        lines: ms(vec![
+            row("Rune de rivière", "2:00 / 4:00", tr!("Puis toutes les 2 min (pouvoir dès 6:00)", "Then every 2 min (power runes from 6:00)")),
+            row(tr!("Runes d'or", "Bounty runes"), "0:00 / 4:00", tr!("Puis toutes les 4 min", "Then every 4 min")),
+            row(tr!("Bassin de lotus", "Lotus Pool"), "3:00", tr!("Un lotus toutes les 3 min", "One lotus every 3 min")),
+            row(tr!("Rune de sagesse", "Wisdom rune"), "7:00", tr!("Puis toutes les 7 min", "Then every 7 min")),
+            row(tr!("Tourmenteur", "Tormentor"), "20:00", tr!("Revient 10 min après sa mort", "Respawns 10 min after death")),
+            row("Roshan", "8 à 11 min", tr!("Après sa mort (Aegis dure 5 min)", "After death (Aegis lasts 5 min)")),
+        ]),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

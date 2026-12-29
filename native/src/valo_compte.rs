@@ -285,6 +285,26 @@ fn ids_of(v: &Value) -> HashSet<String> {
     l.into_iter().flatten().map(|x| low(&x["ItemID"])).collect()
 }
 
+fn cache_key(puuid: &str, page: &str) -> String {
+    format!("vc:{puuid}:{page}")
+}
+
+fn save_page(puuid: &str, page: &str, got: &Value) {
+    if puuid.is_empty() || crate::net::faked() || got.is_null() {
+        return;
+    }
+    if ["v-boutique", "v-missions", "v-passe", "v-objectifs"].contains(&page) {
+        crate::net::write_json(&crate::images::disk(&cache_key(puuid, page)), got);
+    }
+}
+
+fn load_page(puuid: &str, page: &str) -> Option<Value> {
+    if puuid.is_empty() || crate::net::faked() {
+        return None;
+    }
+    crate::net::disk_json(&cache_key(puuid, page))
+}
+
 pub fn open(a: &mut App) {
     let page = a.page();
     let c = &mut a.compte;
@@ -324,12 +344,20 @@ fn load(a: &App, page: String) {
             }
         };
         if !live {
+            let kept = load_page(&me, &page);
             return on_ui(move |a| {
                 if a.gen == gen {
                     a.compte.cat = Some(cat);
-                    a.compte.login = true;
                     a.compte.ready = true;
+                    a.compte.me = me;
                     a.compte.at = now_ms();
+                    if let Some(v) = kept {
+                        take(&mut a.compte, v, Default::default());
+                        a.compte.login = false;
+                        a.compte.err = tr!("Données gardées hors connexion. Reconnecte-toi avec Riot pour rafraîchir.", "Saved offline data. Sign in with Riot to refresh.").into();
+                    } else {
+                        a.compte.login = true;
+                    }
                     render(a);
                     if TIMED.contains(&page.as_str()) && crate::riot_web::account().is_some() {
                         beat(gen);
@@ -338,6 +366,7 @@ fn load(a: &App, page: String) {
             });
         }
         let got = fetch(&page, &me).await;
+        save_page(&me, &page, &got);
         let names = if page == "v-groupe" { party_names(&got["party"]).await } else { Default::default() };
         let account = crate::riot_web::account().filter(|x| x.puuid == me).map(|x| format!("{}#{}", x.name, x.tag)).unwrap_or_default();
         on_ui(move |a| {

@@ -596,6 +596,7 @@ fn ensure_window() {
         crate::OVERLAY_NEXT.store(true, Ordering::SeqCst);
         let Ok(win) = OverlayWindow::new() else { return };
         win.global::<crate::Api>().on_img(|u, _| crate::load_img(&u));
+        win.global::<crate::Theme>().set_color_safe(settings().color_safe);
         win.global::<OvG>().set_hidden(HIDDEN.load(Ordering::SeqCst));
         let _ = win.show();
         crate::OVERLAY_NEXT.store(false, Ordering::SeqCst);
@@ -1023,7 +1024,10 @@ pub fn selecting() -> bool {
 }
 
 pub fn refresh_pos() {
-    with_win(|_, o| apply_pos(o));
+    with_win(|win, o| {
+        win.global::<crate::Theme>().set_color_safe(settings().color_safe);
+        apply_pos(o);
+    });
 }
 
 pub fn apply_pos(o: &OvG) {

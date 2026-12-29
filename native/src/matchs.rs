@@ -4,9 +4,12 @@ use serde_json::Value;
 use std::cell::RefCell;
 
 const URL: &str = "https://kairo.ethone.dev/api/esport";
+const GLOBAL_URL: &str = "https://kairo.ethone.dev/api/esport-global";
 const DISK: &str = "matchs:lol";
 const PICK: &str = "rw-matchs-ligue";
+const GAME: &str = "rw-matchs-jeu";
 const LATE: i64 = 6 * 3_600_000;
+const GAMES: [(&str, &str); 5] = [("", "LoL"), ("csgo", "CS2"), ("valorant", "VALORANT"), ("dota2", "Dota 2"), ("rl", "Rocket League")];
 
 #[derive(Clone, Debug, PartialEq)]
 struct Match {
@@ -55,6 +58,37 @@ fn read(v: &Value) -> Vec<Match> {
     ["next", "past"].iter().flat_map(|k| v[*k].as_array().into_iter().flatten()).filter_map(one).collect()
 }
 
+fn one_global(x: &Value) -> Option<Match> {
+    let teams = x["teams"].as_array()?;
+    if teams.len() < 2 {
+        return None;
+    }
+    let scores = x["results"].as_array();
+    let status = x["status"].as_str().unwrap_or_default();
+    if ["canceled", "postponed"].contains(&status) {
+        return None;
+    }
+    let name = |i: usize| teams[i]["name"].as_str().or(teams[i]["acronym"].as_str()).filter(|s| !s.is_empty()).map(String::from);
+    let short = |i: usize| teams[i]["acronym"].as_str().filter(|s| !s.is_empty()).map(String::from).or_else(|| name(i)).unwrap_or_default();
+    let icon = |i: usize| teams[i]["image"].as_str().filter(|u| u.starts_with("https://")).map(|u| format!("equipe:{u}")).unwrap_or_default();
+    Some(Match {
+        at: chrono::DateTime::parse_from_rfc3339(x["at"].as_str()?).ok()?.timestamp_millis(),
+        league: x["league"].as_str().unwrap_or_default().into(),
+        home: name(0)?,
+        away: name(1)?,
+        short: (short(0), short(1)),
+        icons: (icon(0), icon(1)),
+        score: (scores.and_then(|s| s.first()).and_then(Value::as_i64).unwrap_or(0), scores.and_then(|s| s.get(1)).and_then(Value::as_i64).unwrap_or(0)),
+        best_of: x["bo"].as_i64().unwrap_or(0),
+        live: status == "running",
+        done: status == "finished",
+    })
+}
+
+fn read_global(v: &Value) -> Vec<Match> {
+    ["next", "past"].iter().flat_map(|k| v[*k].as_array().into_iter().flatten()).filter_map(one_global).collect()
+}
+
 fn line(m: &Match) -> GsLine {
     let kind = if m.best_of > 1 { tf!("{}, en {} manches", "{}, best of {}", m.league, m.best_of) } else { m.league.clone() };
     let score = format!("{} - {}", m.score.0, m.score.1);
@@ -76,7 +110,9 @@ fn line(m: &Match) -> GsLine {
 }
 
 fn head() -> GsData {
-    GsData { title: ss("League of Legends"), name: ss(tr!("Matchs pro", "Pro matches")), sub: ss(tr!("À l'heure de ton PC", "In your PC's time")), ..Default::default() }
+    let g = store::get(GAME).unwrap_or_default();
+    let title = GAMES.iter().find(|x| x.0 == g).map(|x| x.1).unwrap_or("League of Legends");
+    GsData { title: ss(if g.is_empty() { "League of Legends" } else { title }), name: ss(tr!("Matchs pro", "Pro matches")), sub: ss(tr!("À l'heure de ton PC", "In your PC's time")), ..Default::default() }
 }
 
 fn show(l: &[Match], pick: &str, now: i64) -> GsData {
@@ -88,6 +124,8 @@ fn show(l: &[Match], pick: &str, now: i64) -> GsData {
     if leagues.len() > 1 {
         out.periods = ms(std::iter::once(opt("matchs:", tr!("Toutes", "All"), pick.is_empty())).chain(leagues.iter().map(|k| opt(format!("matchs:{k}"), k, *k == pick))).collect());
     }
+    let g = store::get(GAME).unwrap_or_default();
+    out.modes = ms(GAMES.iter().map(|(k, label)| crate::GsMode { title: ss(*label), tone: i32::from(*k == g), ..Default::default() }).collect());
     let kept = || l.iter().filter(|m| pick.is_empty() || m.league == pick);
     let mut next: Vec<&Match> = kept().filter(|m| m.live || !m.done && m.at > now - LATE).collect();
     next.sort_by_key(|m| (!m.live, m.at));
@@ -112,7 +150,7 @@ fn show(l: &[Match], pick: &str, now: i64) -> GsData {
         let l = ms(vec![list(tr!("Derniers résultats", "Latest results"), past)]);
         if out.tip_title.is_empty() { out.right = l } else { out.left = l }
     }
-    out.note = ss(tr!("Données d'OP.GG Esports.", "Data from OP.GG Esports."));
+    out.note = ss(if g.is_empty() { tr!("Données d'OP.GG Esports.", "Data from OP.GG Esports.") } else { tr!("Données de PandaScore via le relais Kairo.", "Data from PandaScore through the Kairo relay.") });
     out
 }
 
@@ -121,18 +159,20 @@ fn render(a: &mut App) {
     a.data().set_gs(LIST.with_borrow(|l| show(l, &pick, now_ms())));
 }
 
-async fn load() -> Option<Value> {
+async fn load() -> Option<(String, Value)> {
+    let g = store::get(GAME).unwrap_or_default();
+    let (url, disk) = if g.is_empty() { (URL.to_string(), DISK.to_string()) } else { (format!("{GLOBAL_URL}?game={g}"), format!("matchs:{g}")) };
     let get = async {
-        let r = crate::jeux_stats::client().get(URL).send().await.ok()?.error_for_status().ok()?;
+        let r = crate::jeux_stats::client().get(&url).send().await.ok()?.error_for_status().ok()?;
         serde_json::from_str::<Value>(&r.text().await.ok()?).ok().filter(|v| v["next"].is_array())
     };
     let got = get.await;
     tokio::task::spawn_blocking(move || match got {
         Some(v) => {
-            crate::net::write_json(&crate::images::disk(DISK), &v);
-            Some(v)
+            crate::net::write_json(&crate::images::disk(&disk), &v);
+            Some((g, v))
         }
-        None => crate::net::disk_json(DISK),
+        None => crate::net::disk_json(&disk).map(|v| (g, v)),
     })
     .await
     .ok()?
@@ -148,8 +188,8 @@ pub fn open(a: &mut App) {
     spawn(async move {
         let v = load().await;
         on_ui(move |a| {
-            if let Some(v) = &v {
-                LIST.set(read(v));
+            if let Some((g, v)) = &v {
+                LIST.set(if g.is_empty() { read(v) } else { read_global(v) });
             }
             if a.gen != gen {
                 return;
@@ -164,6 +204,13 @@ pub fn open(a: &mut App) {
 }
 
 pub fn action(a: &mut App, key: &str) -> bool {
+    if let Some(g) = key.strip_prefix("matchs-jeu:") {
+        store::set(GAME, g.to_string());
+        store::remove(&[PICK.to_string()]);
+        LIST.set(vec![]);
+        open(a);
+        return true;
+    }
     let Some(k) = key.strip_prefix("matchs:") else { return false };
     store::set(PICK, k.to_string());
     render(a);

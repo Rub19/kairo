@@ -243,7 +243,7 @@ pub fn poll() {
                     }
                 });
             }
-            tokio::time::sleep(Duration::from_secs(if game == "valo" || running { 3 } else { 6 })).await;
+            tokio::time::sleep(Duration::from_secs(if settings().light_in_game && crate::jeu_lance::PLAYING.load(std::sync::atomic::Ordering::SeqCst) { 10 } else if game == "valo" || running { 3 } else { 6 })).await;
         }
     });
 }

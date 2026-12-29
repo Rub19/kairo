@@ -5,6 +5,14 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 5 — socle commun, cache VALO, PandaScore, Dota 2)
+- **Daltoniens dans les overlays** (`native/src/overlay.rs`) : `Theme.color_safe` est maintenant propagé à la fenêtre d'overlay à la création et à chaque rafraîchissement.
+- **Rendu logiciel de secours & Mode léger en partie** (`native/src/store.rs`, `native/src/main.rs`, `native/src/page_misc.rs`, `native/src/page_valo.rs`) : deux nouveaux réglages dans **Paramètres → Apparence** (`softRender` active `SLINT_BACKEND=winit-software` au prochain lancement pour les écrans noirs sur PC portable ; `lightInGame` espace le polling pendant une partie).
+- **VALORANT — cache hors connexion par `puuid`** (`native/src/valo_compte.rs`) : boutique, missions, passe et objectifs sont sauvegardés et réaffichés instantanément au changement de compte si la session Riot n'est pas connectée (aucun jeton ni cookie stocké).
+- **Dota 2** (`native/src/dota.rs`, `native/src/jeux_stats.rs`) : ajout de la carte **Temps des objectifs** (runes de rivière/or/sagesse, bassin de lotus, Tourmenteur, Roshan).
+- **Matchs pro multi-jeux (PandaScore)** (`native/src/matchs.rs`) : prise en charge de `esport-global` (CS2, VALORANT, Dota 2, Rocket League) en complément de League (OP.GG).
+- **TFT** (`native/src/tft_kit.rs`) : ajout de `odds_list()` (carte prête des probabilités de boutique par niveau).
+
 ### 29 décembre 2026 (lot 4 — déploiement Worker + 3 nouveaux jeux + `kairo.exe`)
 - **Binaire renommé `ethra.exe` → `kairo.exe`** (`native/Cargo.toml`, `native/release.ps1`, `native/e2e/run.ps1`, `native/snap.ps1`, `native/setup/src/engine.rs`, `native/setup/src/main.rs`). L'installeur arrête et supprime automatiquement l'ancien `ethra.exe` ; le dossier de données (`dev.ethone.ethra`) reste identique pour ne perdre aucune donnée.
 - **Tests Rust** : `cargo test` (`379` OK, `0` échec, `3` ignorés).
