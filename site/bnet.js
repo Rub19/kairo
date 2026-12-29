@@ -1,5 +1,6 @@
 export const REGIONS = ["eu", "us", "kr", "tw"];
-export const NAME = /^[\p{L}\p{N}_'-]{2,24}$/u;
+export const GAMES = ["wow", "sc2", "d3"];
+export const NAME = /^[\p{L}\p{N}_'#\-:]{2,40}$/u;
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 let token = null;
@@ -31,6 +32,7 @@ export async function wowProfile(ask, region, realm, name) {
   const v = await ask(`${host}/profile/wow/character/${r}/${n}?namespace=profile-${reg}&locale=fr_FR`);
   if (!v?.name) throw new Error("joueur");
   return {
+    game: "wow",
     name: String(v.name),
     realm: String(v.realm?.name || realm),
     region: reg,
@@ -45,8 +47,61 @@ export async function wowProfile(ask, region, realm, name) {
   };
 }
 
+export async function sc2Profile(ask, region, realm, profileId) {
+  const reg = REGIONS.includes(region) ? region : "eu";
+  const regId = { us: 1, eu: 2, kr: 3, tw: 3 }[reg] || 2;
+  const host = `https://${reg}.api.blizzard.com`;
+  const v = await ask(`${host}/sc2/profile/${regId}/${encodeURIComponent(realm)}/${encodeURIComponent(profileId)}?locale=fr_FR`);
+  const s = v?.summary;
+  if (!s?.displayName) throw new Error("joueur");
+  const total = num(s.totalSwarmGames) + num(s.totalProtossGames) + num(s.totalTerranGames) + num(s.totalZergGames);
+  return {
+    game: "sc2",
+    name: String(s.displayName),
+    region: reg,
+    realm: String(realm),
+    id: String(profileId),
+    careerGames: num(v?.career?.totalCareerGames || total),
+    bestSolo: String(v?.career?.best1v1Finish?.leagueName || ""),
+    bestTeam: String(v?.career?.bestTeamFinish?.leagueName || ""),
+    terranWins: num(v?.career?.terranWins),
+    zergWins: num(v?.career?.zergWins),
+    protossWins: num(v?.career?.protossWins),
+    seasonGames: num(v?.career?.seasonTotalGames),
+    achievementPoints: num(v?.swarmLevels?.level),
+  };
+}
+
+export async function d3Profile(ask, region, battletag) {
+  const reg = REGIONS.includes(region) ? region : "eu";
+  const tag = encodeURIComponent(String(battletag || "").replace("#", "-").trim());
+  const host = `https://${reg}.api.blizzard.com`;
+  const v = await ask(`${host}/d3/profile/${tag}/?locale=fr_FR`);
+  if (!v?.battleTag) throw new Error("joueur");
+  const heroes = Array.isArray(v.heroes) ? v.heroes.slice(0, 6).map((h) => ({
+    name: String(h.name || ""),
+    class: String(h.class || ""),
+    level: num(h.level),
+    paragon: num(h.paragonLevel),
+    hardcore: Boolean(h.hardcore),
+    seasonal: Boolean(h.seasonal),
+  })) : [];
+  return {
+    game: "d3",
+    name: String(v.battleTag),
+    region: reg,
+    guild: String(v.guildName || ""),
+    paragon: num(v.paragonLevel),
+    paragonHardcore: num(v.paragonLevelHardcore),
+    paragonSeason: num(v.paragonLevelSeason),
+    monstersKilled: num(v.kills?.monsters),
+    elitesKilled: num(v.kills?.elites),
+    heroes,
+  };
+}
+
 export async function bnetRelay(clientId, clientSecret, game, region, realm, name) {
-  if (game !== "wow") throw new Error("inconnu");
+  if (!GAMES.includes(game)) throw new Error("inconnu");
   const tok = await bearer(clientId, clientSecret);
   const ask = async (url) => {
     const r = await fetch(url, { headers: { authorization: `Bearer ${tok}`, accept: "application/json" } });
@@ -59,5 +114,7 @@ export async function bnetRelay(clientId, clientSecret, game, region, realm, nam
     if (!r.ok) throw new Error("amont");
     return r.json();
   };
+  if (game === "sc2") return sc2Profile(ask, region, realm, name);
+  if (game === "d3") return d3Profile(ask, region, name);
   return wowProfile(ask, region, realm, name);
 }

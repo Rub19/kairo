@@ -1249,8 +1249,11 @@ pub fn on_phase(a: &mut App, p: Option<String>) {
             });
         }
     }
-    if p.as_deref() == Some("ReadyCheck") && old.as_deref() != Some("ReadyCheck") && cfg.auto_accept {
-        spawn(accept_match());
+    if p.as_deref() == Some("ReadyCheck") && old.as_deref() != Some("ReadyCheck") {
+        crate::notify::send("League of Legends", tr!("Partie trouvée !", "Match found!"));
+        if cfg.auto_accept {
+            spawn(accept_match());
+        }
     }
     if p.as_deref() != Some("ChampSelect") {
         if old.as_deref() == Some("ChampSelect") {

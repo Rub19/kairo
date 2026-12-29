@@ -5,6 +5,16 @@ Dernière mise à jour : 29 décembre 2026.
 
 ## Journal des modifications
 
+### 29 décembre 2026 (lot 7 — finitions : Battle.net SC2/D3, visuels dédiés, MCP, alertes bureau, CoD TTK, Rivals FR)
+- **Battle.net élargi** (`site/bnet.js`, `site/worker.js`, `native/src/wow.rs`, `native/src/jeux_stats.rs`) : prise en charge de **World of Warcraft**, **StarCraft II** (`sc2:realm:id`) et **Diablo III** (`d3:BattleTag#1234`) via `/api/stats-bnet`.
+- **Visuels dédiés** (`native/assets/games/{wot,osu,wow,minecraft}.webp`, `native/src/images.rs`, `native/src/welcome.rs`) : 4 bannières originales 800×450 WebP intégrées à la place des fonds temporaires.
+- **Marvel Rivals — traduction FR des termes courants** (`native/src/teamups.rs`) : rôles et termes clés traduits en français (`Avant-garde`, `Duelliste`, `Stratège`, `Dégâts`, `Soin`, `Délai`, `Bouclier`, etc.).
+- **Call of Duty — TTK estimé** (`native/src/cod.rs`) : calcul `ttk_ms(dmg, rpm, 100)` affiché sur les armes quand les données sont disponibles.
+- **Alertes bureau Windows** (`native/src/notify.rs`, `desktopAlerts` dans **Paramètres → Général**) : notifications toast opt-in, limitées (cooldown 60 s), coupées en `offscreen`/`readonly`, branchées sur `ReadyCheck` League et `PREGAME` VALORANT.
+- **Serveur MCP local (`kairo.exe --mcp`)** (`native/src/mcp.rs`, `native/src/main.rs`) : serveur JSON-RPC 2.0 stdin/stdout exposant `kairo_summary`, `kairo_games` et `kairo_settings` (aucun secret ni jeton exposé).
+- *Constat* : **League builds/runes multiples** existait déjà dans `native/src/mes_builds.rs`.
+- **Déploiement & tests** : Worker `kairo` déployé (`9bfcb4f5-e678-4722-bbd2-7aca1af22c30`), `node tools/test.mjs` (`ok`), `cargo test` (**`382` OK, `0` échec, `3` ignorés, `0` warning**), `kairo.exe` release compilé (`55,6 Mo`).
+
 ### 29 décembre 2026 (lot 6 — Minecraft, calculateur boutique TFT, partages par code, PGN, TETR.IO)
 - **Minecraft** (`minecraft`, route `m-stats`, `native/src/minecraft.rs`) : nouveau jeu **sans aucune clé** (profil Mojang, skin/avatar, UUID, dernière version stable/snapshot, et lecture locale de `.minecraft/saves`), icône vectorielle dans `native/ui/mark.slint`.
 - **TFT — Calculateur de probabilités de boutique** (`t-chances` dans `nav("tft")`, `native/src/tft_kit.rs`) : page complète avec choix du niveau (`Niv. 3` → `Niv. 10`), probabilités officielles par coût (`1` à `5 PO`), et espérance sur `10` relances (`20 PO`) / `25` relances (`50 PO`).

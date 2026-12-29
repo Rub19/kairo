@@ -197,8 +197,11 @@ pub fn poll() {
                     if matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME")) {
                         crate::welcome::close(a);
                     }
-                    if a.vph.as_deref() == Some("PREGAME") && old.as_deref() != Some("PREGAME") && settings().auto_open_live && a.game == "valo" {
-                        a.go("v-partie");
+                    if a.vph.as_deref() == Some("PREGAME") && old.as_deref() != Some("PREGAME") {
+                        crate::notify::send("VALORANT", tr!("Sélection des agents commencée", "Agent select started"));
+                        if settings().auto_open_live && a.game == "valo" {
+                            a.go("v-partie");
+                        }
                     }
                     let changed = old != a.vph;
                     if changed && old.as_deref() == Some("INGAME") {

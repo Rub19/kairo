@@ -156,6 +156,14 @@ const bn = await call("stats-bnet?game=wow&region=eu&realm=hyjal&name=Thrall", {
 const bv = await bn.text();
 assert.ok(bn.status === 200 && !bv.includes("bnsec") && !bv.includes("bnettok"));
 assert.equal(JSON.parse(bv).itemLevel, 635);
+reply = () => Response.json({ summary: { displayName: "Serral" }, career: { totalCareerGames: 4000, best1v1Finish: { leagueName: "GRANDMASTER" }, zergWins: 1800, terranWins: 20, protossWins: 10, seasonTotalGames: 120 }, swarmLevels: { level: 150 } });
+const sc = await call("stats-bnet?game=sc2&region=eu&realm=1&name=12345", { BNET_CLIENT_ID: "cid", BNET_CLIENT_SECRET: "bnsec" });
+assert.equal(sc.status, 200);
+assert.equal(JSON.parse(await sc.text()).bestSolo, "GRANDMASTER");
+reply = () => Response.json({ battleTag: "Hero#1234", guildName: "Nephalem", paragonLevel: 850, kills: { monsters: 50000, elites: 1200 }, heroes: [{ name: "Valla", class: "demon-hunter", level: 70, paragonLevel: 850 }] });
+const d3 = await call("stats-bnet?game=d3&region=eu&name=Hero-1234", { BNET_CLIENT_ID: "cid", BNET_CLIENT_SECRET: "bnsec" });
+assert.equal(d3.status, 200);
+assert.equal(JSON.parse(await d3.text()).paragon, 850);
 seen.length = 0;
 reply = () => Response.json([{ id: 77, name: "KC vs G2", videogame: { slug: "lol" }, league: { name: "LEC" }, number_of_games: 3, status: "not_started", opponents: [{ opponent: { name: "KC" } }, { opponent: { name: "G2" } }], results: [{ score: 0 }, { score: 0 }] }]);
 assert.equal((await call("esport-global?game=lol")).status, 501);

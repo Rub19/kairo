@@ -295,9 +295,20 @@ fn kind_notes(kind: &str) -> &'static [Tr] {
     }
 }
 
+fn ttk_ms(dmg: f64, rpm: f64, hp: f64) -> Option<i64> {
+    if dmg <= 0.0 || rpm <= 0.0 || hp <= 0.0 {
+        return None;
+    }
+    let shots = (hp / dmg).ceil();
+    Some((((shots - 1.0).max(0.0) * 60_000.0) / rpm).round() as i64)
+}
+
 fn gun_notes(kind: &str, e: &Value) -> Vec<slint::SharedString> {
     let mut out: Vec<slint::SharedString> = kind_notes(kind).iter().map(ss).collect();
-    let (mag, rpm) = (e["mag"].as_i64().unwrap_or(0), e["rpm"].as_i64().unwrap_or(0));
+    let (mag, rpm, dmg) = (e["mag"].as_i64().unwrap_or(0), e["rpm"].as_i64().unwrap_or(0), e["dmg"].as_f64().unwrap_or(0.0));
+    if let Some(ms) = ttk_ms(dmg, rpm as f64, 100.0) {
+        out.push(ss(tf!("TTK estimé (100 PV) : {ms} ms.", "Estimated TTK (100 HP): {ms} ms.")));
+    }
     if (2..=20).contains(&mag) && ["ar", "smg", "br", "lmg"].contains(&kind) {
         out.push(ss(tf!("Petit chargeur de {mag} balles : pense à un chargeur plus grand.", "Small {mag}-round magazine: consider a bigger one.")));
     }
@@ -823,5 +834,7 @@ mod tests {
     fn unknown_ids_are_refused() {
         assert!(at("mw4", "ar~0").is_some() && at("mw4", "ar~999").is_none() && at("mw4", "x~0").is_none() && at("x", "ar~0").is_none());
         assert_eq!((valid("bo7"), valid("rien"), app_of("wz"), app_of("rien")), ("bo7".into(), "mw4".into(), 1_962_663, HQ));
+        assert_eq!(ttk_ms(25.0, 600.0, 100.0), Some(300));
+        assert_eq!(ttk_ms(0.0, 600.0, 100.0), None);
     }
 }

@@ -239,9 +239,9 @@ const API = {
   "stats-bnet": [600, (q, env) => {
     const [id, secret] = [env.BNET_CLIENT_ID?.trim(), env.BNET_CLIENT_SECRET?.trim()];
     if (!id || !secret) throw new Up(501);
-    const game = one(q, "game", ["wow"], "wow");
+    const game = one(q, "game", ["wow", "sc2", "d3"], "wow");
     const region = one(q, "region", BNET_REGIONS, "eu");
-    const realm = word(q, "realm", /^[a-z0-9'-]{2,40}$/i);
+    const realm = game === "d3" ? "" : word(q, "realm", /^[a-z0-9'-]{1,40}$/i);
     const name = word(q, "name", BNET_NAME);
     return bnetRelay(id, secret, game, region, realm, name).catch((e) => {
       if (e.message === "joueur") throw new Up(404);

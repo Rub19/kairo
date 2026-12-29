@@ -204,11 +204,11 @@ const OSU: Guide = Guide {
 };
 
 const WOW: Guide = Guide {
-    title: Tr("Voir un personnage World of Warcraft", "See a World of Warcraft character"),
-    text: Tr("Écris royaume-pseudo (ex. Hyjal-Thrall). Aucune clé à saisir : les stats passent par le relais Kairo.", "Type realm-name (e.g. Hyjal-Thrall). No key needed: stats go through the Kairo relay."),
-    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le royaume puis le nom, séparés par un tiret.", "Type the realm then character name, separated by a dash."), Tr("Kairo montre son niveau, son ilvl, sa spécialisation et sa guilde.", "Kairo shows level, item level, spec and guild.")],
+    title: Tr("Voir un profil Battle.net", "See a Battle.net profile"),
+    text: Tr("WoW : royaume-pseudo (Hyjal-Thrall). SC2 : sc2:royaume:id. Diablo III : d3:BattleTag#1234. Aucune clé à saisir.", "WoW: realm-name (Hyjal-Thrall). SC2: sc2:realm:id. Diablo III: d3:BattleTag#1234. No key needed."),
+    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le format du jeu voulu (WoW, SC2 ou Diablo III).", "Type the format for the game you want (WoW, SC2 or Diablo III)."), Tr("Kairo lit le profil officiel via le relais Kairo.", "Kairo reads the official profile through the Kairo relay.")],
     link: "",
-    name: Tr("Royaume-Pseudo (ex. Hyjal-Thrall)", "Realm-Name (e.g. Hyjal-Thrall)"),
+    name: Tr("Hyjal-Thrall · sc2:1:id · d3:Tag#1234", "Hyjal-Thrall · sc2:1:id · d3:Tag#1234"),
     plats: &[("eu", "Europe"), ("us", "US"), ("kr", "KR"), ("tw", "TW")],
 };
 
@@ -320,8 +320,17 @@ fn sources(st: &StatsState) -> Vec<Source> {
             json("joueur", format!("stats:osu:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}osu"), &[("name", acc.name.trim()), ("mode", acc.plat.as_str())]), None, true);
         }
         ("wow", _, _) if st.ready() => {
-            if let Some((realm, name)) = crate::wow::split_target(&acc.name) {
-                json("joueur", format!("stats:wow:{}:{realm}:{name}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
+            match crate::wow::parse_target(&acc.name) {
+                Some(crate::wow::Target::Wow(realm, name)) => {
+                    json("joueur", format!("stats:wow:{}:{realm}:{name}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
+                }
+                Some(crate::wow::Target::Sc2(realm, id)) => {
+                    json("joueur", format!("stats:sc2:{}:{realm}:{id}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "sc2"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", id.as_str())]), None, true);
+                }
+                Some(crate::wow::Target::D3(tag)) => {
+                    json("joueur", format!("stats:d3:{}:{tag}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "d3"), ("region", acc.plat.as_str()), ("name", tag.as_str())]), None, true);
+                }
+                None => {}
             }
         }
         ("minecraft", _, _) => {

@@ -14,6 +14,8 @@ mod wot;
 mod osu;
 mod wow;
 mod minecraft;
+mod notify;
+mod mcp;
 mod teamups;
 mod fortnite;
 mod gpu;
@@ -1070,7 +1072,7 @@ fn main() {
         std::env::set_var("SLINT_BACKEND", "winit-software");
     }
     lang::set(&init_cfg.lang);
-    if riot_web::child() || video::child() || gpu::restarted() {
+    if mcp::child() || riot_web::child() || video::child() || gpu::restarted() {
         return;
     }
     secours::watch();

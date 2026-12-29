@@ -1,15 +1,36 @@
 use crate::text::fr;
-use crate::{ms, ss, stat, GsData, GsLine, GsList};
+use crate::{ms, ss, stat, GsData, GsGame, GsLine, GsList};
 use serde_json::Value;
 
-pub fn split_target(input: &str) -> Option<(String, String)> {
+pub enum Target {
+    Wow(String, String),
+    Sc2(String, String),
+    D3(String),
+}
+
+pub fn parse_target(input: &str) -> Option<Target> {
     let clean = input.trim();
+    if let Some(rest) = clean.strip_prefix("sc2:").or_else(|| clean.strip_prefix("SC2:")) {
+        let (realm, id) = rest.split_once(':').or_else(|| rest.split_once('-'))?;
+        let (r, i) = (realm.trim(), id.trim());
+        if r.chars().all(|c| c.is_ascii_digit()) && !r.is_empty() && i.chars().all(|c| c.is_ascii_digit()) && !i.is_empty() {
+            return Some(Target::Sc2(r.into(), i.into()));
+        }
+        return None;
+    }
+    if let Some(rest) = clean.strip_prefix("d3:").or_else(|| clean.strip_prefix("D3:")) {
+        let tag = rest.trim().replace('#', "-");
+        if tag.contains('-') && tag.len() >= 4 && tag.chars().all(|c| c.is_alphanumeric() || c == '-') {
+            return Some(Target::D3(tag));
+        }
+        return None;
+    }
     let (realm, name) = clean.split_once('-').or_else(|| clean.split_once('/'))?;
     let (r, n) = (realm.trim().to_lowercase(), name.trim().to_lowercase());
     if r.len() < 2 || n.len() < 2 || !r.chars().all(|c| c.is_alphanumeric() || c == '\'' || c == '-') || !n.chars().all(|c| c.is_alphanumeric() || c == '\'') {
         return None;
     }
-    Some((r, n))
+    Some(Target::Wow(r, n))
 }
 
 fn num(v: &Value) -> f64 {
@@ -25,27 +46,59 @@ pub fn stats(out: &mut GsData, v: &Value) {
         return;
     }
     out.name = ss(text(&v["name"]));
-    out.note = ss(tr!("Données officielles Battle.net (World of Warcraft), lues par le relais Kairo.", "Official Battle.net data (World of Warcraft), read through the Kairo relay."));
-    out.sub = ss(format!("{} · {}", text(&v["realm"]), text(&v["region"]).to_uppercase()));
-    out.rank = ss(tf!("Niv. {}", "Lv. {}", num(&v["level"]) as i64));
-    out.rank_sub = ss(text(&v["guild"]));
-    out.big = stat(fr(num(&v["itemLevel"]) as i64), tr!("Niveau d'objet", "Item level"), 0);
-    out.stats = ms(vec![
-        stat(text(&v["class"]), tr!("Classe", "Class"), 0),
-        stat(text(&v["spec"]), tr!("Spécialisation", "Spec"), 0),
-        stat(text(&v["race"]), tr!("Race", "Race"), 0),
-        stat(text(&v["faction"]), "Faction", 0),
-    ]);
     let line = |title: &str, value: String| GsLine { title: ss(title), value: ss(value), ..Default::default() };
-    out.right = ms(vec![GsList {
-        title: ss(tr!("Fiche personnage", "Character sheet")),
-        note: ss(""),
-        lines: ms(vec![
-            line(tr!("Points de hauts faits", "Achievement points"), fr(num(&v["achievementPoints"]) as i64)),
-            line(tr!("Royaume", "Realm"), text(&v["realm"]).into()),
-            line(tr!("Guilde", "Guild"), if text(&v["guild"]).is_empty() { "–".into() } else { text(&v["guild"]).into() }),
-        ]),
-    }]);
+    match text(&v["game"]) {
+        "sc2" => {
+            out.note = ss(tr!("Données officielles Battle.net (StarCraft II), lues par le relais Kairo.", "Official Battle.net data (StarCraft II), read through the Kairo relay."));
+            out.sub = ss(tf!("StarCraft II · {}", "StarCraft II · {}", text(&v["region"]).to_uppercase()));
+            out.rank = ss(if text(&v["bestSolo"]).is_empty() { tr!("Non classé", "Unranked").into() } else { text(&v["bestSolo"]).to_string() });
+            out.rank_sub = ss(text(&v["bestTeam"]));
+            out.big = stat(fr(num(&v["careerGames"]) as i64), tr!("Parties jouées", "Career games"), 0);
+            out.stats = ms(vec![
+                stat(fr(num(&v["terranWins"]) as i64), "Terran", 0),
+                stat(fr(num(&v["zergWins"]) as i64), "Zerg", 0),
+                stat(fr(num(&v["protossWins"]) as i64), "Protoss", 0),
+                stat(fr(num(&v["seasonGames"]) as i64), tr!("Saison", "Season"), 0),
+            ]);
+            out.right = ms(vec![GsList { title: ss("StarCraft II"), note: ss(""), lines: ms(vec![line(tr!("Meilleur 1v1", "Best 1v1"), if text(&v["bestSolo"]).is_empty() { "–".into() } else { text(&v["bestSolo"]).into() }), line(tr!("Niveau Swarm", "Swarm level"), fr(num(&v["achievementPoints"]) as i64))]) }]);
+        }
+        "d3" => {
+            out.note = ss(tr!("Données officielles Battle.net (Diablo III), lues par le relais Kairo.", "Official Battle.net data (Diablo III), read through the Kairo relay."));
+            out.sub = ss(format!("Diablo III · {}", text(&v["region"]).to_uppercase()));
+            out.rank = ss(tf!("Parangon {}", "Paragon {}", fr(num(&v["paragon"]) as i64)));
+            out.rank_sub = ss(text(&v["guild"]));
+            out.big = stat(fr(num(&v["monstersKilled"]) as i64), tr!("Monstres éliminés", "Monsters killed"), 0);
+            out.stats = ms(vec![
+                stat(fr(num(&v["paragon"]) as i64), tr!("Parangon", "Paragon"), 0),
+                stat(fr(num(&v["paragonSeason"]) as i64), tr!("Saison", "Season"), 0),
+                stat(fr(num(&v["paragonHardcore"]) as i64), "Hardcore", 0),
+                stat(fr(num(&v["elitesKilled"]) as i64), tr!("Élites", "Elites"), 0),
+            ]);
+            out.games = ms(v["heroes"].as_array().into_iter().flatten().map(|h| GsGame { title: ss(text(&h["name"])), sub: ss(text(&h["class"])), kda: ss(tf!("Niv. {}", "Lv. {}", num(&h["level"]) as i64)), kd: ss(tf!("Par. {}", "Par. {}", fr(num(&h["paragon"]) as i64))), result_text: ss(if h["hardcore"] == true { "HC" } else if h["seasonal"] == true { tr!("Saison", "Season") } else { "" }), ..Default::default() }).collect());
+        }
+        _ => {
+            out.note = ss(tr!("Données officielles Battle.net (World of Warcraft), lues par le relais Kairo.", "Official Battle.net data (World of Warcraft), read through the Kairo relay."));
+            out.sub = ss(format!("{} · {}", text(&v["realm"]), text(&v["region"]).to_uppercase()));
+            out.rank = ss(tf!("Niv. {}", "Lv. {}", num(&v["level"]) as i64));
+            out.rank_sub = ss(text(&v["guild"]));
+            out.big = stat(fr(num(&v["itemLevel"]) as i64), tr!("Niveau d'objet", "Item level"), 0);
+            out.stats = ms(vec![
+                stat(text(&v["class"]), tr!("Classe", "Class"), 0),
+                stat(text(&v["spec"]), tr!("Spécialisation", "Spec"), 0),
+                stat(text(&v["race"]), tr!("Race", "Race"), 0),
+                stat(text(&v["faction"]), "Faction", 0),
+            ]);
+            out.right = ms(vec![GsList {
+                title: ss(tr!("Fiche personnage", "Character sheet")),
+                note: ss(""),
+                lines: ms(vec![
+                    line(tr!("Points de hauts faits", "Achievement points"), fr(num(&v["achievementPoints"]) as i64)),
+                    line(tr!("Royaume", "Realm"), text(&v["realm"]).into()),
+                    line(tr!("Guilde", "Guild"), if text(&v["guild"]).is_empty() { "–".into() } else { text(&v["guild"]).into() }),
+                ]),
+            }]);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -54,12 +107,19 @@ mod tests {
     use serde_json::json;
 
     #[test]
-    fn parses_realm_and_character() {
-        assert_eq!(split_target("Hyjal-Thrall"), Some(("hyjal".into(), "thrall".into())));
-        assert_eq!(split_target("ysondre/Sylv"), Some(("ysondre".into(), "sylv".into())));
-        assert!(split_target("seul").is_none());
+    fn parses_wow_sc2_and_d3() {
+        assert!(matches!(parse_target("Hyjal-Thrall"), Some(Target::Wow(r, n)) if r == "hyjal" && n == "thrall"));
+        assert!(matches!(parse_target("sc2:1:12345"), Some(Target::Sc2(r, i)) if r == "1" && i == "12345"));
+        assert!(matches!(parse_target("d3:Hero#1234"), Some(Target::D3(t)) if t == "Hero-1234"));
+        assert!(parse_target("seul").is_none());
         let mut out = GsData::default();
-        stats(&mut out, &json!({"name": "Thrall", "realm": "Hyjal", "region": "eu", "level": 80, "itemLevel": 635, "faction": "Horde", "race": "Orc", "class": "Chaman", "spec": "Amélioration", "guild": "Horde", "achievementPoints": 12000}));
+        stats(&mut out, &json!({"game": "wow", "name": "Thrall", "realm": "Hyjal", "region": "eu", "level": 80, "itemLevel": 635, "faction": "Horde", "race": "Orc", "class": "Chaman", "spec": "Amélioration", "guild": "Horde", "achievementPoints": 12000}));
         assert_eq!((out.name.as_str(), out.big.value.as_str(), out.rank.as_str()), ("Thrall", "635", "Niv. 80"));
+        let mut sc = GsData::default();
+        stats(&mut sc, &json!({"game": "sc2", "name": "Serral", "region": "eu", "careerGames": 4000, "bestSolo": "GRANDMASTER"}));
+        assert_eq!((sc.name.as_str(), sc.rank.as_str()), ("Serral", "GRANDMASTER"));
+        let mut d3 = GsData::default();
+        stats(&mut d3, &json!({"game": "d3", "name": "Hero#1234", "region": "eu", "paragon": 850, "monstersKilled": 50000}));
+        assert_eq!((d3.name.as_str(), d3.rank.as_str()), ("Hero#1234", "Parangon 850"));
     }
 }
