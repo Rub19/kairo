@@ -1,0 +1,58 @@
+# VALORANT en partie : conseils, équipement, onglet Groupe, changer de compte, partager un viseur
+wait 3000
+key Ctrl+2
+waitfor TesteurV|20000
+go v-partie
+waitfor TesteurV|30000
+wait 9000
+expect Valo1
+absent Tu commences
+snap 00-direct
+scrollto Joueur masqué|900,600
+expect niveau masqué
+scrollto Ton équipement|900,600
+wait 1500
+snap 01-equipement
+snap jeu-compact
+click Groupe
+wait 2000
+snap 02-groupe
+go v-sensi
+scrollto Copier le code, Vert|1200,700
+absent Viseur du second
+click TesteurV
+wait 500
+expect Compte SecondCompte
+expect Ajouter un compte Riot
+snap 03-menu
+click TesteurV
+wait 400
+scrollto Copier le code, Vert|1200,700
+rclick Partager, Vert
+wait 500
+expect Partager vers SecondCompte
+snap 04-partager
+click Partager vers SecondCompte
+wait 500
+expect Confirmer pour SecondCompte
+snap 05-confirmer
+click Confirmer pour SecondCompte
+wait 1500
+absent ajouté au compte
+click TesteurV
+wait 400
+click Compte SecondCompte
+scrollto Copier le code, Viseur du second|1200,700
+absent Copier le code, Vert
+expect SecondCompte
+snap 06-second
+wait 4000
+expect Copier le code, Viseur du second
+click SecondCompte
+wait 400
+click Compte TesteurV
+scrollto Copier le code, Vert|1200,700
+absent Viseur du second
+go reglages
+wait 1200
+snap 07-parametres

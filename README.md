@@ -1,6 +1,6 @@
 # Kairo
 
-Tracker de jeux gratuit et open source, inspiré de Blitz / tracker.gg. App desktop Windows (Rust). Jeux supportés : League of Legends, VALORANT, Teamfight Tactics, Counter-Strike 2, Deadlock, Fortnite, Apex Legends, Marvel Rivals, Dota 2, Rocket League, les échecs (Chess.com, Lichess), TETR.IO et Slay the Spire 2.
+Tracker de jeux gratuit et open source, inspiré de Blitz / tracker.gg. App desktop Windows (Rust). Jeux supportés : League of Legends, VALORANT, Teamfight Tactics, Counter-Strike 2, Deadlock, Fortnite, Apex Legends, Marvel Rivals, Dota 2, Rocket League, les échecs (Chess.com, Lichess), TETR.IO, Slay the Spire 2 et Call of Duty.
 
 **Site officiel : [kairo.ethone.dev](https://kairo.ethone.dev)**
 

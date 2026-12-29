@@ -63,6 +63,12 @@ fn fresh(p: &PathBuf) -> bool {
     std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok()).is_some_and(|e| e.as_secs() < MAX_AGE_DAYS * 86400)
 }
 
+fn weapon_art(id: &str) -> Option<Vec<u8>> {
+    static ALL: OnceLock<HashMap<String, String>> = OnceLock::new();
+    let all = ALL.get_or_init(|| serde_json::from_str(include_str!("../assets/armes.json")).unwrap_or_default());
+    base64::engine::general_purpose::STANDARD.decode(all.get(id).or_else(|| all.get("i-own-att"))?).ok()
+}
+
 pub fn parse_data_url(url: &str) -> Option<Vec<u8>> {
     let (_, b64) = url.strip_prefix("data:")?.split_once(";base64,")?;
     base64::engine::general_purpose::STANDARD.decode(b64).ok()
@@ -292,10 +298,12 @@ async fn fetch(asked: String) -> Option<Decoded> {
             "echecs" => include_bytes!("../assets/games/echecs.webp").to_vec(),
             "echecs-fond" => include_bytes!("../assets/games/echecs-fond.webp").to_vec(),
             "pubg-fond" => include_bytes!("../assets/games/pubg-fond.webp").to_vec(),
+            "cod" => include_bytes!("../assets/games/cod.webp").to_vec(),
             "pubg" => include_bytes!("../assets/games/pubg.webp").to_vec(),
             "spire" => include_bytes!("../assets/games/spire.webp").to_vec(),
             "rocket" => include_bytes!("../assets/games/rocket.webp").to_vec(),
             "cs2" => include_bytes!("../assets/games/cs2.webp").to_vec(),
+            g if g.starts_with("arme/") => weapon_art(&g[5..])?,
             _ => include_bytes!("../assets/games/tft.webp").to_vec(),
         }
     } else if let Some(id) = url.strip_prefix("fiche:") {
@@ -460,6 +468,17 @@ pub fn disk_cache_size() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn weapon_images() {
+        assert!(decode_bytes(&weapon_art("mosin").unwrap()).is_some());
+        assert_eq!(weapon_art("inconnue"), weapon_art("i-own-att"));
+        let data: serde_json::Value = serde_json::from_str(include_str!("../assets/cod.json")).unwrap();
+        let art: HashMap<String, String> = serde_json::from_str(include_str!("../assets/armes.json")).unwrap();
+        for list in data["games"].as_object().unwrap().values().flat_map(|g| g.as_object().unwrap().values()).filter_map(|v| v.as_array()) {
+            assert!(list.iter().all(|e| art.contains_key(e["s"].as_str().unwrap())));
+        }
+    }
 
     #[test]
     fn data_urls() {

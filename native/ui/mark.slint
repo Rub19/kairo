@@ -90,6 +90,15 @@ export component GameMark {
             fill: #f0b03c;
             commands: "M4 14v-2.500a8 8 0 0 1 16 0V14h1.500v2.500H20V21h-5v-3.500H9V21H4v-4.500H2.500V14ZM7.500 12v2.500h9V12Z";
         }
+        if root.game == "cod": Path {
+            width: root.size * 0.68;
+            height: root.size * 0.68;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            stroke: #d8dcc4;
+            stroke-width: 2.4px;
+            commands: "M4 9.5 12 4 20 9.5M4 15 12 9.500 20 15M4 20.500 12 15 20 20.500";
+        }
         if root.game == "spire": Path {
             width: root.size * 0.68;
             height: root.size * 0.68;

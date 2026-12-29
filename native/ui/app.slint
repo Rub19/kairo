@@ -20,6 +20,7 @@ import { ChessView, ReviewView, ProblemView } from "echiquier.slint";
 import { VShopView, VLookView, VPartyView, VMasteryView, VQuestView, VPassView, VAimView } from "valo_compte.slint";
 import { OvG, OvScene, OverlaysView } from "overlay.slint";
 import { JeuxView } from "jeux.slint";
+import { CodView } from "cod.slint";
 import { GameStatsView } from "jeux_stats.slint";
 import { AnalysesView } from "analyses.slint";
 import { Pg, PatchView } from "patch.slint";
@@ -518,6 +519,7 @@ component Header {
             }
             HorizontalLayout {
                 padding-left: 12px;
+                padding-right: Data.maximized ? 4px : 12px;
                 horizontal-stretch: 0;
                 alignment: start;
                 VerticalLayout {
@@ -806,6 +808,30 @@ component AccountMenu inherits Rectangle {
                     }
                     T { x: 10px; text: it.label; }
                 }
+                if Data.acc-list.length > 0: Rectangle { height: 9px; Rectangle { height: 1px; background: Theme.line; } }
+                for it in Data.acc-list: Rectangle {
+                    height: 38px;
+                    border-radius: 8px;
+                    background: lp.hover ? Theme.panel2 : transparent;
+                    lp := Press {
+                        ring-radius: 8px;
+                        enabled: !it.on;
+                        accessible-role: button;
+                        accessible-label: it.sub == "" ? it.label : @tr("Compte ") + it.label;
+                        clicked => {
+                            root.closed();
+                            Act.act(it.key);
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 10px;
+                        spacing: 6px;
+                        T { text: it.label; font-weight: it.on ? 700 : 400; color: it.sub == "" ? Theme.accent : Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: it.sub == "" ? 1 : 0; }
+                        if it.sub != "": Small { text: it.sub; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+                        if it.on: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.teal; } }
+                    }
+                }
                 Small {
                     x: 10px;
                     height: 26px;
@@ -977,7 +1003,8 @@ component NavItem inherits Rectangle {
     in property <bool> fold;
     in property <bool> open;
     callback tap;
-    height: root.sub ? 29px : 38px;
+    in property <bool> roomy;
+    height: root.sub ? (root.roomy ? 38px : 32px) : root.roomy ? 42px : 38px;
     border-radius: 10px;
     background: root.on ? Theme.accent.transparentize(0.86) : np.hover ? Theme.ink.with-alpha(0.039) : transparent;
     animate background { duration: Motion.xfast; }
@@ -1012,8 +1039,8 @@ component NavItem inherits Rectangle {
         VerticalLayout {
             alignment: center;
             Path {
-                width: root.sub ? 15px : 17px;
-                height: root.sub ? 15px : 17px;
+                width: root.roomy ? 18px : root.sub ? 16px : 17px;
+                height: self.width;
                 viewbox-width: 16;
                 viewbox-height: 16;
                 commands: root.icon;
@@ -1028,7 +1055,7 @@ component NavItem inherits Rectangle {
         if !root.slim: Text {
             text: root.label;
             font-weight: 600;
-            font-size: root.sub ? 13.5px : 14px;
+            font-size: root.roomy ? 15px : 14px;
             color: root.on || np.hover ? Theme.text : Theme.muted;
             vertical-alignment: center;
             horizontal-stretch: 1;
@@ -1125,6 +1152,7 @@ component Sidebar inherits Rectangle {
                         live: t.sub == "live";
                         sub: t.sub == "sub";
                         slim: root.slim;
+                        roomy: root.height >= 1000px;
                     }
                 }
                 Rectangle {
@@ -1143,6 +1171,7 @@ component Sidebar inherits Rectangle {
                     icon: "M8 10.2a2.2 2.2 0 1 0 0-4.4a2.2 2.2 0 1 0 0 4.4M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4";
                     on: Data.view == "reglages" && !Data.set-open;
                     slim: root.slim;
+                        roomy: root.height >= 1000px;
                     fold: true;
                     open: Data.set-open;
                     tap => {
@@ -1161,6 +1190,7 @@ component Sidebar inherits Rectangle {
                         icon: o.icon;
                         on: o.on;
                         slim: root.slim;
+                        roomy: root.height >= 1000px;
                         sub: true;
                     }
                 }
@@ -1700,6 +1730,10 @@ export component AppWindow inherits Window {
                 Act.act("fn-close");
                 return accept;
             }
+            if (e.text == Key.Escape && Data.cod-view && Data.cod.picking) {
+                Act.act("cod-close");
+                return accept;
+            }
             if (e.text == Key.Escape && Data.picker.open) {
                 Act.act("picker-close");
                 return accept;
@@ -1764,6 +1798,7 @@ export component AppWindow inherits Window {
                     if Data.view == "partie": LiveView { width: 100%; height: 100%; }
                     if Data.view == "overlays" || Data.view == "v-overlays": OverlaysView { width: 100%; height: 100%; }
                     if Data.jeu-view: JeuxView { width: 100%; height: 100%; }
+                    if Data.cod-view: CodView { width: 100%; height: 100%; }
                     if Data.pals-view: PalsView { width: 100%; height: 100%; }
                     if Data.view == "v-groupe" && Data.vgear.open: VGearPanel { width: 100%; height: 100%; z: 5; }
                     if Data.stats-view: GameStatsView { width: 100%; height: 100%; }
@@ -1846,7 +1881,7 @@ export component AppWindow inherits Window {
             x: 12px;
             y: root.height - self.height - 78px;
             width: 260px;
-            height: Data.acc-menu.length * 38px + 121px;
+            height: (Data.acc-menu.length + Data.acc-list.length) * 38px + (Data.acc-list.length > 0 ? 130px : 121px);
             closed => { root.account = false; }
         }
         if Data.banner: Reveal {

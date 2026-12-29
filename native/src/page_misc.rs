@@ -97,6 +97,7 @@ pub fn render_games(a: &App) {
         ("dota", "Dota 2", tr!("Héros et joueurs", "Heroes and players")),
         ("rocket", "Rocket League", tr!("Parties en direct", "Live games")),
         ("pubg", "PUBG", tr!("Rang et parties", "Rank and games")),
+        ("cod", "Call of Duty", tr!("Armes et classes", "Weapons and classes")),
         ("spire", "Slay the Spire 2", tr!("Tes parties", "Your runs")),
         ("tetrio", "TETR.IO", tr!("Rang et records", "Rank and records")),
         ("echecs", tr!("Échecs", "Chess"), tr!("Chess.com et Lichess", "Chess.com and Lichess")),
@@ -227,6 +228,25 @@ pub fn run_search(a: &mut App) {
     d.set_search_open(open);
 }
 
+pub fn open_player(a: &App, name: &str) {
+    let name = name.to_string();
+    let page = if a.game == "tft" { "t-profil" } else { "profil" };
+    spawn(async move {
+        let r = find_player(&name).await;
+        on_ui(move |a| match r {
+            Ok(puuid) => {
+                let mut recent: Vec<Value> = store::load("rw-recent").unwrap_or_default();
+                recent.retain(|p| p["puuid"] != puuid.as_str());
+                recent.insert(0, serde_json::json!({"puuid": puuid, "name": name}));
+                recent.truncate(8);
+                store::save("rw-recent", &recent);
+                a.go(&format!("{page}/{puuid}"));
+            }
+            Err(_) => a.toast(tf!("Joueur introuvable : {name}", "Player not found: {name}")),
+        });
+    });
+}
+
 fn search_pick(a: &mut App, i: usize) {
     let Some(k) = a.search.keys.get(i).cloned() else { return };
     a.search.q.clear();
@@ -251,22 +271,7 @@ fn search_pick(a: &mut App, i: usize) {
         crate::public::note_region(region, id);
     }
     if let Some(name) = known.map(|x| x.1).or_else(|| k.strip_prefix("lookup:")) {
-        let name = name.to_string();
-        let page = if a.game == "tft" { "t-profil" } else { "profil" };
-        spawn(async move {
-            let r = find_player(&name).await;
-            on_ui(move |a| match r {
-                Ok(puuid) => {
-                    let mut recent: Vec<Value> = store::load("rw-recent").unwrap_or_default();
-                    recent.retain(|p| p["puuid"] != puuid.as_str());
-                    recent.insert(0, serde_json::json!({"puuid": puuid, "name": name}));
-                    recent.truncate(8);
-                    store::save("rw-recent", &recent);
-                    a.go(&format!("{page}/{puuid}"));
-                }
-                Err(_) => a.toast(tf!("Joueur introuvable : {name}", "Player not found: {name}")),
-            });
-        });
+        open_player(a, name);
     } else if let Some(r) = k.strip_prefix("go:") {
         a.go(r);
     }

@@ -178,6 +178,10 @@ pub async fn get(path: &str) -> Result<Value, String> {
     r
 }
 
+pub fn fake_value(key: &str) -> Option<Value> {
+    fake(key)?.ok()
+}
+
 pub fn faked() -> bool {
     std::env::var("KAIRO_FAKE").is_ok()
 }
@@ -308,6 +312,11 @@ async fn valo_conn() -> Result<Valo, String> {
 }
 
 pub async fn valo(host: &str, method: &str, path: &str, body: Option<Value>) -> Result<Value, String> {
+    if host == "session" {
+        if let Some(x) = crate::riot_web::chosen().and_then(|p| crate::riot_web::known(&p)) {
+            return Ok(json!({"puuid": x.puuid, "region": x.region, "shard": crate::riot_web::shard_of(&x.region)}));
+        }
+    }
     let key = format!("{host}:{path}");
     if !KEEP_VALO.iter().any(|k| key.starts_with(k)) {
         return valo_now(host, method, path, body).await;
@@ -326,12 +335,17 @@ async fn valo_now(host: &str, method: &str, path: &str, body: Option<Value>) -> 
     if method != "GET" && !path.starts_with("/name-service/") && !path.starts_with("/store/v3/storefront/") && readonly() {
         return Err("LECTURE_SEULE".into());
     }
+    let who = crate::riot_web::chosen().filter(|_| host != "local");
+    if let Some(v) = who.as_ref().and_then(|p| fake_value(&format!("valo@{p}:{host}:{path}"))) {
+        return Ok(v);
+    }
     if let Some(r) = fake(&format!("valo:{host}:{path}")) {
         return r;
     }
     let n = net();
     let m = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
-    let (v, ent) = match valo_local().await {
+    let local = valo_local().await.and_then(|x| if who.as_ref().is_none_or(|p| x.1["subject"] == p.as_str()) { Ok(x) } else { Err("AUTRE_COMPTE".into()) });
+    let (v, ent) = match local {
         Ok((v, _)) if host == "local" => {
             let mut req = n.http.request(m, format!("https://127.0.0.1:{}{path}", v.port)).basic_auth("riot", Some(&v.password));
             if let Some(b) = body {
@@ -370,7 +384,7 @@ async fn valo_now(host: &str, method: &str, path: &str, body: Option<Value>) -> 
     }
     let r = read(req.send().await.map_err(|e| e.to_string())?).await;
     if v.port.is_empty() && r.as_ref().is_err_and(|e| e.starts_with("401") || e.contains("BAD_CLAIMS")) {
-        crate::riot_web::expire();
+        crate::riot_web::expire(ent["subject"].as_str().unwrap_or_default());
     }
     r
 }
@@ -394,6 +408,13 @@ async fn valo_local() -> Result<(Valo, Value), String> {
             Err(format!("VALO_CLOSED {e}"))
         }
     }
+}
+
+pub async fn valo_here() -> Option<String> {
+    if faked() {
+        return None;
+    }
+    valo_local().await.ok()?.1["subject"].as_str().map(String::from)
 }
 
 pub fn game_icon(game: &str) -> Option<Vec<u8>> {

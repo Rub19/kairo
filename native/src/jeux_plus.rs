@@ -21,6 +21,7 @@ pub fn steam_app(game: &str) -> Option<u32> {
         "rocket" => Some(252_950),
         "spire" => Some(2_868_840),
         "pubg" => Some(578_080),
+        "cod" => Some(1_938_090),
         _ => None,
     }
 }

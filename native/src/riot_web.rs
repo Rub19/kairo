@@ -18,6 +18,8 @@ pub struct Account {
     pub name: String,
     pub tag: String,
     pub region: String,
+    #[serde(default)]
+    pub dir: String,
 }
 
 #[derive(Clone)]
@@ -35,8 +37,10 @@ struct Tokens {
     lasts: u64,
 }
 
-static SESSION: Mutex<Option<Session>> = Mutex::new(None);
-static FAILED: Mutex<Option<Instant>> = Mutex::new(None);
+static SESSIONS: Mutex<Vec<Session>> = Mutex::new(vec![]);
+static FAILED: Mutex<Vec<(String, Instant)>> = Mutex::new(vec![]);
+static CHOSEN: Mutex<Option<String>> = Mutex::new(None);
+static HERE: Mutex<Option<Account>> = Mutex::new(None);
 static OPEN: AtomicBool = AtomicBool::new(false);
 static CHILD: Mutex<Option<std::process::Child>> = Mutex::new(None);
 
@@ -44,8 +48,82 @@ fn file() -> PathBuf {
     data_dir().join("riot-account.json")
 }
 
-fn web_dir() -> PathBuf {
-    data_dir().join("riot-web")
+fn list_file() -> PathBuf {
+    data_dir().join("riot-comptes.json")
+}
+
+fn web_dir(name: &str) -> PathBuf {
+    data_dir().join(if name.is_empty() { "riot-web" } else { name })
+}
+
+pub fn accounts() -> Vec<Account> {
+    if let Some(v) = crate::net::fake_value("riot:comptes") {
+        return serde_json::from_value(v).unwrap_or_default();
+    }
+    std::fs::read(list_file()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_else(|| account().into_iter().collect())
+}
+
+pub fn everyone() -> Vec<Account> {
+    let mut all = accounts();
+    let here = HERE.lock().unwrap().clone();
+    all.extend(here.filter(|h| all.iter().all(|x| x.puuid != h.puuid)));
+    all
+}
+
+fn save_list(l: &[Account]) {
+    crate::net::write_json(&list_file(), &serde_json::to_value(l).unwrap_or_default());
+}
+
+fn with(mut l: Vec<Account>, x: &Account) -> Vec<Account> {
+    match l.iter_mut().find(|y| y.puuid == x.puuid) {
+        Some(y) => *y = x.clone(),
+        None => l.push(x.clone()),
+    }
+    l
+}
+
+tokio::task_local! {
+    static ONLY: String;
+}
+
+pub async fn as_account<T>(puuid: String, f: impl std::future::Future<Output = T>) -> T {
+    ONLY.scope(puuid, f).await
+}
+
+pub fn chosen() -> Option<String> {
+    ONLY.try_with(String::clone).ok().or_else(|| CHOSEN.lock().unwrap().clone())
+}
+
+pub fn free() {
+    *CHOSEN.lock().unwrap() = None;
+}
+
+pub fn known(puuid: &str) -> Option<Account> {
+    everyone().into_iter().find(|x| x.puuid == puuid)
+}
+
+pub fn pick(puuid: &str, before: Option<Account>) -> Option<Account> {
+    if chosen().is_none() && before.is_some() {
+        *HERE.lock().unwrap() = before;
+    }
+    let x = known(puuid)?;
+    let mine = accounts().iter().any(|y| y.puuid == x.puuid);
+    if mine && !crate::net::faked() {
+        crate::net::write_json(&file(), &serde_json::to_value(&x).unwrap_or_default());
+    }
+    *CHOSEN.lock().unwrap() = mine.then(|| x.puuid.clone());
+    FAILED.lock().unwrap().retain(|f| f.0 != x.puuid);
+    Some(x)
+}
+
+pub fn settle(here: &str, playing: bool) -> bool {
+    let Some(c) = CHOSEN.lock().unwrap().clone() else { return false };
+    let moved = HERE.lock().unwrap().as_ref().is_some_and(|h| h.puuid != here);
+    let back = playing || moved || c == here;
+    if back {
+        free();
+    }
+    back
 }
 
 pub fn account() -> Option<Account> {
@@ -78,29 +156,26 @@ async fn ask(req: reqwest::RequestBuilder) -> Result<Value, String> {
     res.json().await.map_err(|_| tr!("réponse illisible", "unreadable response").to_string())
 }
 
-async fn complete(t: Tokens) -> Result<Session, String> {
+async fn complete(t: Tokens, dir: &str) -> Result<Session, String> {
     let http = &crate::net::net().web;
     let ent = ask(http.post("https://entitlements.auth.riotgames.com/api/token/v1").bearer_auth(&t.access).json(&json!({}))).await?;
     let info = ask(http.get("https://auth.riotgames.com/userinfo").bearer_auth(&t.access)).await?;
     let geo = ask(http.put("https://riot-geo.pas.si.riotgames.com/pas/v1/product/valorant").bearer_auth(&t.access).json(&json!({"id_token": t.id}))).await?;
     let text = |v: &Value| v.as_str().unwrap_or_default().to_string();
-    let account = Account { puuid: text(&info["sub"]), name: text(&info["acct"]["game_name"]), tag: text(&info["acct"]["tag_line"]), region: text(&geo["affinities"]["live"]) };
+    let account = Account { puuid: text(&info["sub"]), name: text(&info["acct"]["game_name"]), tag: text(&info["acct"]["tag_line"]), region: text(&geo["affinities"]["live"]), dir: dir.into() };
     let entitlements = text(&ent["entitlements_token"]);
     if account.puuid.is_empty() || account.region.is_empty() || entitlements.is_empty() {
         return Err(tr!("Riot n'a pas renvoyé ton compte", "Riot didn't return your account").into());
     }
-    crate::net::write_json(&file(), &serde_json::to_value(&account).unwrap_or_default());
     let s = Session { access: t.access, entitlements, account, until: Instant::now() + Duration::from_secs(t.lasts.saturating_sub(60)) };
-    *SESSION.lock().unwrap() = Some(s.clone());
-    *FAILED.lock().unwrap() = None;
     Ok(s)
 }
 
-fn window(visible: bool) -> Result<Tokens, String> {
+fn window(visible: bool, dir: PathBuf) -> Result<Tokens, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut child = std::process::Command::new(exe)
         .arg(FLAG)
-        .arg(web_dir())
+        .arg(dir)
         .arg(if visible { "1" } else { "0" })
         .stdout(std::process::Stdio::piped())
         .stdin(std::process::Stdio::null())
@@ -121,11 +196,12 @@ fn stop() {
     }
 }
 
-async fn open(visible: bool) -> Result<Session, String> {
+async fn open(visible: bool, dir: &str) -> Result<Session, String> {
     if OPEN.swap(true, Ordering::SeqCst) {
         return Err("CONNEXION_EN_COURS".into());
     }
-    let wait = tokio::task::spawn_blocking(move || window(visible));
+    let path = web_dir(dir);
+    let wait = tokio::task::spawn_blocking(move || window(visible, path));
     let got = if visible {
         wait.await.map_err(|e| e.to_string()).and_then(|r| r)
     } else {
@@ -135,45 +211,79 @@ async fn open(visible: bool) -> Result<Session, String> {
         }
     };
     OPEN.store(false, Ordering::SeqCst);
-    complete(got?).await
+    let s = complete(got?, dir).await?;
+    let mut all = SESSIONS.lock().unwrap();
+    all.retain(|x| x.account.puuid != s.account.puuid);
+    all.push(s.clone());
+    FAILED.lock().unwrap().retain(|f| f.0 != s.account.puuid);
+    Ok(s)
 }
 
 pub async fn login() -> Result<Account, String> {
-    open(true).await.map(|s| s.account)
+    let dir = format!("riot-web-{}", crate::text::now_ms());
+    let got = open(true, &dir).await;
+    let Ok(s) = got else {
+        let _ = std::fs::remove_dir_all(web_dir(&dir));
+        return got.map(|s| s.account);
+    };
+    let old = accounts().into_iter().find(|x| x.puuid == s.account.puuid);
+    save_list(&with(accounts(), &s.account));
+    crate::net::write_json(&file(), &serde_json::to_value(&s.account).unwrap_or_default());
+    *CHOSEN.lock().unwrap() = Some(s.account.puuid.clone());
+    if let Some(old) = old {
+        let _ = std::fs::remove_dir_all(web_dir(&old.dir));
+    }
+    Ok(s.account)
 }
 
 pub async fn session() -> Result<Session, String> {
     static TURN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
-    let fresh = || SESSION.lock().unwrap().clone().filter(|s| s.until > Instant::now());
+    let who = match chosen() {
+        Some(p) => accounts().into_iter().find(|x| x.puuid == p),
+        None => account(),
+    };
+    let Some(who) = who else { return Err("VALO_CLOSED".into()) };
+    let fresh = || SESSIONS.lock().unwrap().iter().find(|s| s.account.puuid == who.puuid && s.until > Instant::now()).cloned();
     if let Some(s) = fresh() {
         return Ok(s);
     }
-    if account().is_none() || crate::offscreen() {
+    if crate::offscreen() {
         return Err("VALO_CLOSED".into());
     }
     let _turn = TURN.lock().await;
     if let Some(s) = fresh() {
         return Ok(s);
     }
-    if FAILED.lock().unwrap().is_some_and(|t| t.elapsed() < RETRY) {
+    if FAILED.lock().unwrap().iter().any(|f| f.0 == who.puuid && f.1.elapsed() < RETRY) {
         return Err("RIOT_EXPIRE".into());
     }
-    let r = open(false).await;
+    let r = open(false, &who.dir).await.and_then(|s| if s.account.puuid == who.puuid { Ok(s) } else { Err("RIOT_EXPIRE".into()) });
     if r.is_err() {
-        *FAILED.lock().unwrap() = Some(Instant::now());
+        let mut all = FAILED.lock().unwrap();
+        all.retain(|f| f.0 != who.puuid);
+        all.push((who.puuid.clone(), Instant::now()));
     }
     r
 }
 
-pub fn expire() {
-    *SESSION.lock().unwrap() = None;
+pub fn expire(puuid: &str) {
+    SESSIONS.lock().unwrap().retain(|s| s.account.puuid != puuid);
 }
 
 pub fn logout() -> Result<(), String> {
     stop();
-    expire();
-    let _ = std::fs::remove_file(file());
-    match std::fs::remove_dir_all(web_dir()) {
+    let Some(gone) = account() else { return Ok(()) };
+    expire(&gone.puuid);
+    free();
+    let left: Vec<Account> = accounts().into_iter().filter(|x| x.puuid != gone.puuid).collect();
+    save_list(&left);
+    match left.first() {
+        Some(x) => crate::net::write_json(&file(), &serde_json::to_value(x).unwrap_or_default()),
+        None => {
+            let _ = std::fs::remove_file(file());
+        }
+    }
+    match std::fs::remove_dir_all(web_dir(&gone.dir)) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
         _ => Ok(()),
     }
@@ -277,6 +387,14 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn old_accounts_are_kept_and_not_doubled() {
+        let old: Account = serde_json::from_str(r#"{"puuid":"a","name":"A","tag":"1","region":"eu"}"#).unwrap();
+        assert_eq!((old.dir.as_str(), web_dir("").file_name().unwrap().to_str()), ("", Some("riot-web")));
+        let l = with(with(vec![old.clone()], &Account { puuid: "b".into(), ..Default::default() }), &Account { dir: "riot-web-2".into(), ..old });
+        assert_eq!((l.len(), l[0].dir.as_str()), (2, "riot-web-2"));
+    }
 
     #[test]
     fn only_riot_can_hand_tokens() {

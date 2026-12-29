@@ -3,7 +3,8 @@ wait 3000
 key Ctrl+2
 waitfor TesteurV|20000
 click Partie en direct
-waitfor Tu commences en défense|20000
+waitfor En attaque|20000
+absent Tu commences
 expect 1re mi-temps, en défense
 expect 2e mi-temps, en attaque
 expect Ton équipe

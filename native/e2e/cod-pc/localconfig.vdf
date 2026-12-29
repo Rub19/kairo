@@ -1,0 +1,51 @@
+"UserLocalConfigStore"
+{
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"apps"
+				{
+					"1938090"
+					{
+						"LastPlayed"		"1798300800"
+						"Playtime"		"5430"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"311210"
+					{
+						"LastPlayed"		"1767225600"
+						"Playtime"		"754"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"10180"
+					{
+						"LastPlayed"		"1420070400"
+						"Playtime"		"1260"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+					"730"
+					{
+						"LastPlayed"		"1798200000"
+						"Playtime"		"999"
+						"cloud"
+						{
+							"last_sync_state"		"synchronized"
+						}
+					}
+				}
+			}
+		}
+	}
+}

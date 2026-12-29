@@ -158,6 +158,7 @@ fn scene(game: &str) -> WelcomeData {
         "tetrio" => ("TETR.IO", "hd:178:72:0:cover:tetrio-fond".into(), String::new(), String::new()),
         "echecs" => (tr!("Échecs", "Chess"), "hd:178:72:0:cover:echecs-fond".into(), String::new(), String::new()),
         "pubg" => ("PUBG", "hd:178:72:0:cover:pubg-fond".into(), String::new(), String::new()),
+        "cod" => ("Call of Duty", steam(1_938_090, 85), String::new(), logo(1_938_090)),
         "spire" => ("Slay the Spire 2", steam(2_868_840, 50), String::new(), logo(2_868_840)),
         "rocket" => ("Rocket League", steam(252_950, 60), String::new(), logo(252_950)),
         "rivals" => ("Marvel Rivals", steam(2_767_030, 62), String::new(), logo(2_767_030)),
@@ -286,7 +287,7 @@ mod tests {
 
     #[test]
     fn scenes_are_large() {
-        for g in ["cs2", "deadlock", "apex", "rivals", "fortnite", "dota", "rocket", "echecs", "tetrio", "spire", "pubg"] {
+        for g in ["cs2", "deadlock", "apex", "rivals", "fortnite", "dota", "rocket", "echecs", "tetrio", "spire", "pubg", "cod"] {
             let w = scene(g);
             assert!(w.splash.starts_with("hd:") && !w.icon.starts_with("cover:") && !w.name.is_empty());
         }

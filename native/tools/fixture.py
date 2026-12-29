@@ -75,6 +75,7 @@ if aram_select:
 J, O = "add6443a-41bd-e414-f6ad-e58d267f4e95", "eb93336a-449b-9c1b-0a54-a891f7921d69"
 priv = base64.b64encode(json.dumps({"matchPresenceData": {"sessionLoopState": vphase}, "partyPresenceData": {"partyId": "party1"}}).encode()).decode()
 d["valo:session:"] = {"puuid": "vme", "region": "eu", "shard": "eu"}
+d["riot:comptes"] = [{"puuid": "vme", "name": "TesteurV", "tag": "EUW", "region": "eu"}, {"puuid": "vdeux", "name": "SecondCompte", "tag": "DUO", "region": "eu"}]
 import zlib
 def viseur(name, rgb, l, o, a, dot, outer):
     c = lambda t: dict(zip("rgb", t), a=255)
@@ -83,6 +84,9 @@ def viseur(name, rgb, l, o, a, dot, outer):
 reglages = {"floatSettings": [{"settingEnum": "EAresFloatSettingName::MouseSensitivity", "value": 0.25}], "stringSettings": [{"settingEnum": "EAresStringSettingName::SavedCrosshairProfileData", "value": json.dumps({"currentProfile": 1, "profiles": [viseur("Croix cyan", (0, 255, 255), 4, 2, 1, False, False), viseur("Vert", (0, 255, 0), 0, 0, 1, True, False), viseur("Origine", (255, 255, 255), 6, 3, 0.8, False, True)]})}]}
 comp = zlib.compressobj(6, zlib.DEFLATED, -15)
 d["valo:pref:/playerPref/v3/getPreference/Ares.PlayerSettings"] = {"data": base64.b64encode(comp.compress(json.dumps(reglages).encode()) + comp.flush()).decode()}
+reglages2 = {"floatSettings": [], "stringSettings": [{"settingEnum": "EAresStringSettingName::SavedCrosshairProfileData", "value": json.dumps({"currentProfile": 0, "profiles": [viseur("Viseur du second", (255, 0, 0), 3, 1, 1, True, False)]})}]}
+comp = zlib.compressobj(6, zlib.DEFLATED, -15)
+d["valo@vdeux:pref:/playerPref/v3/getPreference/Ares.PlayerSettings"] = {"data": base64.b64encode(comp.compress(json.dumps(reglages2).encode()) + comp.flush()).decode()}
 d["valo:local:/chat/v4/presences"] = {"presences": [{"puuid": "vme", "product": "valorant", "private": priv}, {"puuid": "v1", "product": "valorant", "private": priv}]}
 AG = [J, "569fdd95-4d10-43ab-ca70-79becc718b46", "5f8d3a7f-467b-97f3-062c-13acf203c006", "8e253930-4c05-31dd-1b6c-968525494517", "320b2a48-4d9b-a075-30f1-1f93a9b638fa", O, "a3bfb853-43b2-7238-a4f1-ad90e9e46bcc", "707eab51-4836-f488-046a-cda6bf494859", "f94c3b30-42be-e959-889c-5aa313dba261", "1e58de9c-4950-5125-93e9-a0aee9f98746"]
 MAPS = [("Ascent/Ascent", 5200, -4600), ("Duality/Duality", 5500, 2000), ("Triad/Triad", 4200, -6500), ("Jam/Jam", 7000, 3500), ("Ascent/Ascent", 5200, -4600), ("Juliett/Juliett", 0, 0)]
@@ -100,7 +104,7 @@ def vmatch(i):
     tally = {x: [0, 0, 0] for x in subs}
     rounds = []
     for r, w in enumerate(wins):
-        dead, stats, t = set(), {x: {"subject": x, "score": rnd.choice([0, 40, 120, 210, 260, 380, 520]), "kills": [], "damage": [], "economy": {"spent": rnd.choice([800, 1900, 3900]), "loadoutValue": 800 if r in (0, 12) else rnd.choice([1500, 2900, 4100, 4500])}} for x in subs}, 12000
+        dead, stats, t = set(), {x: {"subject": x, "score": rnd.choice([0, 40, 120, 210, 260, 380, 520]), "kills": [], "damage": [], "economy": {"spent": rnd.choice([800, 1900, 3900]), "weapon": (["9c82e19d-4575-0200-1a81-3eacf00cf872", "ee8e8d15-496b-07ac-e5f6-8fae5d4c7b1a", "29a0cfab-485b-f5d5-779a-b59f85e204a8"])[r % 3], "loadoutValue": 800 if r in (0, 12) else rnd.choice([1500, 2900, 4100, 4500])}} for x in subs}, 12000
         lose, win = (subs[5:], subs[:5]) if w == "Blue" else (subs[:5], subs[5:])
         order = [(rnd.choice(win), v) for v in lose] + [(rnd.choice(lose), v) for v in rnd.sample(win, rnd.randint(0, 4))]
         rnd.shuffle(order)
@@ -112,8 +116,8 @@ def vmatch(i):
             tally[k][0] += 1; tally[v][1] += 1
             for x in helpers: tally[x][2] += 1
             kind = rnd.random()
-            stats[k]["kills"].append({"killer": k, "victim": v, "roundTime": t, "assistants": helpers, "victimLocation": {"x": cx + rnd.randint(-2600, 2600), "y": cy + rnd.randint(-2600, 2600)}, "finishingDamage": {"damageType": "Ability", "damageItem": "x"} if kind < 0.08 else {"damageType": "Melee", "damageItem": ""} if kind < 0.1 else {"damageType": "Weapon", "damageItem": rnd.choice(GUNS).upper()}})
-            stats[k]["damage"].append({"damage": rnd.randint(110, 190), "headshots": rnd.randint(0, 2), "bodyshots": rnd.randint(1, 4), "legshots": rnd.randint(0, 1)})
+            stats[k]["kills"].append({"killer": k, "victim": v, "roundTime": t, "assistants": helpers, "playerLocations": [{"subject": k, "location": {"x": cx, "y": cy}}], "victimLocation": {"x": cx + rnd.randint(-2600, 2600), "y": cy + rnd.randint(-2600, 2600)}, "finishingDamage": {"damageType": "Ability", "damageItem": "x"} if kind < 0.08 else {"damageType": "Melee", "damageItem": ""} if kind < 0.1 else {"damageType": "Weapon", "damageItem": rnd.choice(GUNS).upper()}})
+            stats[k]["damage"].append({"receiver": v, "damage": rnd.randint(110, 190), "headshots": rnd.randint(0, 2), "bodyshots": rnd.randint(1, 4), "legshots": rnd.randint(0, 1)})
         res = rnd.choice(["Eliminated", "Eliminated", "Bomb detonated" if (w == "Blue") == (r >= 12) else "Bomb defused", "Round timer expired" if (w == "Blue") != (r >= 12) else "Eliminated"])
         plant = r % 3 == 2 or res.startswith("Bomb")
         rounds.append({"roundNum": r, "winningTeam": w, "roundResult": res, "bombPlanter": rnd.choice(subs[5:] if r < 12 else subs[:5]) if plant else None, "plantSite": "A" if plant else None, "plantRoundTime": 40000 if plant else None, "playerStats": list(stats.values())})
@@ -146,7 +150,7 @@ d["valo:pd:/store/v3/storefront/vme"] = {
     "FeaturedBundle": {"Bundles": [{"ID": "pack1", "DataAssetID": "285ce9b7-4eff-19af-8370-7fb2e62b05c5", "DurationRemainingInSeconds": 500000, "TotalBaseCost": {VP: 3200}, "TotalDiscountedCost": {VP: 2340}, "Items": [{"Item": {"ItemTypeID": CARD, "ItemID": CARDS[0]}, "BasePrice": 375, "DiscountedPrice": 375}, {"Item": {"ItemTypeID": SPRAY, "ItemID": GRAFF[0]}, "BasePrice": 325, "DiscountedPrice": 325}]}]},
     "SkinsPanelLayout": {"SingleItemOffers": [x["OfferID"] for x in jour], "SingleItemStoreOffers": jour, "SingleItemOffersRemainingDurationInSeconds": 25000},
     "AccessoryStore": {"AccessoryStoreOffers": [extra(CARD, CARDS[1], 4500), extra(SPRAY, GRAFF[1], 4000), extra(BUDDY, CHARM, 5500)], "AccessoryStoreRemainingDurationInSeconds": 200000},
-    "BonusStore": {"BonusStoreOffers": [{"Offer": offre(VANDAL, 2175), "DiscountPercent": 35, "DiscountCosts": {VP: 1413}}], "BonusStoreRemainingDurationInSeconds": 540000}}
+    "BonusStore": {"BonusStoreOffers": [{"Offer": offre(g, 2175), "DiscountPercent": p, "DiscountCosts": {VP: 2175 * (100 - p) // 100}} for g, p in ((VANDAL, 35), (ARAXYS, 18), (SHERIFF, 41), (OPERATOR, 31), (CLASSIC, 32), (VANDAL, 44))], "BonusStoreRemainingDurationInSeconds": 540000}}
 d["valo:pd:/store/v1/wallet/vme"] = {"Balances": {VP: 1250, RP: 80, KC: 2398}}
 def possede(t, ids): d[f"valo:pd:/store/v1/entitlements/vme/{t}"] = {"ItemTypeID": t, "Entitlements": [{"ItemID": x, "InstanceID": f"exemplaire-{k}"} for k, x in enumerate(ids)]}
 possede(SKIN, [VANDAL, "524ebe7d-4a3b-cf50-ed55-1092d82cebf9", CLASSIC]); possede(CHROMA, ["700f04e0-41dd-7e10-4103-ab9af60d3447"]); possede(CARD, CARDS); possede(TITLE, [TITRE]); possede(SPRAY, GRAFF); possede(BUDDY, [CHARM]); possede(FLEX, ["fc33f376-4a58-687c-6961-bd8a7e529346"]); possede(AGENT, [J])
@@ -171,7 +175,7 @@ RESTE = [["63e6c2b6-4a8e-869c-3d4c-e38355226584", "f454efd1-49cb-372f-7096-d394d
 def tenue(k): return {"CharacterID": AG[k], "Loadout": {"Subject": "vme" if k == 0 else f"v{k}", "Expressions": {"AESSelections": [{"AssetID": x} for x in GRAFF]}, "Items": {GUNS[0]: porte("e5490f71-455b-74ad-f762-f5a876d4dff9", "700f04e0-41dd-7e10-4103-ab9af60d3447", CHARM), GUNS[1]: porte(*(("1cb0bdf7-46e1-92d5-b400-988c99f25d81", "38655ca2-49a3-1b90-a555-62bbacb09ffa") if k % 3 else ("337cb216-4a6e-d85d-88c2-f29ab317784c", "52221ba2-4e4c-ec76-8c81-3483506d5242"))), GUNS[2]: porte("1ef6ba68-4dbe-30c7-6bc8-93a6c6f13f04", "5a59bd61-48a9-af61-c00f-4aa21deca9a8"), "29a0cfab-485b-f5d5-779a-b59f85e204a8": porte("7da50c2f-4358-98b6-b0fd-c6afb207f391", "c3fecd19-4484-6c32-7255-9c89fdcde00d"), **{g: porte(s, c) for g, s, c in RESTE}}}}
 d["valo:glz:/pregame/v1/matches/live/loadouts"] = {"Loadouts": [tenue(k)["Loadout"] for k in range(5)]}
 d["valo:glz:/core-game/v1/players/vme"] = {"MatchID": "live"}
-d["valo:glz:/core-game/v1/matches/live"] = {"MatchID": "live", "MapID": "/Game/Maps/Triad/Triad", "MatchmakingData": {"QueueID": "competitive"}, "Players": [{"Subject": "vme" if k == 0 else f"v{k}", "TeamID": "Blue" if k < 5 else "Red", "CharacterID": AG[k], "PlayerIdentity": {"AccountLevel": 60 + k * 9, "Incognito": k == 7, "PlayerCardID": CARDS[k % 2], "PlayerTitleID": TITRE}} for k in range(10)]}
+d["valo:glz:/core-game/v1/matches/live"] = {"MatchID": "live", "MapID": "/Game/Maps/Triad/Triad", "MatchmakingData": {"QueueID": "competitive"}, "Players": [{"Subject": "vme" if k == 0 else f"v{k}", "TeamID": "Blue" if k < 5 else "Red", "CharacterID": AG[k], "PlayerIdentity": {"AccountLevel": 60 + k * 9, "HideAccountLevel": k == 3, "Incognito": k in (1, 7), "PlayerCardID": CARDS[k % 2], "PlayerTitleID": TITRE}} for k in range(10)]}
 d["valo:glz:/core-game/v1/matches/live/loadouts"] = {"Loadouts": [tenue(k) for k in range(10)]}
 if vphase == "INGAME":
     d["valo:local:/chat/v4/presences"]["presences"] = [{"puuid": "vme", "product": "valorant", "private": base64.b64encode(json.dumps({"matchPresenceData": {"sessionLoopState": "INGAME"}, "partyPresenceData": {"partyOwnerMatchScoreAllyTeam": 7, "partyOwnerMatchScoreEnemyTeam": 5}}).encode()).decode()}]

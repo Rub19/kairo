@@ -1,3 +1,85 @@
+## 0.7.5, December 29, 2026
+
+### Search shows player cards
+<!-- v-profil -->
+In VALORANT search, each player shows their card, rank and level instead of a letter.
+
+### Spot your friends in VALORANT match history
+<!-- v-profil -->
+In each match, your name and those of the players in your party are green.
+
+### Next battle pass rewards
+<!-- v-profil -->
+Kairo shows more of them, and rows are always full.
+
+### Tips during the game
+<!-- v-partie -->
+The Live game page gives tips based on the score: pistol round, money after losses, last round before switching sides. It also looks at your last games and tells you, for example, if you often die first. Your loadout is shown there too.
+
+### A more useful VALORANT overlay
+<!-- v-overlays -->
+The overlay shows headshots and K/D over the last games of each player. "You start on defense" only shows during agent select.
+
+### Badges at the end of the game
+<!-- v-profil -->
+Each VALORANT game shows what you did best: most damage, best aim, most helpful to the team, and more.
+
+### Several accounts
+<!-- v-profil -->
+Click your account in the bottom left to show another one, in every game.
+
+### Share a crosshair
+<!-- v-sensi -->
+Right-click a crosshair to send it to another of your accounts. Kairo asks you to confirm and keeps a copy of the old settings. VALORANT must be closed.
+
+### Reveal the night market card by card
+<!-- v-boutique -->
+Offers start hidden: flip the cards one by one or all together. The store also refreshes by itself after an error.
+
+### Party has its own tab
+<!-- v-groupe -->
+When VALORANT is open, Party is in the left menu. Menus are also bigger on large screens.
+
+### Names no longer stay on "…"
+<!-- v-profil -->
+When Riot refuses a request for names, Kairo asks again a few seconds later.
+
+### Fuller agent, map and weapon tables
+<!-- v-profil -->
+In the VALORANT profile, tables show time played, damage per round and the difference between damage dealt and taken. The weapons page also shows what kills you most and your longest kill.
+
+### Previous acts
+<!-- v-profil -->
+The VALORANT profile, yours and everyone else's, shows rank and RR for past acts. Click an act to see the details.
+
+### Your games load in one go
+<!-- v-profil -->
+Totals no longer change in front of you while VALORANT games load.
+
+### Your hidden friends have a name
+<!-- v-partie -->
+In the live game, a player in your party keeps their name even if they hide it from others.
+
+### Free games show the store
+<!-- offerts -->
+Each game says where to claim it: Steam, Epic Games, GOG or another. Steam and Epic Games come first.
+
+### Call of Duty comes to Kairo
+<!-- w-accueil -->
+One page for the whole series. Kairo finds your installed Call of Duty games and shows your Steam playtime and the latest news.
+
+### The weapons of every Call of Duty
+<!-- w-armes -->
+Modern Warfare 4 first, then every older game: each weapon has its own page with its fire rate, magazine and unlock level.
+
+### Build your Call of Duty classes
+<!-- w-classes -->
+Pick your weapons, perks and equipment, then save your classes. Kairo also suggests ideas based on how you play.
+
+### Kairo on laptops
+<!-- reglages/general -->
+On a laptop with two graphics cards, Kairo picks the power-saving one by itself. This can fix a black screen. Your own choice in Windows is respected.
+
 ## 0.7.4, December 28, 2026
 
 ### Fortnite shop and new items redone

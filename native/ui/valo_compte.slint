@@ -90,7 +90,7 @@ component HeroTile inherits Rectangle {
     if root.k.video != "": PlayBtn { x: parent.width - 48px; y: parent.height - 52px; key: root.k.video; name: root.k.name; }
 }
 
-component NightTile inherits Rectangle {
+component NightFace inherits Rectangle {
     in property <VcItem> k;
     in property <string> coin;
     border-radius: 14px;
@@ -130,6 +130,69 @@ component NightTile inherits Rectangle {
         border-radius: 16px;
         background: Theme.panel;
         PlayBtn { key: root.k.video; name: root.k.name; }
+    }
+}
+
+component MoonMark inherits Rectangle {
+    in property <length> size: 30px;
+    in property <brush> ink: #d9c6ff;
+    width: root.size;
+    height: root.size;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1zM17.5 3.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.600-.9 2.600-.9z";
+        stroke: root.ink;
+        stroke-width: root.size / 18;
+        stroke-line-join: round;
+        fill: transparent;
+    }
+}
+
+component NightTile inherits Rectangle {
+    in property <VcItem> k;
+    in property <string> coin;
+    in property <int> rank;
+    property <float> turn: root.k.on ? 1 : 0;
+    animate turn { duration: Motion.still ? 0ms : 520ms; easing: cubic-bezier(0.45, 0, 0.2, 1); }
+    property <float> squeeze: abs(cos(root.turn * 180deg));
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        transform-scale-x: max(0.01, root.squeeze);
+        transform-scale-y: 1 + 0.05 * (1 - root.squeeze);
+        if root.turn > 0.5: NightFace { width: 100%; height: 100%; k: root.k; coin: root.coin; }
+        if root.turn > 0.5 && root.turn < 1: Rectangle { border-radius: 14px; background: root.k.color.brighter(0.4).with-alpha((1 - root.turn) * 1.6); }
+        if root.turn <= 0.5: Rectangle {
+            y: bp.hover && !Motion.reduced ? -4px : 0px;
+            animate y { duration: Motion.fast; easing: ease-out; }
+            border-radius: 14px;
+            clip: true;
+            background: @linear-gradient(160deg, #2b1a5e 0%, #160d35 100%);
+            border-width: 1px;
+            border-color: bp.hover ? #c79bff : #ffffff2e;
+            animate border-color { duration: Motion.fast; }
+            Rectangle { x: 9px; y: 9px; width: parent.width - 18px; height: parent.height - 18px; border-radius: 8px; border-width: 1px; border-color: #c9b2ff38; }
+            Path {
+                width: 100%;
+                height: 100%;
+                viewbox-width: 100;
+                viewbox-height: 100;
+                commands: "M50 14L78 50L50 86L22 50zM50 26L68.700 50L50 74L31.300 50z";
+                stroke: #c9b2ff45;
+                stroke-width: 1px;
+                fill: transparent;
+            }
+            MoonMark { x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; size: 34px; ink: bp.hover ? #ffffff : #d9c6ff; }
+            bp := Press {
+                ring-radius: 14px;
+                accessible-role: button;
+                accessible-label: @tr("Retourner la carte ") + (root.rank + 1);
+                clicked => { Act.act("vc-nuit:" + root.rank); }
+            }
+        }
     }
 }
 
@@ -281,18 +344,20 @@ component Grid inherits Rectangle {
     in property <length> tall: 162px;
     in property <int> mode;
     in property <int> cap: 99;
+    in property <bool> whole;
     property <int> cols: max(1, min(root.cap, floor((self.width + 12px) / (root.least + 12px))));
+    property <int> shown: root.whole && root.items.length > root.cols ? root.items.length - mod(root.items.length, root.cols) : root.items.length;
     property <length> cw: (self.width - (cols - 1) * 12px) / cols;
-    height: max(0px, ceil(root.items.length / cols) * (root.tall + 12px) - 12px);
+    height: max(0px, ceil(root.shown / cols) * (root.tall + 12px) - 12px);
     for k[i] in root.items: Rectangle {
         x: mod(i, root.cols) * (root.cw + 12px);
         y: floor(i / root.cols) * (root.tall + 12px);
         width: root.cw;
         height: root.tall;
-        property <bool> near: self.absolute-position.y > -400px && self.absolute-position.y < Theme.win-h + 400px;
+        property <bool> near: i < root.shown && self.absolute-position.y > -400px && self.absolute-position.y < Theme.win-h + 400px;
         if near && root.mode == 0: Tile { k: k; coin: root.coin; art: root.art; }
         if near && root.mode == 1: HeroTile { k: k; coin: root.coin; }
-        if near && root.mode == 2: NightTile { k: k; coin: root.coin; }
+        if near && root.mode == 2: NightTile { k: k; coin: root.coin; rank: i; }
         if near && root.mode == 3: Slim { k: k; coin: root.coin; }
         if near && root.mode == 4: PrizeTile { k: k; }
     }
@@ -320,7 +385,7 @@ component Shell inherits Page {
     in property <string> sub;
     HorizontalLayout {
         spacing: 10px;
-        PageHead { title: @tr("Mon compte"); sub: root.sub; horizontal-stretch: 1; }
+        PageHead { title: Data.view == "v-groupe" ? root.title : @tr("Mon compte"); sub: root.sub; horizontal-stretch: 1; }
         if !Data.vc.loading && !Data.vc.login: VerticalLayout {
             alignment: start;
             HorizontalLayout {
@@ -330,23 +395,26 @@ component Shell inherits Page {
             }
         }
     }
-    HorizontalLayout { alignment: start; padding-bottom: 14px; Seg { options: Data.vc-pages; } }
+    if Data.view != "v-groupe": HorizontalLayout { alignment: start; padding-bottom: 14px; Seg { options: Data.vc-pages; } }
     if Data.vc.error != "": Empty { title: root.title + @tr(" indisponible"); text: Data.vc.error; button: @tr("Réessayer"); key: "vc-refresh"; }
     if Data.vc.loading && Data.vc.error == "": Skeleton { rows: 4; row-height: 150px; }
     if Data.vc.login && !Data.vc.loading && Data.vc.error == "": Relier { }
     @children
 }
 
-component Coin inherits HorizontalLayout {
+component Coin inherits Rectangle {
     in property <VcCoin> c;
-    spacing: 7px;
-    padding-left: 12px;
-    VerticalLayout { alignment: center; Pic { width: 18px; height: 18px; url: root.c.icon; fit: ImageFit.contain; } }
-    VerticalLayout {
-        alignment: center;
-        Num { text: root.c.value; font-size: 17px; font-weight: 700; }
-        Small { text: root.c.trend != "" ? root.c.trend : root.c.name; font-size: 11.5px; }
-    }
+    width: 142px;
+    height: 50px;
+    border-radius: 12px;
+    background: Theme.panel;
+    border-width: 1px;
+    border-color: Theme.line-soft;
+    Pic { x: 12px; y: 13px; width: 24px; height: 24px; url: root.c.icon; fit: ImageFit.contain; }
+    Num { x: 46px; y: 7px; width: parent.width - 52px; height: 20px; text: root.c.value; font-size: 17px; font-weight: 700; horizontal-alignment: left; }
+    Small { x: 46px; y: 27px; width: parent.width - 52px; height: 15px; text: root.c.trend != "" ? root.c.trend : root.c.name; font-size: 11.5px; overflow: elide; }
+    accessible-role: text;
+    accessible-label: root.c.name + " " + root.c.value;
 }
 
 component Pack inherits VerticalLayout {
@@ -397,6 +465,18 @@ component Pack inherits VerticalLayout {
     if root.open && root.l.items.length > 0: Grid { items: root.l.items; coin: root.coin; mode: 3; least: 270px; tall: 84px; }
 }
 
+component NightBtn inherits Rectangle {
+    in property <string> label;
+    callback clicked;
+    width: nl.preferred-width + 28px;
+    height: 34px;
+    border-radius: 10px;
+    background: np.hover ? #ffffff2e : #ffffff1a;
+    animate background { duration: Motion.fast; }
+    nl := Text { text: root.label; color: #ffffff; font-size: 13.5px; font-weight: 600; }
+    np := Press { ring-radius: 10px; accessible-role: button; accessible-label: root.label; clicked => { root.clicked(); } }
+}
+
 component Night inherits Rectangle {
     in property <string> coin;
     border-radius: 22px;
@@ -409,10 +489,14 @@ component Night inherits Rectangle {
             spacing: 12px;
             VerticalLayout {
                 alignment: center;
-                Path { width: 24px; height: 24px; viewbox-width: 24; viewbox-height: 24; commands: "M20 14.5A8.5 8.5 0 0 1 9.5 4A8.5 8.5 0 1 0 20 14.5Z"; fill: #ffd36b; }
+                MoonMark { size: 26px; }
             }
             Text { text: @tr("Marché nocturne"); color: #ffffff; font-family: Theme.num; font-size: 24px; font-weight: 700; vertical-alignment: center; }
-            Text { text: Data.vc.night-left; color: #ffffffb8; font-size: 13.5px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            Text { text: Data.vc.night-left + (Data.vc.night-hidden > 0 ? @tr(". Clique sur une carte pour la retourner") : ""); color: #ffffffb8; font-size: 13.5px; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
+            VerticalLayout {
+                alignment: center;
+                NightBtn { label: Data.vc.night-hidden > 0 ? @tr("Tout retourner") : @tr("Recacher"); clicked => { Act.act(Data.vc.night-hidden > 0 ? "vc-nuit:tout" : "vc-nuit:cacher"); } }
+            }
         }
         Grid { items: Data.vc.night; coin: root.coin; mode: 2; cap: 6; least: self.width > 1060px ? 160px : 220px; tall: 226px; }
     }
@@ -1431,7 +1515,7 @@ export component VProgress inherits VerticalLayout {
             }
         }
         if Data.vc.extras.length > 0: Head { title: @tr("Prochaines récompenses du passe"); }
-        if Data.vc.extras.length > 0: Grid { items: Data.vc.extras; }
+        if Data.vc.extras.length > 0: Grid { items: Data.vc.extras; whole: true; }
         Head { title: @tr("Maîtrise d'agent"); sub: Data.vc.act-left != "" ? @tr("Les niveaux d'acte repartent à zéro au prochain acte, ") + Data.vc.act-left : ""; }
         if Data.vc.mastery.length == 0: Small { text: @tr("Joue un agent pour commencer à gagner des points."); font-size: 14px; }
         for l[i] in Data.vc.mastery: VerticalLayout { if i == 0: TopAgent { l: l; } if i > 0: Mastery { l: l; } }

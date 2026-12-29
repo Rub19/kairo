@@ -12,6 +12,7 @@ mod spire;
 mod pubg;
 mod teamups;
 mod fortnite;
+mod gpu;
 mod bande;
 mod neuf;
 mod patch;
@@ -26,7 +27,10 @@ mod bilan;
 mod build_live;
 mod champ_tabs;
 mod clips;
+mod cod;
+mod cod_pc;
 mod collection;
+mod comptes;
 mod annee;
 mod wrapped;
 mod onboard;
@@ -98,6 +102,7 @@ mod tray;
 mod update;
 mod valo_api;
 mod valo_compte;
+mod valo_direct;
 mod video;
 mod visee;
 mod valo_meta;
@@ -197,10 +202,11 @@ pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
         "tetrio" => &[("z-stats", Tr("Mes stats", "My stats"), CHART), ("z-amis", Tr("Amis", "Friends"), GROUP)],
         "echecs" => &[("e-stats", Tr("Mes stats", "My stats"), CHART), ("e-amis", Tr("Amis", "Friends"), GROUP), ("e-echiquier", Tr("Échiquier", "Board"), DECKS), ("e-problemes", Tr("Problèmes", "Puzzles"), CROWN), ("e-conseils", Tr("Conseils", "Tips"), STAR)],
         "pubg" => &[("p-stats", Tr("Mes stats", "My stats"), CHART), ("p-amis", Tr("Amis", "Friends"), GROUP)],
+        "cod" => &[("w-accueil", Tr("Accueil", "Home"), HOME), ("w-armes", Tr("Armes", "Weapons"), AIM), ("w-atouts", Tr("Atouts", "Perks"), STAR), ("w-classes", Tr("Mes classes", "My classes"), LIST)],
         "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART)],
         "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE)],
         "tft" => &[("t-accueil", Tr("Accueil", "Home"), HOME), ("t-profil", Tr("Profil", "Profile"), PROFIL), ("t-amis", Tr("Amis", "Friends"), GROUP), ("", Tr("", ""), ""), ("t-decks", Tr("Decks méta", "Meta comps"), DECKS), ("t-objets", Tr("Objets", "Items"), CROWN), ("t-augments", Tr("Augments", "Augments"), STAR), ("t-trios", Tr("Trios d'objets", "Item trios"), LAYERS), ("t-patch", Tr("Changements", "Changes"), CHART), ("", Tr("", ""), ""), ("t-plateau", Tr("Mes compos", "My comps"), HEXA), ("t-liste", Tr("Ma tier list", "My tier list"), LIST)],
-        "valo" => &[("v-accueil", Tr("Accueil", "Home"), HOME), ("v-profil", Tr("Profil", "Profile"), PROFIL), ("v-partie", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("v-boutique", Tr("Mon compte", "My account"), SHOP), ("v-collection", Tr("Collection", "Collection"), CROWN), ("", Tr("", ""), ""), ("v-agents", Tr("Méta", "Meta"), META), ("v-cartes", Tr("Cartes", "Maps"), MAP), ("v-armes", Tr("Armes", "Weapons"), AIM), ("v-sensi", Tr("Sensi et viseur", "Sens and crosshair"), MOUSE), ("v-fiches", Tr("Mes fiches", "My sheets"), DECKS), ("", Tr("", ""), ""), ("v-overlays", Tr("Overlays", "Overlays"), LAYERS)],
+        "valo" => &[("v-accueil", Tr("Accueil", "Home"), HOME), ("v-profil", Tr("Profil", "Profile"), PROFIL), ("v-partie", Tr("Partie en direct", "Live game"), LIVE), ("v-groupe", Tr("Groupe", "Party"), GROUP), ("", Tr("", ""), ""), ("v-boutique", Tr("Mon compte", "My account"), SHOP), ("v-collection", Tr("Collection", "Collection"), CROWN), ("", Tr("", ""), ""), ("v-agents", Tr("Méta", "Meta"), META), ("v-cartes", Tr("Cartes", "Maps"), MAP), ("v-armes", Tr("Armes", "Weapons"), AIM), ("v-sensi", Tr("Sensi et viseur", "Sens and crosshair"), MOUSE), ("v-fiches", Tr("Mes fiches", "My sheets"), DECKS), ("", Tr("", ""), ""), ("v-overlays", Tr("Overlays", "Overlays"), LAYERS)],
         "deadlock" => &[("d-accueil", Tr("Accueil", "Home"), HOME), ("d-profil", Tr("Profil", "Profile"), PROFIL), ("d-stats", Tr("Mes stats", "My stats"), CHART),("d-amis", Tr("Amis", "Friends"), GROUP), ("d-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("d-heros", Tr("Héros", "Heroes"), CHAMPS), ("d-objets", Tr("Objets", "Items"), DECKS), ("d-classement", Tr("Classement", "Leaderboard"), CROWN)],
         "fortnite" => &[("f-accueil", Tr("Accueil", "Home"), HOME), ("f-stats", Tr("Mes stats", "My stats"), CHART),("f-amis", Tr("Amis", "Friends"), GROUP), ("f-boutique", Tr("Boutique", "Shop"), STAR), ("f-nouveautes", Tr("Nouveautés", "What's new"), DECKS), ("f-carte", Tr("Carte", "Map"), MAP)],
         "cs2" => &[("c-accueil", Tr("Accueil", "Home"), HOME), ("c-stats", Tr("Mes stats", "My stats"), CHART),("c-amis", Tr("Amis", "Friends"), GROUP), ("c-direct", Tr("Partie en direct", "Live game"), LIVE), ("", Tr("", ""), ""), ("c-skins", Tr("Skins", "Skins"), AIM), ("c-caisses", Tr("Caisses", "Cases"), DECKS), ("c-fiches", Tr("Mes fiches", "My sheets"), MAP)],
@@ -358,6 +364,7 @@ impl App {
             let d = self.data();
             d.set_view(ss(""));
             d.set_jeu_view(false);
+            d.set_cod_view(false);
             d.set_stats_view(false);
             d.set_pals_view(false);
             slint::Timer::single_shot(Duration::from_millis(0), || {
@@ -366,7 +373,8 @@ impl App {
                     a.data().set_view(ss(&v));
                     a.data().set_pals_view(amis::is(&v));
                     a.data().set_stats_view(["semaine", "defis", "matchs"].contains(&v.as_str()) || page_jeux::game_of(&v).is_some() && v.ends_with("-stats"));
-                    a.data().set_jeu_view((v == "offerts" || page_jeux::game_of(&v).is_some()) && !v.ends_with("-stats") && !amis::is(&v) && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));
+                    a.data().set_cod_view(v.starts_with("w-"));
+                    a.data().set_jeu_view(!v.starts_with("w-") && (v == "offerts" || page_jeux::game_of(&v).is_some()) && !v.ends_with("-stats") && !amis::is(&v) && !["e-echiquier", "e-revue", "e-problemes"].contains(&v.as_str()));
                 });
             });
         }
@@ -417,6 +425,7 @@ impl App {
                 spire::refresh();
                 jeux_stats::open(self, "spire", None)
             }
+            v if v.starts_with("w-") => cod::open(self, v, arg(1)),
             v if v.ends_with("-stats") => jeux_stats::show(self, page_jeux::game_of(v).unwrap_or_default(), arg(1)),
             "e-echiquier" => echiquier::open(self),
             "e-problemes" => problemes::open(self),
@@ -458,7 +467,7 @@ impl App {
             "e-stats".to_string()
         } else if page == "v-maitrise" {
             "v-profil".to_string()
-        } else if ["v-equipement", "v-groupe", "v-missions", "v-passe", "v-objectifs"].contains(&page.as_str()) {
+        } else if ["v-equipement", "v-missions", "v-passe", "v-objectifs"].contains(&page.as_str()) {
             "v-boutique".to_string()
         } else if let Some(p) = page.strip_suffix("-fiche") {
             p.to_string()
@@ -474,6 +483,7 @@ impl App {
         let in_game = self.in_game();
         let list = tabs
             .iter()
+            .filter(|t| t.0 != "v-groupe" || self.vopen || active == "v-groupe")
             .map(|(k, l, icon)| {
                 if k.is_empty() {
                     return opt("sep", "", false);
@@ -571,6 +581,7 @@ impl App {
             d.set_acc_pick(!valo && !autre);
             d.set_acc_menu(refill(d.get_acc_menu(), menu.into_iter().map(|(k, l)| opt(k, l, false)).collect()));
         }
+        d.set_acc_list(refill(d.get_acc_list(), comptes::rows(self)));
         let page = self.page();
         let live_route = if valo { "v-partie" } else { "partie" };
         let banner = self.in_game() && page != live_route;
@@ -851,7 +862,7 @@ fn dispatch(a: &mut App, key: &str) {
                 page_matchups::refresh(a);
                 return;
             }
-            let _ = imprimer::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || problemes::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || semaine::action(a, key) || amis::action(a, key) || defis::action(a, key) || matchs::action(a, key) || ranger::action(a, key) || welcome::action(a, key) || discord::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || page_jeux::action(a, key);
+            let _ = imprimer::action(a, key) || comptes::action(a, key) || tft_trios::action(a, key) || tft_liste::action(a, key) || tft_plateau::action(a, key) || saison::action(a, key) || fiches::action(a, key) || echiquier::action(a, key) || revue::action(a, key) || problemes::action(a, key) || page_jeux::wish_action(a, key) || rocket::action(a, key) || tabs::action(a, key) || video::action(a, key) || replay::action(a, key) || bande::action(a, key) || semaine::action(a, key) || amis::action(a, key) || defis::action(a, key) || matchs::action(a, key) || ranger::action(a, key) || welcome::action(a, key) || discord::action(a, key) || favs::action(a, key) || analyses::action(a, key) || clips::action(a, key) || collection::action(a, key) || wrapped::action(a, key) || onboard::action(a, key) || page_misc::action(a, key) || page_profile::action(a, key) || mes_builds::action(a, key) || page_builds::action(a, key) || live_draft::action(a, key) || page_valo::action(a, key) || valo_meta::action(a, key) || valo_compte::action(a, key) || sensi::action(a, key) || update::action(a, key) || jeux_stats::action(a, key) || cod::action(a, key) || page_jeux::action(a, key);
         }
     }
 }
@@ -1027,7 +1038,7 @@ fn install_img(ui: &AppWindow) {
 
 fn main() {
     lang::set(&store::settings().lang);
-    if riot_web::child() || video::child() {
+    if riot_web::child() || video::child() || gpu::restarted() {
         return;
     }
     secours::watch();

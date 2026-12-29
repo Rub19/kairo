@@ -5,6 +5,7 @@ use crate::text::{fold, fr, friendly_error, now_ms};
 use crate::valo_api::queue_label;
 use crate::{ms, on_ui, opt, spawn, ss, App, Opt, VcCoin, VcData, VcItem, VcLine, VcRack};
 use serde_json::{json, Value};
+use slint::Model;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
@@ -24,6 +25,7 @@ const STEP: usize = 60;
 const LEVEL: i64 = 5000;
 const PLAIN: u32 = 0x9d95a3;
 const PAGES: [&str; 8] = ["v-boutique", "v-equipement", "v-groupe", "v-missions", "v-passe", "v-objectifs", "v-profil", "v-maitrise"];
+const NIGHT: &str = "rw-nuit";
 const TIMED: [&str; 3] = ["v-boutique", "v-missions", "v-passe"];
 const QUEUES: [&str; 10] = ["competitive", "unrated", "swiftplay", "spikerush", "deathmatch", "hurm", "ggteam", "onefa", "premier", "newmap"];
 const STEPS: [(i64, i64); 6] = [(0, 2000), (2000, 10500), (-1, -1), (-1, -1), (-1, 42300), (42300, 56100)];
@@ -298,7 +300,7 @@ pub fn open(a: &mut App) {
     c.shown = STEP;
     a.data().set_vc_q(ss(""));
     a.data().set_vc(VcData { loading: true, ..Default::default() });
-    a.data().set_vc_pages(ms([("v-boutique", tr!("Boutique", "Shop")), ("v-equipement", tr!("Équipement", "Loadout")), ("v-groupe", tr!("Groupe", "Party")), ("v-missions", "Missions"), ("v-passe", tr!("Passe", "Battle pass")), ("v-objectifs", tr!("Objectifs", "Objectives"))].iter().map(|(k, l)| opt(format!("go:{k}"), l, page == *k)).collect()));
+    a.data().set_vc_pages(ms([("v-boutique", tr!("Boutique", "Shop")), ("v-equipement", tr!("Équipement", "Loadout")), ("v-missions", "Missions"), ("v-passe", tr!("Passe", "Battle pass")), ("v-objectifs", tr!("Objectifs", "Objectives"))].iter().map(|(k, l)| opt(format!("go:{k}"), l, page == *k)).collect()));
     load(a, page);
     crate::page_valo::vdata_ready(a, render);
 }
@@ -327,7 +329,11 @@ fn load(a: &App, page: String) {
                     a.compte.cat = Some(cat);
                     a.compte.login = true;
                     a.compte.ready = true;
+                    a.compte.at = now_ms();
                     render(a);
+                    if TIMED.contains(&page.as_str()) && crate::riot_web::account().is_some() {
+                        beat(gen);
+                    }
                 }
             });
         }
@@ -365,7 +371,7 @@ fn load(a: &App, page: String) {
             if page == "v-groupe" {
                 follow(gen);
             }
-            if TIMED.contains(&page.as_str()) && a.compte.err.is_empty() {
+            if TIMED.contains(&page.as_str()) {
                 beat(gen);
             }
         });
@@ -377,16 +383,20 @@ fn ends(c: &CompteState, page: &str) -> i64 {
     if v.is_number() { c.at + int(v) * 1000 } else { i64::MAX }
 }
 
+fn due(now: i64, at: i64, end: i64, failed: bool) -> bool {
+    now - at >= 45_000 && (failed || now >= end.saturating_add(2_000))
+}
+
 fn beat(gen: u64) {
     spawn(async move {
-        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        tokio::time::sleep(std::time::Duration::from_secs(15)).await;
         on_ui(move |a| {
             let page = a.page();
             if a.gen != gen || !TIMED.contains(&page.as_str()) {
                 return;
             }
-            let now = now_ms();
-            if now >= ends(&a.compte, &page) && now - a.compte.at > 300_000 {
+            let failed = a.compte.login || !a.compte.err.is_empty();
+            if due(now_ms(), a.compte.at, ends(&a.compte, &page), failed) {
                 a.reload();
             } else {
                 render(a);
@@ -648,6 +658,48 @@ pub fn pace(need: i64, earned: &[i64]) -> String {
     }
 }
 
+fn night_key(front: &Value) -> String {
+    list(&front["BonusStore"]["BonusStoreOffers"]).map(|o| low(&o["Offer"]["Rewards"][0]["ItemID"])).collect::<Vec<_>>().join(",")
+}
+
+fn turned(all: &Value, me: &str, key: &str) -> Vec<usize> {
+    let mine = &all[me];
+    if mine["key"] == key { list(&mine["on"]).map(|x| int(x) as usize).collect() } else { vec![] }
+}
+
+fn turn(a: &mut App, which: &str) {
+    let key = night_key(&a.compte.front);
+    let me = a.compte.me.clone();
+    let mut all: Value = store::load(NIGHT).unwrap_or(json!({}));
+    let row = a.data().get_vc().night;
+    let mut on = turned(&all, &me, &key);
+    let next: Vec<usize> = match which {
+        "cacher" => {
+            on.clear();
+            vec![]
+        }
+        "tout" => (0..row.row_count()).filter(|n| !on.contains(n)).collect(),
+        n => n.parse().ok().filter(|n| *n < row.row_count() && !on.contains(n)).into_iter().collect(),
+    };
+    on.extend(&next);
+    all[&me] = json!({"key": key, "on": on});
+    store::save(NIGHT, &all);
+    if which == "cacher" {
+        return render(a);
+    }
+    let mut vc = a.data().get_vc();
+    vc.night_hidden = (row.row_count() - on.len()) as i32;
+    a.data().set_vc(vc);
+    for (wait, n) in next.into_iter().enumerate() {
+        let row = row.clone();
+        slint::Timer::single_shot(std::time::Duration::from_millis(wait as u64 * 130), move || {
+            if let Some(x) = row.row_data(n) {
+                row.set_row_data(n, VcItem { on: true, ..x });
+            }
+        });
+    }
+}
+
 fn remember(c: &CompteState) {
     let skins = offer_ids(&c.front);
     if skins.is_empty() {
@@ -744,6 +796,9 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
         })
         .collect();
     out.night_left = ss(left(int(&f["BonusStore"]["BonusStoreRemainingDurationInSeconds"]) - gone));
+    let shown = turned(&store::load(NIGHT).unwrap_or(Value::Null), &c.me, &night_key(f));
+    let night: Vec<VcItem> = night.into_iter().enumerate().map(|(n, i)| VcItem { on: shown.contains(&n), ..i }).collect();
+    out.night_hidden = night.iter().filter(|i| !i.on).count() as i32;
     out.night = ms(night);
     out.extras = ms(list(&f["AccessoryStore"]["AccessoryStoreOffers"]).filter_map(|o| thing_item(c, cat, &low(&o["Offer"]["Rewards"][0]["ItemTypeID"]), &low(&o["Offer"]["Rewards"][0]["ItemID"]), cost(&o["Offer"]["Cost"]))).collect());
     out.extras_left = ss(left(int(&f["AccessoryStore"]["AccessoryStoreRemainingDurationInSeconds"]) - gone));
@@ -1222,7 +1277,7 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
     if let Some(p) = act.and_then(|x| cat.passes.iter().find(|p| low(&p["content"]["relationUuid"]) == x.0)) {
         let (at, got, steps) = standing(c, p);
         heads.push(VcLine { name: ss(tr!("Passe de combat", "Battle pass")), sub: ss(step_text(&steps, at, got)), value: ss(format!("{at} / {}", steps.len())), part: share(at, steps.len() as i64), ..Default::default() });
-        out.extras = ms(steps.iter().enumerate().skip(at as usize).filter_map(|(i, s)| prize(c, cat, &s["reward"], tf!("Niveau {}", "Level {}", i + 1))).take(6).collect());
+        out.extras = ms(steps.iter().enumerate().skip(at as usize).filter_map(|(i, s)| prize(c, cat, &s["reward"], tf!("Niveau {}", "Level {}", i + 1))).take(12).collect());
     }
     let day = list(&c.daily["DailyRewards"]["Milestones"]).map(|m| if m["BonusApplied"] == true { 4 } else { int(&m["Progress"]).min(4) }).sum::<i64>();
     if c.daily["DailyRewards"].is_object() {
@@ -1476,6 +1531,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
             a.reload();
         }
         "vc-refresh" => a.reload(),
+        "vc-nuit" => turn(a, &v),
         "vc-pack" => {
             a.compte.pick = v;
             render(a);
@@ -1649,6 +1705,20 @@ pub fn action(a: &mut App, key: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_shop_reloads_on_time_and_after_a_failure() {
+        assert!(!due(100_000, 0, 200_000, false) && due(202_000, 0, 200_000, false));
+        assert!(!due(202_000, 190_000, 200_000, false) && due(235_000, 190_000, 200_000, false));
+        assert!(!due(30_000, 0, i64::MAX, true) && due(45_000, 0, i64::MAX, true) && !due(45_000, 0, i64::MAX, false));
+    }
+
+    #[test]
+    fn night_market_cards_stay_turned_only_for_the_same_market() {
+        let all = json!({"moi": {"key": "a,b", "on": [0, 2]}});
+        assert_eq!(turned(&all, "moi", "a,b"), vec![0, 2]);
+        assert!(turned(&all, "moi", "c,d").is_empty() && turned(&all, "autre", "a,b").is_empty() && turned(&Value::Null, "moi", "").is_empty());
+    }
 
     #[test]
     fn racks_follow_the_game() {

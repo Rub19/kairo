@@ -6,12 +6,14 @@ click Accueil
 waitfor Score Kairo|20000
 expect Platine 1
 expect Dernières parties
+expect Valo1, dans ton groupe
+absent Valo2, dans ton groupe
 wait 2500
 snap 01-accueil
 scrollto Tes cartes|900,600
 snap 01b-accueil-bas
 click Profil
-waitfor Où tu touches|10000
+waitfor Actes précédents|10000
 wait 1000
 expect Score éco
 expect Meilleure victoire : Diamant 1
@@ -32,6 +34,26 @@ snap 02c-niveau
 click Joué avec
 waitfor Valo1|5000
 snap 02b-joue-avec
+act vtab:agents
+expect Temps
+wait 1200
+snap 02e-agents
+act vtab:cartes
+wait 1200
+snap 02f-cartes
+act vtab:armes
+expect Mort par
+wait 1200
+snap 02g-armes
+act vtab:parties
+wait 1200
+snap 02h-parties
+go v-profil/v2
+waitfor Actes précédents|20000
+wait 1500
+snap 02i-autre
+go v-profil
+waitfor Joué avec|10000
 click Parties
 click Méta
 waitfor Toutes les cartes|30000

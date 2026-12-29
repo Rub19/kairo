@@ -82,5 +82,5 @@ key Escape
 act game:valo
 wait 2500
 type Rechercher|rekkles
-waitfor Compte Riot|15000
+waitfor niveau|15000
 snap 15-valo-liste

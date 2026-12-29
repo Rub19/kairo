@@ -1,6 +1,6 @@
 # Reprise de Kairo
 
-État du 27 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. La version 0.7.3 est la dernière publiée. Le site est en ligne.
+État du 29 décembre 2026. Tout le code est sur GitHub, branche `refonte-lol`. La version 0.7.5 est la dernière publiée. Le site est en ligne.
 
 Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE.md` du dépôt Rub19/kairo, branche `refonte-lol`, et branche tout ».
 
@@ -12,7 +12,35 @@ Pour Rub19 : une fois sur l'autre PC, dis à Claude « ouvre `docs/RESTE-A-FAIRE
 - Dans les essais, ne rien écrire dans les vrais clients de jeu : `KAIRO_READONLY=1` et `KAIRO_OFFSCREEN=1`.
 - Ne jamais recréer un dépôt nommé `ethra` : les anciennes versions de Kairo passent par sa redirection.
 
-## 1. Prochaine version : 0.7.4
+## 1. Version 0.7.5, publiée le 29 décembre 2026
+
+Reste à vérifier dans cette version : les cases vides.
+
+- [x] Passe : lignes de récompenses pleines. Potes du groupe en vert dans les parties. Boutons de fenêtre moins près du bord.
+- [x] Boutique : trois soldes de même taille, nouvel essai après une erreur, marché nocturne caché avec des cartes à retourner.
+- [x] Plusieurs comptes depuis le bas à gauche. Viseurs partagés d'un compte à l'autre.
+- [x] Groupe dans son propre onglet, menus plus grands sur les grands écrans.
+- [x] Partie en direct : équipement, conseils selon le score et les dernières parties.
+- [x] Overlay VALORANT : tirs à la tête et K/D récents. Camp de départ seulement pendant le choix des agents.
+- [x] Badges à la fin des parties VALORANT.
+- [x] Pseudos bloqués sur « … » après un refus de Riot.
+- [x] Profil VALORANT : actes précédents, tableaux agents, cartes et armes plus complets, parties chargées d'un coup.
+- [x] Pseudo d'un pote masqué affiché quand il est dans ton groupe. Niveau à côté des joueurs, ou « niveau masqué ».
+- [x] Jeux offerts : magasin affiché, Steam et Epic Games en premier.
+- [x] PC portables : carte graphique économe choisie toute seule. À vérifier chez un pote qui a l'écran noir.
+- [ ] Écran noir chez un pote alors que son stream montre Kairo : essayer d'abord le réglage NVIDIA « Méthode présente Vulkan/OpenGL » sur « Préférer la superposition sur la chaîne d'échange DXGI ». Si ça ne suffit pas, étudier un affichage sans carte graphique.
+- [ ] À vérifier avec de vrais comptes : connexion d'un deuxième compte Riot, partage d'un viseur (VALORANT fermé).
+- Impossible : éliminations et tirs à la tête manche par manche pendant la partie. Riot ne les donne qu'à la fin.
+
+### Call of Duty
+
+- [x] Une seule entrée « Call of Duty » : jeux installés (Steam et Battle.net), temps de jeu Steam, actualités, armes, atouts, équipement et classes.
+- [ ] À vérifier : détection d'un jeu installé avec Battle.net, et des anciens jeux quand ils sont lancés.
+- Les textes viennent du wiki Call of Duty (licence CC BY-SA, à citer). Ne pas copier les classes de codmunity.gg ni de wzstats.gg : leurs règles l'interdisent.
+- Statistiques : Activision ne donne pas d'accès public.
+- Pas d'overlay qui lit le jeu : l'anti-triche Ricochet peut bannir.
+
+## Fait dans la 0.7.4
 
 La 0.7.2 et la 0.7.3 sont publiées depuis le 27 décembre 2026. Demandé par Rub19 pour la 0.7.4 :
 

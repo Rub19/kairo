@@ -153,7 +153,7 @@ pub fn parse_news(text: &str) -> Vec<News> {
     out
 }
 
-const NAMED: [(&str, &[&str]); 14] = [
+const NAMED: [(&str, &[&str]); 15] = [
     ("lol", &["League", "ARAM", "Faille"]),
     ("valo", &["VALORANT"]),
     ("tft", &["TFT"]),
@@ -166,6 +166,7 @@ const NAMED: [(&str, &[&str]); 14] = [
     ("rocket", &["Rocket League"]),
     ("pubg", &["PUBG"]),
     ("spire", &["Slay the Spire"]),
+    ("cod", &["Call of Duty"]),
     ("tetrio", &["TETR.IO"]),
     ("echecs", &["checs", "Lichess", "Chess.com"]),
 ];
@@ -440,8 +441,8 @@ mod tests {
         let routes = |t| parse_news(t).into_iter().flat_map(|p| p.2).map(|b| b.route.to_string()).filter(|r| !r.is_empty()).collect::<Vec<_>>();
         let all = routes(CHANGES);
         assert_eq!(all, routes(CHANGES_EN));
-        let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio"];
-        let known = |r: &str| ["semaine", "offerts", "v-passe", "v-groupe"].contains(&r) || r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
+        let games = ["lol", "tft", "valo", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "pubg", "spire", "echecs", "tetrio", "cod"];
+        let known = |r: &str| ["semaine", "offerts", "v-passe"].contains(&r) || r.starts_with("reglages/") || games.iter().any(|g| crate::nav(g).iter().any(|n| n.0 == r.split('/').next().unwrap_or_default()));
         assert!(all.len() > 20 && all.iter().all(|r| known(r)), "{all:?}");
     }
 

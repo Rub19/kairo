@@ -10,6 +10,9 @@ expect Objectif de l'acte
 expect Distinctions de l'acte
 wait 2000
 snap 01-profil
+scrollto Prochaines récompenses du passe|900,300
+wait 1500
+snap 01b-recompenses
 scrollto Maîtrise d'agent|900,600
 wait 1200
 snap 02-profil-bas
@@ -22,9 +25,22 @@ click Voir la vidéo
 expect Ouverture de la vidéo
 wait 2500
 absent Vidéo indisponible
-scrollto Marché nocturne|900,600
+scrollto Retourner la carte 1|900,500
 wait 800
+expect Retourner la carte 1
 snap 03b-boutique-bas
+click Retourner la carte 2
+wait 900
+absent Retourner la carte 2
+expect Retourner la carte 1
+snap 03c-une-carte
+click Tout retourner
+wait 330
+snap 03d-en-train
+wait 1500
+absent Retourner la carte
+expect Recacher
+snap 03e-toutes
 scrollto Liste de souhaits|900,600
 type Nom d'un skin ou d'un accessoire|faucheur
 wait 1200
@@ -44,16 +60,14 @@ click Vandal
 waitfor Fermer|5000
 wait 1500
 snap 06-arme
-scrollto Groupe|700,600
-click Groupe
+go v-groupe
 waitfor En attente de 1 joueur|20000
 expect KAIRO1
 wait 1500
 snap 07-groupe
 scrollto AmiPrêt|900,600
 snap 07b-groupe-bas
-scrollto Missions|900,600
-click Missions
+go v-missions
 waitfor Missions du jour|20000
 expect Points de contrôle du jour
 expect Missions de la semaine

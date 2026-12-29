@@ -60,6 +60,7 @@ pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &st
         ("tetrio", _) => ("TETR.IO", tr!("Regarde ses duels", "Looking at their duels")),
         ("echecs", _) => (tr!("Échecs", "Chess"), tr!("Regarde ses parties", "Looking at their games")),
         ("pubg", _) => ("PUBG", tr!("Regarde ses parties", "Looking at their games")),
+        ("cod", _) => ("Call of Duty", tr!("Prépare ses classes", "Building classes")),
         ("spire", _) => ("Slay the Spire 2", tr!("Regarde ses parties", "Looking at their runs")),
         ("rocket", _) => ("Rocket League", tr!("Regarde ses parties", "Looking at their games")),
         ("rivals", _) => ("Marvel Rivals", tr!("Regarde les héros", "Looking at heroes")),

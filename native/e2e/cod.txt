@@ -1,0 +1,84 @@
+wait 2500
+act game:cod
+go w-accueil
+waitfor Toute la série|20000
+expect Call of Duty
+wait 5000
+snap accueil
+scroll Toute la série|-900
+wait 3000
+snap accueil-bas
+go w-jeu/mw4
+waitfor Voir les armes|15000
+expect Préparer une classe
+wait 4000
+snap jeu
+go w-armes/mw4
+waitfor Fusils d'assaut|10000
+expect Kastov 762
+wait 3000
+snap armes
+act cod-q:striga
+wait 700
+expect Wz.55 Striga
+absent Kastov 762
+act cod-q:
+act cod-kind:sniper
+wait 700
+expect Signal 50
+absent VEL 46
+act cod-game:bo7
+wait 1500
+expect AK-27
+snap armes-bo7
+act cod-game:cod4
+wait 1500
+snap armes-cod4
+go w-arme/mw4~smg~2
+wait 3000
+absent Arme introuvable
+expect Faire une classe avec cette arme
+snap arme
+scroll Chiffres|-900
+wait 1500
+snap arme-bas
+act cod-kind:
+go w-arme/mw4~ar~1
+wait 1500
+go w-arme/mw4~smg~2
+wait 1500
+click Faire une classe avec cette arme
+waitfor Idées de classes|8000
+scroll Idées de classes|-600
+wait 700
+expect Conseils pour cette classe
+act cod-pick:p1
+wait 1200
+snap choix
+act cod-pq:quick
+wait 700
+expect Quick Fix
+key Escape
+wait 700
+absent High Alert
+act cod-idea:rush
+wait 1500
+expect VEL 46
+expect Blood Rush
+snap classe
+act cod-save
+wait 1200
+scroll Blood Rush|-1500
+wait 1500
+expect Classes enregistrées
+snap classe-bas
+act cod-del:0
+wait 500
+expect Confirmer
+act cod-del:0
+wait 700
+absent Classes enregistrées
+go w-atouts/mw4
+wait 2500
+expect Overkill
+snap atouts

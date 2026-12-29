@@ -33,6 +33,7 @@ pub struct ValoState {
     pub more: String,
     pub by_id: HashMap<String, Arc<VMatch>>,
     pub failed: HashSet<String>,
+    pub wait: bool,
     pub tab: String,
     pub err: String,
     pub rows: Option<Rc<VecModel<VRowV>>>,
@@ -50,6 +51,7 @@ pub struct ValoState {
     pub parties: HashMap<String, String>,
     pub guess: HashMap<String, String>,
     pub guess_key: String,
+    pub recent: HashMap<String, crate::valo_direct::Recent>,
     pub seen: (i64, i64),
     pub log: Vec<i32>,
     pub log_id: String,
@@ -164,8 +166,15 @@ pub fn poll() {
                     Some(_) => valo("local", "GET", "/chat/v4/presences", None).await.unwrap_or(Value::Null),
                     None => Value::Null,
                 };
-                let presence = puuid.as_ref().map(|p| phase_of(&seen, p));
-                let score = puuid.as_ref().and_then(|p| round_score(&seen, p));
+                let here = if crate::riot_web::chosen().is_some() { crate::net::valo_here().await } else { None };
+                let playing = here.as_ref().is_some_and(|h| matches!(phase_of(&seen, h).1.as_str(), "PREGAME" | "INGAME"));
+                let puuid = match &here {
+                    Some(h) if crate::riot_web::settle(h, playing) => here.clone(),
+                    _ => puuid,
+                };
+                let on = here.or(puuid.clone());
+                let presence = on.as_ref().map(|p| phase_of(&seen, p));
+                let score = on.as_ref().and_then(|p| round_score(&seen, p));
                 on_ui(move |a| {
                     let old = a.valo_phase();
                     let found = a.vself != puuid && puuid.is_some();
@@ -174,7 +183,7 @@ pub fn poll() {
                         crate::valo_api::forget();
                     }
                     let opened = !a.vopen && presence.as_ref().is_some_and(|x| x.0);
-                    if let (true, Some(p)) = (opened, puuid.clone()) {
+                    if let (true, Some(p)) = (opened || found, puuid.clone()) {
                         on_open(p);
                     }
                     a.vself = puuid;
@@ -191,6 +200,7 @@ pub fn poll() {
                         crate::valo_api::forget();
                         a.valo.ranks.clear();
                         a.valo.forms.clear();
+                        a.valo.recent.clear();
                         reload_later(a.route());
                     }
                     if changed && a.vph.as_deref() == Some("INGAME") {
@@ -291,11 +301,24 @@ fn name_of(a: &App, subject: &str, p_name: &str, p_tag: &str) -> (String, String
     (if p_name.is_empty() { n.map(|x| x.game_name.clone()).unwrap_or_default() } else { p_name.to_string() }, if p_tag.is_empty() { n.map(|x| x.tag_line.clone()).unwrap_or_default() } else { p_tag.to_string() })
 }
 
+fn use_real_id(a: &mut App) {
+    let Some((name, tag)) = a.valo.who.strip_prefix("gg:").and_then(|x| x.rsplit_once('#')) else { return };
+    let same = |x: &str, y: &str| x.to_lowercase() == y.to_lowercase();
+    let real = a.valo.names.values().find(|n| !n.subject.starts_with("gg:") && same(&n.game_name, name) && same(&n.tag_line, tag)).map(|n| n.subject.clone());
+    let route = format!("v-profil/{}", a.valo.who);
+    if let Some(id) = real.filter(|_| a.route() == route) {
+        let at = a.at;
+        a.stack[at] = format!("v-profil/{id}");
+        a.reload();
+    }
+}
+
 fn ask_names(a: &mut App, list: Vec<String>) {
     let wanted: Vec<String> = list.into_iter().filter(|p| !a.valo.names.contains_key(p) && a.valo.asked.insert(p.clone())).collect();
     if wanted.is_empty() {
         return;
     }
+    let gen = a.gen;
     spawn(async move {
         tokio::time::sleep(Duration::from_millis(60)).await;
         if let Ok(names) = v_names(&wanted).await {
@@ -307,6 +330,7 @@ fn ask_names(a: &mut App, list: Vec<String>) {
                     "v-profil" | "v-accueil" => {
                         rebuild_rows(a);
                         render_soon();
+                        use_real_id(a);
                     }
                     "v-match" => render_match(a),
                     "v-partie" => render_live(a),
@@ -314,9 +338,16 @@ fn ask_names(a: &mut App, list: Vec<String>) {
                 }
             });
         } else {
+            let again = wanted.clone();
             on_ui(move |a| {
                 for p in &wanted {
                     a.valo.asked.remove(p);
+                }
+            });
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            on_ui(move |a| {
+                if a.gen == gen {
+                    ask_names(a, again);
                 }
             });
         }
@@ -384,6 +415,10 @@ pub fn open_profile(a: &mut App, puuid: Option<String>) {
         on_ui(move |a| {
             if a.gen == gen {
                 a.valo.name = names.and_then(|mut n| if n.is_empty() { None } else { Some(n.remove(0)) });
+                if let Some(n) = a.valo.name.clone().filter(|n| !n.game_name.is_empty()) {
+                    a.valo.names.insert(n.subject.clone(), n);
+                    rebuild_rows(a);
+                }
                 a.valo.rank = Some(rank);
                 a.valo.rr = rr.into_iter().collect();
                 render_profile(a, false);
@@ -438,31 +473,63 @@ fn render_soon() {
     });
 }
 
-fn track(a: &App, list: Vec<String>) {
+fn track(a: &mut App, list: Vec<String>) {
     let gen = a.gen;
-    for id in list {
-        spawn(async move {
-            let r = v_match(&id).await;
-            on_ui(move |a| {
-                if a.gen != gen {
-                    return;
-                }
-                match r {
-                    Ok(m) => {
-                        a.valo.failed.remove(&id);
-                        a.valo.by_id.insert(id.clone(), m.clone());
-                        let names: Vec<String> = m.players.iter().filter(|p| p.game_name.is_empty()).map(|p| p.subject.clone()).collect();
-                        ask_names(a, names);
-                    }
-                    Err(_) => {
-                        a.valo.failed.insert(id.clone());
-                    }
-                }
-                update_row(a, &id);
-                render_soon();
-            });
-        });
+    a.valo.wait = !list.is_empty();
+    if list.is_empty() {
+        return;
     }
+    spawn(async move {
+        let mut jobs = tokio::task::JoinSet::new();
+        for id in list {
+            jobs.spawn(async move {
+                let r = v_match(&id).await;
+                (id, r)
+            });
+        }
+        let mut got = vec![];
+        let mut due = tokio::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            match tokio::time::timeout_at(due, jobs.join_next()).await {
+                Ok(Some(x)) => got.extend(x.ok()),
+                Ok(None) => break,
+                Err(_) => {
+                    due = tokio::time::Instant::now() + Duration::from_secs(5);
+                    if !got.is_empty() {
+                        let some = std::mem::take(&mut got);
+                        on_ui(move |a| settle(a, gen, some, false));
+                    }
+                }
+            }
+        }
+        on_ui(move |a| settle(a, gen, got, true));
+    });
+}
+
+fn settle(a: &mut App, gen: u64, got: Vec<(String, Result<Arc<VMatch>, String>)>, last: bool) {
+    if a.gen != gen {
+        return;
+    }
+    a.valo.wait = !last;
+    let mut names = vec![];
+    for (id, r) in got {
+        match r {
+            Ok(m) => {
+                a.valo.failed.remove(&id);
+                names.extend(m.players.iter().filter(|p| p.game_name.is_empty()).map(|p| p.subject.clone()));
+                a.valo.by_id.insert(id, m);
+            }
+            Err(_) => {
+                a.valo.failed.insert(id);
+            }
+        }
+    }
+    names.sort();
+    names.dedup();
+    ask_names(a, names);
+    rebuild_rows(a);
+    render_profile(a, false);
+    use_real_id(a);
 }
 
 fn in_act(st: &ValoState, m: &VMatch) -> bool {
@@ -519,24 +586,14 @@ fn refresh_heads(a: &App, d: &VD) {
     }
 }
 
-fn update_row(a: &App, id: &str) {
-    let Some(d) = a.valo.d.clone() else { return };
-    let Some(m) = &a.valo.rows else { return };
-    let Some((pos, old)) = (0..m.row_count()).find_map(|i| m.row_data(i).filter(|r| r.id == id).map(|r| (i, r))) else { return };
-    if a.valo.by_id.get(id).is_some_and(|x| !in_act(&a.valo, x)) {
-        m.remove(pos);
-    } else {
-        m.set_row_data(pos, VRowV { head: old.head, ..v_row(a, id, &d) });
-    }
-}
-
 fn rebuild_rows(a: &mut App) {
     let Some(d) = a.valo.d.clone() else { return };
     let ids = shown(&a.valo);
     match &a.valo.rows {
         Some(m) if m.row_count() == ids.len() => {
             for (i, id) in ids.iter().enumerate() {
-                m.set_row_data(i, v_row(a, id, &d));
+                let head = m.row_data(i).filter(|r| r.id == id.as_str()).map(|r| r.head).unwrap_or_default();
+                m.set_row_data(i, VRowV { head, ..v_row(a, id, &d) });
             }
         }
         _ => {
@@ -544,6 +601,15 @@ fn rebuild_rows(a: &mut App) {
             a.valo.rows = Some(model);
         }
     }
+}
+
+fn played_for(ms: f64) -> String {
+    let min = (ms / 60_000.0).round() as i64;
+    if min >= 60 { format!("{} h {:02}", min / 60, min % 60) } else { format!("{min} min") }
+}
+
+fn teamed(x: &VPlayer, me: &VPlayer) -> bool {
+    x.subject != me.subject && x.team_id == me.team_id && !x.party_id.is_empty() && x.party_id == me.party_id
 }
 
 fn v_row(a: &App, id: &str, d: &VD) -> VRowV {
@@ -571,11 +637,11 @@ fn v_row(a: &App, id: &str, d: &VD) -> VRowV {
     let rr = st.rr.get(id);
     let chip = |x: &VPlayer| {
         let (name, _) = name_of(a, &x.subject, &x.game_name, &x.tag_line);
-        if name.is_empty() && m.lite.is_some() {
+        if name.is_empty() && (m.lite.is_some() || st.names.contains_key(&x.subject)) {
             let agent = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.clone()).unwrap_or_default();
-            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(agent), me: &x.subject == who, route: ss("") };
+            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(agent), me: &x.subject == who, mate: false, route: ss("") };
         }
-        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if name.is_empty() { "…".to_string() } else { name }), me: &x.subject == who, route: ss(format!("v-profil/{}", x.subject)) }
+        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if name.is_empty() { "…".to_string() } else { name }), me: &x.subject == who, mate: teamed(x, p), route: ss(format!("v-profil/{}", x.subject)) }
     };
     let team1: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id == p.team_id).take(5).map(chip).collect();
     let team2: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id != p.team_id).take(5).map(chip).collect();
@@ -624,6 +690,9 @@ fn v_row(a: &App, id: &str, d: &VD) -> VRowV {
 
 #[derive(Clone, Copy, Default)]
 struct Sum {
+    time: f64,
+    gap: f64,
+    seen: f64,
     g: f64,
     w: f64,
     e: f64,
@@ -675,6 +744,11 @@ fn tally(list: &[(&Arc<VMatch>, &VPlayer)], who: &str) -> Sum {
             a.adr += s.adr;
             a.kast += s.kast;
             a.r += ps.rounds_played as f64;
+            a.time += m.match_info.game_length_millis.unwrap_or(0) as f64;
+            if m.lite.is_none() {
+                a.gap += (s.dmg - s.taken) as f64;
+                a.seen += ps.rounds_played as f64;
+            }
             a.rw += v_rounds_won(m, &p.team_id) as f64;
         }
     }
@@ -1002,6 +1076,25 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     let (before, last) = trend.split_at(trend.len().saturating_sub(5));
     let hs_delta = (!before.is_empty()).then(|| mean(last) - mean(before));
     let top = rank.and_then(|r| d.tiers.get(&r.tier).filter(|_| r.tier > 2).map(|t| (t.clone(), r.rr)));
+    let past: Vec<Perf> = d
+        .acts
+        .iter()
+        .filter(|x| x.0 != now)
+        .filter_map(|x| acts.get(&x.0).map(|y| (x, y.rank)).filter(|y| y.1.games > 0))
+        .take(6)
+        .map(|(x, r)| {
+            let t = d.tiers.get(&r.tier).filter(|_| r.tier > 2);
+            Perf {
+                icon: ss(t.or(d.tiers.get(&0)).map(|t| t.icon.clone()).unwrap_or_default()),
+                title: ss(t.map_or_else(|| tr!("Non classé", "Unrated").to_string(), |t| format!("{}, {} RR", t.name, r.rr))),
+                sub: ss(&x.1),
+                right: ss(pct(r.wins as f64 / r.games as f64)),
+                right_sub: ss(tf!("{} parties", "{} games", r.games)),
+                tone: good(r.wins * 2 >= r.games),
+                route: ss(format!("vact:{}", x.0)),
+            }
+        })
+        .collect();
     let ranks = match rank {
         Some(r) => vec![
             tier_rank(&d, r.tier, Some(r.rr).filter(|x| r.tier > 2 && *x >= 0), &act_name(&act_id).map(|x| tf!("Compétition, {x}", "Competitive, {x}")).unwrap_or_else(|| tr!("Compétition, acte en cours", "Competitive, current act").into()), if r.games > 0 { tf!("{}V sur {} parties ({})", "{}W over {} games ({})", r.wins, r.games, pct(r.wins as f64 / r.games as f64)) } else { String::new() }),
@@ -1087,12 +1180,20 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
             } else {
                 iconed(d.maps.get(k).map(|y| y.0.clone()).unwrap_or_else(|| "?".into()), d.maps.get(k).map(|y| y.1.clone()).unwrap_or_default())
             };
-            let mut r = row(vec![c0, txt(x.g.to_string()), toned(pct(x.rate()), good(x.rate() >= 0.5)), txt(kd(x)), txt(((x.acs / x.g).round() as i64).to_string()), txt(((x.adr / x.g).round() as i64).to_string()), txt(pct(x.hs / x.g)), txt(if x.r > 0.0 { pct(x.rw / x.r) } else { "–".to_string() }), rr.get(k).map_or_else(|| txt("–".to_string()), |v| toned(signed(*v), good(*v >= 0)))], route(k));
+            let whole = |v: f64| txt(((v / x.g).round() as i64).to_string());
+            let gap = x.gap / x.seen.max(1.0);
+            let delta = if x.seen > 0.0 { toned(signed(gap.round() as i64), good(gap >= 0.0)) } else { txt("–") };
+            let rate = toned(pct(x.rate()), good(x.rate() >= 0.5));
+            let mut r = if tab == "cartes" {
+                row(vec![c0, rate, txt(format!("{} – {}", x.w, x.g - x.e - x.w)), txt(kd(x)), whole(x.adr), whole(x.acs), delta], route(k))
+            } else {
+                row(vec![c0, txt(played_for(x.time)), txt(x.g.to_string()), rate, txt(kd(x)), whole(x.adr), whole(x.acs), delta, txt(pct(x.hs / x.g)), rr.get(k).map_or_else(|| txt("–"), |v| toned(signed(*v), good(*v >= 0)))], route(k))
+            };
             if tab == "cartes" {
                 let mut cells: Vec<crate::Cell> = r.cells.iter().collect();
                 let s = by_map.get(k.as_str()).copied().unwrap_or_default();
                 let side = |(w, n): (i64, i64)| if n > 0 { toned(pct(w as f64 / n as f64), good(w * 2 >= n)) } else { txt("–") };
-                cells.splice(5..8, [side(s[0]), side(s[1])]);
+                cells.extend([side(s[0]), side(s[1])]);
                 cells.push(match best_agent(&duo, k) {
                     Some((id, n, w)) => {
                         let v = d.agents.get(id);
@@ -1107,27 +1208,44 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
             r
         })
         .collect::<Vec<_>>();
-    let mut kills: HashMap<String, i64> = HashMap::new();
+    let mut arms: HashMap<String, crate::valo_api::VArm> = HashMap::new();
     for (m, p) in &mine {
-        for (w, c) in v_weapon_kills(m, &who) {
-            *kills.entry(crate::visee::weapon_key(&d, w, &p.character_id)).or_default() += c;
+        for (w, own, x) in crate::valo_api::v_arms(m, &who) {
+            let key = if own || d.weapons.contains_key(&w) || w == "melee" || w == "ability" { crate::visee::weapon_key(&d, w, &p.character_id) } else { "ability".into() };
+            let e = arms.entry(key).or_default();
+            e.kills += x.kills;
+            e.deaths += x.deaths;
+            e.rounds += x.rounds;
+            e.held += x.held;
+            e.dmg += x.dmg;
+            e.far = e.far.max(x.far);
+            e.hits.iter_mut().zip(x.hits).for_each(|(a, b)| *a += b);
         }
     }
-    let total: i64 = kills.values().sum::<i64>().max(1);
-    let mut wrows: Vec<(String, i64)> = kills.into_iter().collect();
-    wrows.sort_by_key(|x| std::cmp::Reverse(x.1));
-    let topk = wrows.first().map(|x| x.1).unwrap_or(1).max(1);
-    let weapons = wrows
+    let total: i64 = arms.values().map(|x| x.kills).sum::<i64>().max(1);
+    let mut arms: Vec<(String, crate::valo_api::VArm)> = arms.into_iter().filter(|x| x.1.kills + x.1.deaths > 0).collect();
+    arms.sort_by(|a, b| (b.1.kills, a.1.deaths, &a.0).cmp(&(a.1.kills, b.1.deaths, &b.0)));
+    let weapons = arms
         .iter()
-        .map(|(w, c)| {
+        .map(|(w, x)| {
             let (icon, label) = crate::visee::weapon_face(&d, w);
+            let shots: i64 = x.hits.iter().sum();
+            let per = |v: f64, n: i64| if n > 0 { v / n as f64 } else { 0.0 };
+            let or = |ok: bool, v: String| ss(if ok { v } else { "–".into() });
             VWeapon {
                 icon: ss(icon),
                 agent: w.starts_with("agent:"),
                 label: ss(label),
-                kills: ss(format!("{c} {}", if *c > 1 { tr!("éliminations", "kills") } else { tr!("élimination", "kill") })),
-                part: ss(pct(*c as f64 / total as f64)),
-                value: *c as f32 / topk as f32,
+                kills: ss(x.kills.to_string()),
+                part: ss(pct(x.kills as f64 / total as f64)),
+                hs: or(shots > 0, pct(per(x.hits[0] as f64, shots))),
+                cells: ms(vec![
+                    ss(x.deaths.to_string()),
+                    or(shots > 0, pct(per(x.hits[0] as f64, shots))),
+                    or(x.rounds > 0, per(x.dmg as f64, x.rounds).round().to_string()),
+                    or(x.rounds > 0, d2(per(x.held as f64, x.rounds))),
+                    or(x.far > 0.0, format!("{} m", x.far.round())),
+                ]),
             }
         })
         .collect::<Vec<_>>();
@@ -1139,9 +1257,9 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     } else if tab == "economie" {
         (vec![col(tr!("Type de manche", "Round type"), 0.0), col(tr!("Manches", "Rounds"), 110.0), col(tr!("Gagnées", "Won"), 110.0), col(tr!("Réussite", "Success"), 110.0), col(tr!("Équipement moyen", "Average loadout"), 170.0)], eco_total(&mine))
     } else if tab == "cartes" {
-        (vec![col(tr!("Carte", "Map"), 0.0), col(tr!("Parties", "Games"), 62.0), col(tr!("Winrate", "Win rate"), 70.0), col("K/D", 54.0), col("ACS", 54.0), col(tr!("Attaque", "Attack"), 66.0), col(tr!("Défense", "Defense"), 70.0), col("RR", 56.0), col(tr!("Meilleur agent", "Best agent"), 150.0)], table)
+        (vec![col(tr!("Carte", "Map"), 0.0), col(tr!("Winrate", "Win rate"), 66.0), col(tr!("V – D", "W – L"), 56.0), col("K/D", 50.0), col("ADR", 50.0), col("ACS", 50.0), col(tr!("Écart", "Diff"), 54.0), col(tr!("Attaque", "Attack"), 64.0), col(tr!("Défense", "Defense"), 68.0), col(tr!("Meilleur agent", "Best agent"), 140.0)], table)
     } else {
-        (vec![col(match tab.as_str() { "agents" => "Agent", "roles" => tr!("Rôle", "Role"), _ => tr!("Carte", "Map") }, 0.0), col(tr!("Parties", "Games"), 80.0), col(tr!("Winrate", "Win rate"), 80.0), col("K/D", 70.0), col("ACS", 70.0), col("ADR", 70.0), col("HS", 70.0), col(tr!("Manches", "Rounds"), 90.0), col("RR", 70.0)], table)
+        (vec![col(match tab.as_str() { "agents" => "Agent", "roles" => tr!("Rôle", "Role"), _ => tr!("Carte", "Map") }, 0.0), col(tr!("Temps", "Time"), 66.0), col(tr!("Parties", "Games"), 62.0), col(tr!("Winrate", "Win rate"), 68.0), col("K/D", 52.0), col("ADR", 52.0), col("ACS", 52.0), col(tr!("Écart", "Diff"), 54.0), col("HS", 54.0), col("RR", 54.0)], table)
     };
     let data = VProfileData {
         note: ss(if crate::public::only_shared(&who) { tr!("Le jeu est fermé et OP.GG ne connaît pas ce joueur : voici vos parties en commun. Ouvre VALORANT pour voir toute sa carrière.", "The game is closed and OP.GG doesn't know this player: here are your shared games. Open VALORANT to see their full career.") } else { "" }),
@@ -1185,11 +1303,12 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         session: ms(session),
         session_strip: ms(today.iter().filter(|x| !v_draw(x.0)).take(14).collect::<Vec<_>>().into_iter().rev().map(|x| v_team_won(x.0, &x.1.team_id)).collect()),
         ranks: ms(ranks),
+        past: ms(past),
         title: ss(if agg.g > 1.0 { tf!("{} parties analysées", "{} games analyzed", agg.g) } else { tf!("{} partie analysée", "{} game analyzed", agg.g) }),
         wr: agg.rate() as f32,
         wr_text: ss(tf!("{}V, {}D, {} de manches gagnées", "{}W, {}L, {} rounds won", agg.w, agg.g - agg.e - agg.w, if agg.r > 0.0 { pct(agg.rw / agg.r) } else { "0%".to_string() })),
         perfs: ms(perfs),
-        ids_loading: st.ids.is_none(),
+        ids_loading: st.ids.is_none() || (st.wait && st.by_id.is_empty()),
         empty: ss(if st.ids.is_some() && shown(st).is_empty() { tf!("Aucune partie récente{}.", "No recent games{}.", if !st.act.is_empty() { tr!(" de cet acte dans celles que Riot garde", " from this act among those Riot keeps") } else if st.queue.is_empty() { "" } else { tr!(" dans ce mode", " in this mode") }) } else { String::new() }),
         more: ss(match more {
             "end" => String::new(),
@@ -1198,6 +1317,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         }),
         more_enabled: more == "idle",
         weapons_empty: weapons.is_empty(),
+        arms_top: ms(weapons.iter().filter(|w| w.kills != "0").take(3).cloned().collect()),
         weapons: ms(weapons),
         cols: ms(cols),
         table: ms(table),
@@ -1391,6 +1511,7 @@ pub fn render_match(a: &mut App) {
         splash: ss(map.map(|x| x.2.clone()).unwrap_or_default()),
         map: ss(map.map(|x| x.0.clone()).unwrap_or_else(|| tr!("Carte", "Map").into())),
         queue: ss(queue_label(&m.match_info.queue_id)),
+        badges: ms(crate::valo_direct::badges(&m, &puuid).iter().map(ss).collect()),
         quick: ms(quick),
         has_rounds: !rounds.is_empty() && half.is_some(),
         halves: ms(half.map(|h| split_halves(btns, h)).unwrap_or_default()),
@@ -1756,18 +1877,7 @@ fn open_gear(a: &mut App, id: &str) {
     });
 }
 
-fn render_gear(a: &App) {
-    let st = &a.valo;
-    let (Some(id), Some(d)) = (&st.gear, &st.d) else { return };
-    let now = st.live.as_ref().and_then(|g| Some(Worn { p: g.players.iter().find(|p| &p.puuid == id)?.clone(), gear: g.gear.get(id).cloned().unwrap_or_default(), at: 0 }));
-    let live = now.is_some();
-    let Some(Worn { p, gear, at }) = now.or_else(|| crate::store::load(&worn_slot(id))) else {
-        a.data().set_vgear(VLiveGear { open: true, title: ss(tr!("Skins pas encore vus", "Skins not seen yet")), note: ss(tr!("Riot montre les skins d'un joueur seulement pendant une partie avec lui. Joue avec cet ami : Kairo les gardera ici.", "Riot only shows a player's skins during a match with them. Play with this friend and Kairo will keep them here.")), ..Default::default() });
-        return;
-    };
-    let hidden = p.incognito && a.vself.as_ref() != Some(&p.puuid);
-    let agent = d.agents.get(&p.agent.to_lowercase());
-    let name = st.names.get(id).map(|n| n.game_name.clone()).filter(|n| !hidden && !n.is_empty()).or(agent.map(|x| x.name.clone()));
+fn arms_of(st: &ValoState, d: &VD, gear: &LiveGear) -> Vec<(bool, VGearItem)> {
     let thing = |id: &str| st.things.as_ref().and_then(|t| t.get(id)).cloned().unwrap_or_default();
     let mut arms: Vec<(bool, VGearItem)> = d
         .arms
@@ -1782,7 +1892,23 @@ fn render_gear(a: &App) {
         })
         .collect();
     arms.sort_by_key(|x| !x.0);
-    let arms: Vec<VGearItem> = arms.into_iter().map(|x| x.1).collect();
+    arms
+}
+
+fn render_gear(a: &App) {
+    let st = &a.valo;
+    let (Some(id), Some(d)) = (&st.gear, &st.d) else { return };
+    let now = st.live.as_ref().and_then(|g| Some(Worn { p: g.players.iter().find(|p| &p.puuid == id)?.clone(), gear: g.gear.get(id).cloned().unwrap_or_default(), at: 0 }));
+    let live = now.is_some();
+    let Some(Worn { p, gear, at }) = now.or_else(|| crate::store::load(&worn_slot(id))) else {
+        a.data().set_vgear(VLiveGear { open: true, title: ss(tr!("Skins pas encore vus", "Skins not seen yet")), note: ss(tr!("Riot montre les skins d'un joueur seulement pendant une partie avec lui. Joue avec cet ami : Kairo les gardera ici.", "Riot only shows a player's skins during a match with them. Play with this friend and Kairo will keep them here.")), ..Default::default() });
+        return;
+    };
+    let hidden = p.incognito && a.vself.as_ref() != Some(&p.puuid);
+    let agent = d.agents.get(&p.agent.to_lowercase());
+    let name = st.names.get(id).map(|n| n.game_name.clone()).filter(|n| !hidden && !n.is_empty()).or(agent.map(|x| x.name.clone()));
+    let thing = |id: &str| st.things.as_ref().and_then(|t| t.get(id)).cloned().unwrap_or_default();
+    let arms: Vec<VGearItem> = arms_of(st, d, &gear).into_iter().map(|x| x.1).collect();
     let sprays: Vec<VGearItem> = gear.sprays.iter().map(|x| thing(x)).filter(|x| !x.1.is_empty()).map(|x| VGearItem { name: ss(x.0), pic: ss(x.1), ..Default::default() }).collect();
     a.data().set_vgear(VLiveGear {
         open: true,
@@ -1828,8 +1954,9 @@ fn find_groups(a: &App, me: String, key: String) {
     let now = game.id.clone();
     let teams: Vec<(String, String)> = game.players.iter().filter(|p| !veiled(p, &me)).map(|p| (p.puuid.clone(), p.team.clone())).collect();
     let known = a.valo.parties.clone();
+    let mine = me.clone();
     spawn(async move {
-        tokio::time::sleep(Duration::from_secs(8)).await;
+        tokio::time::sleep(Duration::from_secs(if crate::net::faked() { 1 } else { 8 })).await;
         let mut lists = vec![];
         for (p, team) in &teams {
             let list: Vec<String> = v_recent(p, ranked).await.into_iter().filter(|x| *x != now).collect();
@@ -1847,6 +1974,28 @@ fn find_groups(a: &App, me: String, key: String) {
                 render_live(a);
             }
         });
+        lists.sort_by_key(|x| x.0 != mine);
+        for (p, _, list) in lists {
+            let many = if p == mine { crate::valo_direct::MINE } else { crate::valo_direct::GAMES };
+            let mut got = vec![];
+            for id in list.iter().take(many) {
+                got.extend(v_match(id).await.ok());
+                tokio::time::sleep(Duration::from_millis(400)).await;
+            }
+            let r = crate::valo_direct::recent(got.iter().map(|m| m.as_ref()), &p);
+            let (tx, rx) = tokio::sync::oneshot::channel();
+            on_ui(move |a| {
+                let on = matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME"));
+                if on && r.games > 0 {
+                    a.valo.recent.insert(p, r);
+                    render_live(a);
+                }
+                let _ = tx.send(on);
+            });
+            if !rx.await.unwrap_or(false) {
+                return;
+            }
+        }
     });
 }
 
@@ -1930,6 +2079,8 @@ pub fn load_live(a: &mut App) {
                 return;
             }
             a.valo.pre = pre;
+            let with_me = |p: &LiveP| parties.get(&me).is_some_and(|x| parties.get(&p.puuid) == Some(x)) || a.valo.live.as_ref().is_some_and(|g| g.id == id && g.players.iter().any(|x| x.puuid == p.puuid && !x.incognito));
+            game.players.iter_mut().filter(|p| with_me(p)).for_each(|p| p.incognito = false);
             if a.valo.log_id != id {
                 a.valo.log_id = id.clone();
                 a.valo.log.clear();
@@ -2052,6 +2203,7 @@ pub fn render_live(a: &mut App) {
                     let r = st.ranks.get(&p.puuid).filter(|_| !veil);
                     let tier = r.and_then(|r| d.tiers.get(&r.tier).filter(|_| r.tier > 2));
                     let form = st.forms.get(&p.puuid).filter(|_| !veil);
+                    let past = st.recent.get(&p.puuid).filter(|_| !veil);
                     let net: i64 = form.map(|f| f.iter().sum()).unwrap_or(0);
                     let pinfo = party.get(&p.puuid);
                     let gear = game.gear.get(&p.puuid);
@@ -2074,7 +2226,7 @@ pub fn render_live(a: &mut App) {
                         party_color: crate::history::mark_color(pinfo),
                         in_party: pinfo.is_some(),
                         locked: p.locked == Some(true),
-                        level: ss(if p.level > 0 && !veil { tf!("niv. {}", "lv. {}", p.level) } else { String::new() }),
+                        level: ss(if veil { String::new() } else if p.level > 0 { tf!("niv. {}", "lv. {}", p.level) } else { tr!("niveau masqué", "hidden level").into() }),
                         loaded: veil || r.is_some(),
                         rank_icon: ss(tier.or_else(|| d.tiers.get(&0).filter(|_| !veil)).map(|x| x.icon.clone()).unwrap_or_default()),
                         rank: ss(match (tier, r) {
@@ -2088,6 +2240,9 @@ pub fn render_live(a: &mut App) {
                         wr: ss(r.filter(|r| r.games > 0).map(|r| pct(r.wins as f64 / r.games as f64)).unwrap_or_else(|| "–".into())),
                         wr_tone: r.map(|r| good(r.games > 0 && r.wins as f64 / r.games.max(1) as f64 >= 0.5)).unwrap_or(4),
                         games: ss(r.filter(|r| r.games > 0).map(|r| tf!("{} parties", "{} games", r.games)).unwrap_or_default()),
+                        hs: ss(past.and_then(|x| x.hs()).map_or("–".into(), pct)),
+                        kd: ss(past.and_then(|x| x.kd()).map_or("–".into(), d2)),
+                        kd_tone: past.and_then(|x| x.kd()).map_or(4, |k| good(k >= 1.0)),
                         form: ms(form.map(|f| f.iter().rev().map(|x| *x as i32).collect()).unwrap_or_default()),
                         net: ss(if form.is_some_and(|f| !f.is_empty()) { format!("{} RR", signed(net)) } else { "–".to_string() }),
                         net_tone: good(net >= 0),
@@ -2119,25 +2274,33 @@ pub fn render_live(a: &mut App) {
     let half = half_of(&game.queue);
     let score = game.score.filter(|_| !pre && game.queue != "deathmatch");
     let swapped = half.is_some_and(|h| (h..h * 2).contains(&st.log.len()));
+    let facing = if pre { attack } else { attack.filter(|_| score.is_some() && half.is_some_and(|h| st.log.len() < h * 2)).map(|x| x != swapped) };
     let halves: Vec<VLiveHalf> = match (half, score) {
         (Some(h), Some(_)) => live_halves(&st.log, h, attack).into_iter().map(|(label, score, marks)| VLiveHalf { label: ss(label), score: ss(score), marks: ms(marks) }).collect(),
         _ => vec![],
     };
     let old = a.data().get_vlive();
+    let mine = match game.gear.get(&self_).filter(|g| !g.arms.is_empty()) {
+        Some(g) => arms_of(st, d, g),
+        None => crate::store::load::<Worn>(&worn_slot(&self_)).map(|w| arms_of(st, d, &w.gear)).unwrap_or_default(),
+    };
+    let mine: Vec<VGearItem> = mine.into_iter().take(6).map(|x| x.1).collect();
+    let now = score.map(|score| crate::valo_direct::Now { log: &st.log, score, queue: &game.queue, attack });
+    let tips = crate::valo_direct::tips(now, st.recent.get(&self_)).into_iter().map(|(title, sub)| Perf { title: ss(title), sub: ss(sub), ..Default::default() }).collect();
     let data = VLiveData {
+        arms: crate::refill(old.arms.clone(), mine),
+        arms_key: ss(format!("vlive-gear:{self_}")),
+        tips: crate::refill(old.tips.clone(), tips),
         own: false,
         rank: RankRow::default(),
-        side: ss(match attack {
-            Some(true) => tr!("Tu commences en attaque", "You start on attack"),
-            Some(false) => tr!("Tu commences en défense", "You start on defense"),
-            None => "",
+        side: ss(match (pre, facing) {
+            (true, Some(true)) => tr!("Tu commences en attaque", "You start on attack"),
+            (true, Some(false)) => tr!("Tu commences en défense", "You start on defense"),
+            (false, Some(true)) => tr!("En attaque", "On attack"),
+            (false, Some(false)) => tr!("En défense", "On defense"),
+            _ => "",
         }),
-        side_tone: attack.map_or(0, |x| if x { 1 } else { 2 }),
-        turn: ss(match attack.filter(|_| !pre && score.is_some() && swapped) {
-            Some(true) => tr!("Maintenant en défense", "Now on defense"),
-            Some(false) => tr!("Maintenant en attaque", "Now on attack"),
-            None => "",
-        }),
+        side_tone: facing.map_or(0, |x| if x { 1 } else { 2 }),
         ours: ss(score.map(|x| x.0.to_string()).unwrap_or_default()),
         theirs: ss(score.map(|x| x.1.to_string()).unwrap_or_default()),
         halves_note: ss(if !halves.is_empty() && st.log.contains(&0) { tr!("En gris : manches dont Kairo ne connaît pas l'ordre, jouées pendant qu'il ne suivait pas la partie.", "In gray: rounds whose order Kairo doesn't know, played while it wasn't following the game.") } else { "" }),
@@ -2205,7 +2368,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
         render_profile(a, true);
     } else if let Some(id) = key.strip_prefix("vretry:") {
         a.valo.failed.remove(id);
-        update_row(a, id);
+        rebuild_rows(a);
         track(a, vec![id.to_string()]);
     } else if key == "vlive-ov" {
         let mut s = settings();
@@ -2315,6 +2478,15 @@ mod tests {
         assert_eq!(worn_skin(&d, "skin", "tone").map(|x| (x.1, x.2)), Some(("q", "Rouge")));
         assert_eq!(worn_skin(&d, "skin", "base").map(|x| (x.1, x.2)), Some(("p", "")));
         assert!(worn_skin(&d, "autre", "tone").is_none());
+    }
+
+    #[test]
+    fn only_my_own_party_is_colored() {
+        let p = |id: &str, party: &str, team: &str| VPlayer { subject: id.into(), party_id: party.into(), team_id: team.into(), ..Default::default() };
+        let me = p("me", "a", "Blue");
+        assert!(teamed(&p("x", "a", "Blue"), &me));
+        assert!(!teamed(&me, &me) && !teamed(&p("x", "b", "Blue"), &me) && !teamed(&p("x", "a", "Red"), &me));
+        assert!(!teamed(&p("x", "", "Blue"), &p("me", "", "Blue")));
     }
 
     #[test]

@@ -78,6 +78,9 @@ pub fn remember(game: &str, name: &str, tag: &str) {
     let key = if game == "valo" { VALO_ID } else { LOL_ID };
     if !name.is_empty() && !tag.is_empty() {
         store::set(key, format!("{name}#{tag}"));
+        if game != "valo" {
+            crate::comptes::note("lol", &format!("{name}#{tag}"));
+        }
     }
 }
 
@@ -86,6 +89,7 @@ pub fn use_id(a: &mut App, game: &str, id: &str) {
     remember(game, &n, &t);
     forget();
     if game == "valo" {
+        crate::riot_web::free();
         a.vself = None;
     } else {
         a.self_ = None;
@@ -388,21 +392,23 @@ pub async fn pro(name: &str, region: &str) -> Option<(String, String, String, St
     Some((s(&p["riot_id"]["game_name"]), s(&p["riot_id"]["tagline"]), label, s(&p["region"]))).filter(|x| !x.0.is_empty() && !x.1.is_empty())
 }
 
-pub async fn valo_top() -> Vec<(String, String, String, i64)> {
-    static KEPT: tokio::sync::Mutex<Option<(Instant, Vec<(String, String, String, i64)>)>> = tokio::sync::Mutex::const_new(None);
+pub type Top = (String, String, String, i64, String);
+
+pub async fn valo_top() -> Vec<Top> {
+    static KEPT: tokio::sync::Mutex<Option<(Instant, Vec<Top>)>> = tokio::sync::Mutex::const_new(None);
     let mut kept = KEPT.lock().await;
     if let Some((_, l)) = kept.as_ref().filter(|k| k.0.elapsed() < Duration::from_secs(3600)) {
         return l.clone();
     }
     let mut set = tokio::task::JoinSet::new();
     for r in ["eu", "na", "ap", "kr", "br", "latam"] {
-        set.spawn(async move { (r, ask("valorant_list_leaderboard", json!({"region": r, "desired_output_fields": ["data[].{gameName,tagLine,leaderboardRank}"]})).await.unwrap_or(Value::Null)) });
+        set.spawn(async move { (r, ask("valorant_list_leaderboard", json!({"region": r, "desired_output_fields": ["data[].{gameName,tagLine,leaderboardRank,playerCardId}"]})).await.unwrap_or(Value::Null)) });
     }
     let mut out = vec![];
     for (r, v) in set.join_all().await {
         for p in v["data"].as_array().into_iter().flatten() {
             if let (Some(n), Some(t)) = (p["gameName"].as_str().filter(|n| !n.is_empty()), p["tagLine"].as_str().filter(|t| !t.is_empty())) {
-                out.push((n.to_string(), t.to_string(), r.to_uppercase(), int(&p["leaderboardRank"])));
+                out.push((n.to_string(), t.to_string(), r.to_uppercase(), int(&p["leaderboardRank"]), p["playerCardId"].as_str().unwrap_or_default().to_string()));
             }
         }
     }

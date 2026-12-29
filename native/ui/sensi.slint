@@ -1,4 +1,4 @@
-import { Theme, Act, T, Small, Num, Primary, Ghost, Seg, Card, CardTitle, PageHead, Page } from "theme.slint";
+import { Theme, Act, Press, T, Small, Num, Primary, Ghost, Seg, Card, CardTitle, PageHead, Page } from "theme.slint";
 import { Data, SensiAim } from "data.slint";
 import { Field } from "jeux_stats.slint";
 
@@ -45,6 +45,7 @@ component AimCard inherits Rectangle {
     border-width: 1px;
     border-color: a.now ? Theme.accent : Theme.line;
     clip: true;
+    if a.share != "": Press { ring-radius: 12px; cursor: default; accessible-role: button; accessible-label: @tr("Partager, ") + a.name; clicked => { } right-clicked => { Act.act(a.share); } }
     Rectangle {
         x: 1px;
         y: 1px;
@@ -57,7 +58,7 @@ component AimCard inherits Rectangle {
         Stroke { edge: a.edge * 2px; ink: a.ink; w: a.dot * 2px; h: a.dot * 2px; cx: parent.width / 2; cy: parent.height / 2; }
     }
     T { x: 13px; y: 110px; width: parent.width - 26px; height: 22px; text: a.name; font-weight: 600; font-size: 14px; }
-    Small { x: 13px; y: 143px; width: parent.width - 110px; height: 28px; text: a.now ? @tr("Celui du moment") : a.mine ? @tr("Compte VALORANT") : ""; font-size: 12.5px; }
+    Small { x: 13px; y: 143px; width: parent.width - (a.share != "" ? 152px : 110px); height: 28px; text: a.now ? @tr("Celui du moment") : a.mine ? @tr("Compte VALORANT") : ""; font-size: 12.5px; }
     HorizontalLayout {
         y: 138px;
         height: 36px;
@@ -65,6 +66,7 @@ component AimCard inherits Rectangle {
         spacing: 6px;
         alignment: end;
         if a.drop != "": Ghost { label: a.armed ? @tr("Confirmer") : @tr("Supprimer"); a11y: (a.armed ? @tr("Confirmer la suppression, ") : @tr("Supprimer, ")) + a.name; armed: a.armed; clicked => { Act.act(a.drop); } }
+        if a.share != "": Ghost { label: "…"; a11y: @tr("Autres choix, ") + a.name; clicked => { Act.act(a.share); } }
         Ghost { label: @tr("Copier"); a11y: @tr("Copier le code, ") + a.name; clicked => { Act.act(a.copy); } }
     }
 }

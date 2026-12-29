@@ -352,7 +352,7 @@ fn match_row(g: &Game, puuid: &str, d: &DD, queues: &HashMap<i64, String>, full:
                 let who = f.who(x.participant_id);
                 let name = who.map(|w| if w.game_name.is_empty() { w.summoner_name.clone() } else { w.game_name.clone() }).filter(|x| !x.is_empty()).unwrap_or_else(|| "?".into());
                 let pu = who.map(|w| w.puuid.clone()).unwrap_or_default();
-                PlayerChip { icon: ss(img_champ(d, x.champion_id)), name: ss(name), me: pu == puuid, route: ss(if pu.is_empty() { String::new() } else { format!("profil/{pu}") }) }
+                PlayerChip { icon: ss(img_champ(d, x.champion_id)), name: ss(name), me: pu == puuid, mate: false, route: ss(if pu.is_empty() { String::new() } else { format!("profil/{pu}") }) }
             })
             .collect())
     };

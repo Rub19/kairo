@@ -38,6 +38,7 @@ pub struct Crosshair {
 pub struct Auto {
     sens: Vec<(&'static str, String)>,
     aims: Vec<Crosshair>,
+    raw: Vec<Value>,
     now: usize,
 }
 
@@ -151,7 +152,95 @@ fn account(v: &Value) -> Option<Auto> {
     let sens = setting(&v, "floatSettings", "::MouseSensitivity").as_f64().filter(|x| *x > 0.0);
     let saved: Value = setting(&v, "stringSettings", "::SavedCrosshairProfileData").as_str().and_then(|t| serde_json::from_str(t).ok()).unwrap_or_default();
     let aims = saved["profiles"].as_array().into_iter().flatten().enumerate().map(|(i, p)| Crosshair { name: p["profileName"].as_str().filter(|n| !n.trim().is_empty()).map(|n| n.chars().take(MAX_NAME).collect()).unwrap_or_else(|| tf!("Viseur {}", "Crosshair {}", i + 1)), code: encode(p) }).collect();
-    Some(Auto { sens: sens.map(|x| ("valo", short(x, 4))).into_iter().collect(), aims, now: saved["currentProfile"].as_u64().unwrap_or(0) as usize })
+    Some(Auto { sens: sens.map(|x| ("valo", short(x, 4))).into_iter().collect(), aims, raw: saved["profiles"].as_array().cloned().unwrap_or_default(), now: saved["currentProfile"].as_u64().unwrap_or(0) as usize })
+}
+
+const SLOTS: usize = 15;
+
+fn graft(prefs: &mut Value, aim: &Value) -> Result<String, String> {
+    let gone = || tr!("Les viseurs de ce compte sont illisibles. Rien n'a été changé.", "This account's crosshairs can't be read. Nothing was changed.").to_string();
+    let cell = prefs["stringSettings"].as_array_mut().and_then(|l| l.iter_mut().find(|x| x["settingEnum"].as_str().is_some_and(|k| k.ends_with("::SavedCrosshairProfileData")))).ok_or_else(gone)?;
+    let mut saved: Value = cell["value"].as_str().and_then(|t| serde_json::from_str(t).ok()).ok_or_else(gone)?;
+    let all = saved["profiles"].as_array_mut().ok_or_else(gone)?;
+    let code = encode(aim);
+    if let Some(x) = all.iter().find(|x| encode(x) == code) {
+        return Err(tf!("Ce compte a déjà ce viseur : {}", "This account already has this crosshair: {}", x["profileName"].as_str().unwrap_or_default()));
+    }
+    if all.len() >= SLOTS {
+        return Err(tf!("Ce compte a déjà {SLOTS} viseurs. Supprimes-en un dans le jeu.", "This account already has {SLOTS} crosshairs. Delete one in the game."));
+    }
+    let name = aim["profileName"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or("Kairo").to_string();
+    let name = std::iter::once(name.clone()).chain((2..).map(|n| format!("{name} {n}"))).find(|n| all.iter().all(|x| x["profileName"] != n.as_str())).unwrap_or(name);
+    let mut new = aim.clone();
+    new["profileName"] = name.clone().into();
+    all.push(new);
+    cell["value"] = saved.to_string().into();
+    Ok(name)
+}
+
+fn pack(v: &Value) -> String {
+    base64::engine::general_purpose::STANDARD.encode(miniz_oxide::deflate::compress_to_vec(v.to_string().as_bytes(), 6))
+}
+
+async fn send(to: String, aim: Value) -> Result<String, String> {
+    let busy = tokio::task::spawn_blocking(|| crate::net::process_running("VALORANT-Win64-Shipping.exe")).await.unwrap_or(true);
+    if busy {
+        return Err(tr!("Ferme VALORANT d'abord, sinon le jeu efface le changement.", "Close VALORANT first, or the game will undo the change.").into());
+    }
+    let id = to.clone();
+    crate::riot_web::as_account(to, async move {
+        let old = crate::net::valo("pref", "GET", PREFS, None).await?;
+        let mut prefs = unpack(&old).ok_or_else(|| tr!("Les réglages de ce compte sont illisibles. Rien n'a été changé.", "This account's settings can't be read. Nothing was changed.").to_string())?;
+        let name = graft(&mut prefs, &aim)?;
+        let copy = store::data_dir().join("sauvegardes-valorant").join(format!("{id}-{}.json", crate::text::now_ms()));
+        crate::net::write_json(&copy, &old);
+        if !copy.exists() {
+            return Err(tr!("Impossible de sauvegarder les réglages. Rien n'a été changé.", "Couldn't back up the settings. Nothing was changed.").into());
+        }
+        crate::net::valo("pref", "PUT", "/playerPref/v3/savePreference", Some(serde_json::json!({"type": "Ares.PlayerSettings", "data": pack(&prefs)}))).await?;
+        let now = crate::net::valo("pref", "GET", PREFS, None).await?;
+        let there = account(&now).is_some_and(|x| x.aims.iter().any(|y| y.name == name));
+        there.then_some(name).ok_or_else(|| tr!("Riot n'a pas gardé le viseur. Tes réglages d'avant sont sauvegardés.", "Riot didn't keep the crosshair. Your previous settings are backed up.").into())
+    })
+    .await
+}
+
+fn targets(a: &App) -> Vec<crate::riot_web::Account> {
+    crate::riot_web::everyone().into_iter().filter(|x| a.vself.as_deref() != Some(x.puuid.as_str())).collect()
+}
+
+fn ctx(a: &App, list: Vec<crate::Opt>) {
+    a.data().set_ctx(ms(list));
+    slint::Timer::single_shot(std::time::Duration::from_millis(1), || { crate::with_app(|a| a.ui.invoke_open_ctx()); });
+}
+
+fn share(a: &mut App, arg: &str) {
+    let mut p = arg.splitn(3, ':');
+    let (Some(i), to, sure) = (p.next().and_then(|i| i.parse::<usize>().ok()), p.next(), p.next().is_some()) else { return };
+    let (Some(aim), Some(raw)) = (a.sensi_auto.aims.get(i).cloned(), a.sensi_auto.raw.get(i).cloned()) else { return };
+    let to = to.and_then(|t| targets(a).into_iter().find(|x| x.puuid == t));
+    match to {
+        None => {
+            let mut l = vec![opt(format!("viseur-jeu:{i}"), tr!("Copier le code", "Copy the code"), false)];
+            l.extend(targets(a).iter().map(|x| opt(format!("viseur-vers:{i}:{}", x.puuid), tf!("Partager vers {}", "Share to {}", x.name), false)));
+            if l.len() == 1 {
+                l.push(opt("vc-login", tr!("Ajouter un compte Riot", "Add a Riot account"), false));
+            }
+            ctx(a, l);
+        }
+        Some(x) if !sure => ctx(a, vec![opt(format!("viseur-vers:{i}:{}:oui", x.puuid), tf!("Confirmer pour {}", "Confirm for {}", x.name), false), opt("viseur-non", tr!("Annuler", "Cancel"), false)]),
+        Some(x) => {
+            a.toast(tf!("Envoi de {} vers {}…", "Sending {} to {}…", aim.name, x.name));
+            spawn(async move {
+                let r = send(x.puuid.clone(), raw).await;
+                on_ui(move |a| match r {
+                    Ok(n) => a.toast(tf!("{n} ajouté au compte {}", "{n} added to {}", x.name)),
+                    Err(e) if e == "RIOT_EXPIRE" || e == "VALO_CLOSED" => a.toast(tf!("Reconnecte {} : menu du compte, puis Ajouter un compte Riot.", "Sign in to {} again: account menu, then Add a Riot account.", x.name)),
+                    Err(e) => a.toast(crate::text::friendly_error(&e)),
+                });
+            });
+        }
+    }
 }
 
 fn quoted(file: &str, key: &str) -> Option<String> {
@@ -342,10 +431,10 @@ pub fn render(a: &App) {
             .iter()
             .enumerate()
             .map(|(i, x)| SensiAim { copy: ss(format!("viseur-copy:{i}")), drop: ss(format!("viseur-drop:{i}")), armed: a.sensi_drop == Some(i), ..drawn(&x.name, &x.code) })
-            .chain(a.sensi_auto.aims.iter().enumerate().map(|(i, x)| SensiAim { copy: ss(format!("viseur-jeu:{i}")), mine: true, now: i == a.sensi_auto.now, ..drawn(&x.name, &x.code) }))
+            .chain(a.sensi_auto.aims.iter().enumerate().map(|(i, x)| SensiAim { copy: ss(format!("viseur-jeu:{i}")), share: ss(format!("viseur-vers:{i}")), mine: true, now: i == a.sensi_auto.now, ..drawn(&x.name, &x.code) }))
             .collect()),
         found: ms(a.sensi_auto.sens.iter().map(|(g, x)| opt(format!("sensi-auto:{g}"), &format!("{} {}", GAMES.iter().find(|y| y.0 == *g).map(|y| y.1).unwrap_or_default(), crate::lang::dec(x.clone())), s.game == *g && number(&s.sens) == number(x))).collect()),
-        account: ss(if a.sensi_auto.aims.is_empty() { String::new() } else { tf!("{} viseurs lus sur ton compte VALORANT. Kairo ne change rien dans le jeu.", "{} crosshairs read from your VALORANT account. Kairo changes nothing in the game.", a.sensi_auto.aims.len()) }),
+        account: ss(if a.sensi_auto.aims.is_empty() { String::new() } else { tf!("{} viseurs lus sur ton compte VALORANT. Clic droit sur un viseur pour le partager vers un autre de tes comptes.", "{} crosshairs read from your VALORANT account. Right-click a crosshair to share it to another of your accounts.", a.sensi_auto.aims.len()) }),
         how: ss(HOW),
     });
 }
@@ -412,6 +501,9 @@ pub fn action(a: &mut App, key: &str) -> bool {
         if let Some(x) = i.parse::<usize>().ok().and_then(|i| a.sensi_auto.aims.get(i).cloned()) {
             copy_text(a, &x.code, tr!("Code", "Code"));
         }
+    } else if let Some(x) = key.strip_prefix("viseur-vers:") {
+        share(a, x);
+    } else if key == "viseur-non" {
     } else if key == "viseur-add" {
         keep(a);
     } else if let Some(i) = key.strip_prefix("viseur-copy:") {
@@ -488,6 +580,22 @@ mod tests {
         let got = account(&serde_json::json!({"data": pack})).unwrap();
         assert_eq!((got.sens, got.aims[0].name.as_str(), got.aims.len()), (vec![("valo", "0.25".to_string())], "Point", 1));
         assert_eq!(account(&serde_json::json!({"data": "zz"})), None);
+    }
+
+    #[test]
+    fn a_crosshair_moves_without_touching_the_rest() {
+        let aim = |n: &str, l: i64| serde_json::json!({"profileName": n, "primary": {"innerLines": {"lineLength": l}}});
+        let prefs = |l: Vec<Value>| serde_json::json!({"floatSettings": [1], "stringSettings": [{"settingEnum": "X::Autre", "value": "a"}, {"settingEnum": "EAresStringSettingName::SavedCrosshairProfileData", "value": serde_json::json!({"currentProfile": 0, "profiles": l}).to_string()}]});
+        let mut p = prefs(vec![aim("Point", 4)]);
+        assert_eq!(graft(&mut p, &aim("Point", 9)), Ok("Point 2".into()));
+        let back = unpack(&serde_json::json!({"data": pack(&p)})).unwrap();
+        assert_eq!((&back, &back["floatSettings"][0], &back["stringSettings"][0]["value"]), (&p, &serde_json::json!(1), &serde_json::json!("a")));
+        let got = account(&serde_json::json!({"data": pack(&p)})).unwrap();
+        assert_eq!((got.aims.len(), got.aims[1].name.as_str(), got.now), (2, "Point 2", 0));
+        let same = p.clone();
+        assert!(graft(&mut p, &aim("Autre", 9)).is_err() && p == same);
+        assert!(graft(&mut prefs((0..SLOTS as i64).map(|n| aim("x", n + 20)).collect()), &aim("y", 3)).is_err());
+        assert!(graft(&mut serde_json::json!({}), &aim("y", 3)).is_err());
     }
 
     #[test]

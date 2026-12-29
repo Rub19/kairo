@@ -2237,3 +2237,105 @@ msgstr "VALORANT account"
 
 msgid "Lu dans tes jeux"
 msgstr "Read from your games"
+
+msgid ", dans ton groupe"
+msgstr ", in your party"
+
+msgid ". Clique sur une carte pour la retourner"
+msgstr ". Click a card to flip it"
+
+msgid "Retourner la carte "
+msgstr "Flip card "
+
+msgid "Tout retourner"
+msgstr "Flip all"
+
+msgid "Recacher"
+msgstr "Hide again"
+
+msgid "Autres choix, "
+msgstr "More options, "
+
+msgid "Compte "
+msgstr "Account "
+
+msgid "Partager, "
+msgstr "Share, "
+
+msgid "Ton équipement"
+msgstr "Your loadout"
+
+msgid "Voir tout ton équipement"
+msgstr "View your full loadout"
+
+msgid "Actes précédents"
+msgstr "Previous acts"
+
+msgid "Éliminations"
+msgstr "Kills"
+
+msgid "Mort par"
+msgstr "Killed by"
+
+msgid "Élim. / manche"
+msgstr "Kills / round"
+
+msgid "Plus loin"
+msgstr "Longest"
+
+msgid "Arme"
+msgstr "Weapon"
+
+msgid "Chercher une arme"
+msgstr "Search a weapon"
+
+msgid "Rien ne correspond. Essaie un autre mot."
+msgstr "Nothing matches. Try another word."
+
+msgid "Faire une classe avec cette arme"
+msgstr "Build a class with this weapon"
+
+msgid "Toutes les armes"
+msgstr "All weapons"
+
+msgid "Chiffres"
+msgstr "Numbers"
+
+msgid "Comment bien jouer avec"
+msgstr "How to play it well"
+
+msgid "Conversion Apex"
+msgstr "Apex conversion"
+
+msgid "Dans la même catégorie"
+msgstr "In the same category"
+
+msgid "À choisir"
+msgstr "To pick"
+
+msgid "Enlever"
+msgstr "Remove"
+
+msgid "Repartir de zéro"
+msgstr "Start from scratch"
+
+msgid "Idées de classes"
+msgstr "Class ideas"
+
+msgid "Ta classe enregistrée"
+msgstr "Your saved class"
+
+msgid "Ta classe"
+msgstr "Your class"
+
+msgid "Nom de la classe"
+msgstr "Class name"
+
+msgid "Accessoires et notes, par exemple silencieux et grand chargeur"
+msgstr "Attachments and notes, for example suppressor and large magazine"
+
+msgid "Conseils pour cette classe"
+msgstr "Tips for this class"
+
+msgid "Classes enregistrées"
+msgstr "Saved classes"

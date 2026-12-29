@@ -548,6 +548,17 @@ pub fn keep_account(a: &App, game: &str, name: &str, sub: &str, icon: &str) {
     }
 }
 
+pub fn current(game: &str) -> Option<String> {
+    Some(account(game)).filter(|a| !a.name.is_empty() && !["cs2", "dota", "deadlock"].contains(&game)).map(|a| format!("{}:{}", a.plat, a.name))
+}
+
+pub fn switch_to(game: &str, id: &str) {
+    if let Some((plat, name)) = id.split_once(':') {
+        store::save(&account_slot(game), &Account { name: name.into(), plat: plat.into() });
+        store::remove(&[format!("rw-compte-{game}")]);
+    }
+}
+
 pub fn owner(game: &str) -> Option<String> {
     let me = crate::page_jeux::steam_id();
     match game {
@@ -1464,7 +1475,9 @@ fn save(a: &mut App) {
         store::set(&key_slot(&game), key);
     }
     if !g.name.is_empty() {
-        store::save(&account_slot(&game), &Account { name, plat: if game == "dota" { String::new() } else { a.gs.plat.clone() } });
+        let new = Account { name, plat: if game == "dota" { String::new() } else { a.gs.plat.clone() } };
+        store::save(&account_slot(&game), &new);
+        crate::comptes::note(&game, &format!("{}:{}", new.plat, new.name));
     }
     if game == "dota" && a.route() != "o-stats" {
         return a.go("o-stats");

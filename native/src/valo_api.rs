@@ -445,8 +445,16 @@ pub struct VSpot {
 }
 
 #[derive(Clone, Debug, Default, Deserialize)]
+#[serde(default)]
+pub struct VPlace {
+    pub subject: String,
+    pub location: VSpot,
+}
+
+#[derive(Clone, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct VKill {
+    pub player_locations: Option<Vec<VPlace>>,
     pub killer: String,
     pub victim: String,
     pub round_time: i64,
@@ -458,6 +466,7 @@ pub struct VKill {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default)]
 pub struct VDamage {
+    pub receiver: String,
     pub damage: i64,
     pub headshots: i64,
     pub bodyshots: i64,
@@ -468,6 +477,7 @@ pub struct VDamage {
 #[serde(rename_all = "camelCase", default)]
 pub struct VEcon {
     pub subject: String,
+    pub weapon: String,
     pub loadout_value: i64,
     pub spent: i64,
 }
@@ -686,6 +696,7 @@ pub struct VStat {
     pub kast: f64,
     pub mk: [i64; 6],
     pub dmg: i64,
+    pub taken: i64,
     pub spent: i64,
     pub hits: [i64; 3],
 }
@@ -693,6 +704,7 @@ pub struct VStat {
 #[derive(Default)]
 struct Acc {
     dmg: i64,
+    taken: i64,
     spent: i64,
     hits: [i64; 3],
     fk: i64,
@@ -767,6 +779,9 @@ pub fn v_stats(m: &VMatch) -> HashMap<String, VStat> {
                 for (h, n) in a.hits.iter_mut().zip([d.headshots, d.bodyshots, d.legshots]) {
                     *h += n;
                 }
+                if !d.receiver.is_empty() {
+                    acc.entry(d.receiver.clone()).or_default().taken += d.damage;
+                }
             }
         }
     }
@@ -782,6 +797,7 @@ pub fn v_stats(m: &VMatch) -> HashMap<String, VStat> {
                 adr: a.dmg as f64 / rounds,
                 hs: a.hits[0] as f64 / a.hits.iter().sum::<i64>().max(1) as f64,
                 dmg: a.dmg,
+                taken: a.taken,
                 spent: a.spent,
                 hits: a.hits,
                 fk: a.fk,
@@ -794,7 +810,7 @@ pub fn v_stats(m: &VMatch) -> HashMap<String, VStat> {
     }
     if let Some(l) = &m.lite {
         if let Some(s) = out.get_mut(&l.who) {
-            *s = VStat { acs: s.acs, kd: s.kd, adr: l.adr, hs: l.hits[0] as f64 / l.hits.iter().sum::<i64>().max(1) as f64, hits: l.hits, fk: l.fk, fd: l.fd, kast: l.kast, mk: l.mk, dmg: l.dmg, spent: 0 };
+            *s = VStat { acs: s.acs, kd: s.kd, adr: l.adr, hs: l.hits[0] as f64 / l.hits.iter().sum::<i64>().max(1) as f64, hits: l.hits, fk: l.fk, fd: l.fd, kast: l.kast, mk: l.mk, dmg: l.dmg, taken: 0, spent: 0 };
         }
     }
     out
@@ -1080,6 +1096,53 @@ pub fn v_weapon_kills(m: &VMatch, puuid: &str) -> HashMap<String, i64> {
     out
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct VArm {
+    pub kills: i64,
+    pub deaths: i64,
+    pub rounds: i64,
+    pub held: i64,
+    pub dmg: i64,
+    pub hits: [i64; 3],
+    pub far: f64,
+}
+
+fn arm_of(k: &VKill) -> String {
+    match &k.finishing_damage {
+        Some(f) if f.damage_type == "Weapon" => f.damage_item.to_lowercase(),
+        Some(f) if f.damage_type == "Melee" => "melee".to_string(),
+        _ => "ability".to_string(),
+    }
+}
+
+fn metres(k: &VKill) -> f64 {
+    let from = k.player_locations.iter().flatten().find(|p| p.subject == k.killer).map(|p| p.location);
+    from.zip(k.victim_location).map_or(0.0, |(a, b)| (a.x - b.x).hypot(a.y - b.y) / 100.0)
+}
+
+pub fn v_arms(m: &VMatch, who: &str) -> Vec<(String, bool, VArm)> {
+    let mut out = vec![];
+    for r in m.round_results.iter().flatten().filter(|r| r.played()) {
+        let kills = round_kills(r);
+        for k in &kills {
+            if k.killer == who && k.victim != who {
+                out.push((arm_of(k), true, VArm { kills: 1, far: if arm_of(k) == "ability" { 0.0 } else { metres(k) }, ..Default::default() }));
+            } else if k.victim == who && k.killer != who {
+                out.push((arm_of(k), false, VArm { deaths: 1, ..Default::default() }));
+            }
+        }
+        let Some(p) = r.player_stats.iter().find(|p| p.subject == who) else { continue };
+        let Some(w) = p.economy.as_ref().map(|e| e.weapon.to_lowercase()).filter(|w| !w.is_empty()) else { continue };
+        let mut x = VArm { rounds: 1, held: kills.iter().filter(|k| k.killer == who && k.victim != who && arm_of(k) == w).count() as i64, ..Default::default() };
+        for d in p.damage.iter().flatten() {
+            x.dmg += d.damage;
+            x.hits.iter_mut().zip([d.headshots, d.bodyshots, d.legshots]).for_each(|(a, b)| *a += b);
+        }
+        out.push((w, true, x));
+    }
+    out
+}
+
 pub fn v_economy(m: &VMatch, team: &str) -> Vec<(i64, &'static str)> {
     let members: HashSet<&str> = m.players.iter().filter(|p| p.team_id == team).map(|p| p.subject.as_str()).collect();
     let half = half_of(&m.match_info.queue_id);
@@ -1265,6 +1328,17 @@ mod tests {
         assert_eq!(e, vec![(800, "Pistolet"), (25000, "Full")]);
         let w = v_weapon_kills(&m, "a");
         assert_eq!((w["abc"], w["melee"], w["ability"]), (1, 1, 1));
+    }
+
+    #[test]
+    fn weapons_know_their_damage_and_range() {
+        let m: VMatch = serde_json::from_value(json!({"matchInfo": {"queueID": "competitive"}, "players": [{"subject": "a"}, {"subject": "b"}], "roundResults": [{"roundNum": 0, "playerStats": [
+            {"subject": "a", "kills": [{"killer": "a", "victim": "b", "victimLocation": {"x": 300, "y": 400}, "playerLocations": [{"subject": "a", "location": {"x": 0, "y": 0}}], "finishingDamage": {"damageType": "Weapon", "damageItem": "ABC"}}],
+             "damage": [{"receiver": "b", "damage": 160, "headshots": 1, "bodyshots": 1}], "economy": {"weapon": "abc"}}]}]})).unwrap();
+        let l = v_arms(&m, "a");
+        assert_eq!((l.len(), l[0].2.far, l[1].2), (2, 5.0, VArm { rounds: 1, held: 1, dmg: 160, hits: [1, 1, 0], ..Default::default() }));
+        assert_eq!(v_arms(&m, "b"), vec![("abc".to_string(), false, VArm { deaths: 1, ..Default::default() })]);
+        assert_eq!(m.stats()["b"].taken, 160);
     }
 
     #[test]

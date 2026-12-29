@@ -355,6 +355,15 @@ component NewsCard inherits Rectangle {
         height: root.width * 0.5;
         background: Theme.panel2;
         if n.image != "": Pic { url: "s:480:" + n.image; width: 100%; height: 100%; }
+        if n.tag != "": Rectangle {
+            x: 10px;
+            y: 10px;
+            width: tg.preferred-width + 20px;
+            height: 27px;
+            border-radius: 7px;
+            background: #0d0c12e6;
+            tg := Text { text: n.tag; color: white; font-size: 13px; font-weight: 700; }
+        }
     }
     VerticalLayout {
         y: root.width * 0.5;
@@ -376,7 +385,7 @@ component Title inherits Text {
 }
 
 export component JeuxView inherits Rectangle {
-    Page {
+    Page { top-key: Data.view + Data.jeux.title;
         width: 100%;
         height: 100%;
         if Data.jeux.banner != "": Banner { }
@@ -397,7 +406,7 @@ export component JeuxView inherits Rectangle {
         if !Data.jeux.loading && Data.jeux.error == "": VerticalLayout {
             spacing: 16px;
             padding-top: Data.jeux.banner != "" || Data.jeux.figure != "" ? 18px : 0px;
-            if Data.wrap-year != "" && Data.jeux.home: WrapBanner { here: Data.wrap-here; game: Data.game; }
+            if Data.wrap-year != "" && Data.jeux.home && Data.view != "w-jeu": WrapBanner { here: Data.wrap-here; game: Data.game; }
             if Data.jeux.stats.length > 0: HorizontalLayout {
                 spacing: 34px;
                 alignment: start;
@@ -480,7 +489,7 @@ export component JeuxView inherits Rectangle {
             if Data.jeux.news.length > 0: ng := Rectangle {
                 property <int> cols: max(1, min(Data.jeux.news.length, floor(self.width / (Data.jeux.news-long ? 340px : 300px))));
                 property <length> cw: (self.width - (cols - 1) * 14px) / cols;
-                property <length> ch: cw * 0.5 + (Data.jeux.news-long ? 218px : Data.jeux.actions.length > 0 ? 96px : 156px);
+                property <length> ch: cw * 0.5 + (Data.jeux.news-long ? 218px : Data.jeux.actions.length > 0 && Data.jeux.news-title == "" ? 96px : 156px);
                 height: ceil(Data.jeux.news.length / cols) * (ch + 14px);
                 for n[i] in Data.jeux.news: Lift {
                     x: mod(i, ng.cols) * (ng.cw + 14px);

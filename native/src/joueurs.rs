@@ -231,13 +231,28 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
                 if game == "valo" {
                     let q = fold(name.trim());
                     let top = crate::public::valo_top().await;
-                    return top.into_iter().filter(|p| fold(&p.0).contains(&q) && fold(&p.1).starts_with(&fold(tag.trim()))).take(4).map(|(n, t, r, rank)| found(format!("go:v-profil/gg:{n}#{t}"), &n, &t, format!("Top {} · {r}", fr(rank)), "")).collect::<Vec<_>>();
+                    return top.into_iter().filter(|p| fold(&p.0).contains(&q) && fold(&p.1).starts_with(&fold(tag.trim()))).take(4).map(|(n, t, r, rank, card)| found(format!("go:v-profil/gg:{n}#{t}"), &n, &t, format!("Top {} · {r}", fr(rank)), &card_url(&card))).collect::<Vec<_>>();
                 }
                 if !tag.is_empty() {
                     return vec![];
                 }
                 crate::public::pro(name.trim(), &home).await.map(|(n, t, label, r)| found(format!("riot:{r}:{n}#{t}"), &n, &t, label, "")).into_iter().collect()
             };
+            if game == "valo" {
+                let word = [("keyword", q)];
+                let (top, all, d) = tokio::join!(tokio::time::timeout(Duration::from_secs(8), known), read("https://valorant.op.gg/api/player/search", &word), crate::valo_api::vdata());
+                let mut out = top.unwrap_or_default();
+                for f in valorant(&all, |t| d.as_ref().ok().and_then(|d| d.tiers.get(&t)).map(|t| t.name.clone()).unwrap_or_default()) {
+                    if out.iter().all(|o| o.key != f.key) {
+                        out.push(f);
+                    }
+                }
+                if out.is_empty() {
+                    out = riot(&list(home).await.1, game, "", tag.trim());
+                }
+                out.truncate(8);
+                return out;
+            }
             let (first, (region, v)) = tokio::join!(tokio::time::timeout(Duration::from_secs(8), known), list(home.clone()));
             let mut out = first.unwrap_or_default();
             let add = |out: &mut Vec<Found>, more: Vec<Found>| {
@@ -296,13 +311,29 @@ fn masters(v: &Value, title: &str, q: &str) -> Vec<Found> {
     rows(&v["players"]).filter_map(Value::as_str).filter(|n| n.starts_with(&q)).map(|n| found(format!("go:e-stats/j:chesscom:{}", enc(n)), n, "", format!("Chess.com · {title}"), "")).take(4).collect()
 }
 
+fn card_url(id: &str) -> String {
+    if id.is_empty() { String::new() } else { format!("https://media.valorant-api.com/playercards/{}/smallart.png", id.to_lowercase()) }
+}
+
+fn valorant(v: &Value, rank: impl Fn(i64) -> String) -> Vec<Found> {
+    rows(v)
+        .filter_map(|p| Some((p["gameName"].as_str().filter(|n| !n.is_empty())?, p["tagLine"].as_str().filter(|n| !n.is_empty())?, p)))
+        .map(|(name, tag, p)| {
+            let tier = p["competitiveTier"].as_i64().filter(|t| *t > 2).map(&rank).unwrap_or_default();
+            let level = p["level"].as_i64().filter(|l| *l > 0).map(|l| tf!("niveau {}", "level {}", fr(l))).unwrap_or_default();
+            let sub: Vec<String> = [tier, level].into_iter().filter(|x| !x.is_empty()).collect();
+            found(format!("go:v-profil/gg:{name}#{tag}"), name, tag, if sub.is_empty() { tr!("Compte Riot", "Riot account").into() } else { sub.join(" · ") }, &card_url(text(&p["playerCardId"])))
+        })
+        .collect()
+}
+
 fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
     rows(&v["data"])
         .filter_map(|p| Some((p["game_name"].as_str().filter(|n| !n.is_empty())?, p["tagline"].as_str().filter(|n| !n.is_empty())?, p)))
         .filter(|x| fold(x.1).starts_with(&fold(tag)))
         .map(|(name, mark, p)| {
             if game == "valo" {
-                return found(format!("go:v-profil/gg:{name}#{mark}"), name, mark, tr!("Compte Riot", "Riot account").into(), "");
+                return found(format!("go:v-profil/gg:{name}#{mark}"), name, mark, tr!("Compte Riot", "Riot account").into(), text(&p["profile_image_url"]));
             }
             let tier = text(&p["solo_tier_info"]["tier"]);
             let mut sub = vec![region.to_uppercase()];
@@ -319,6 +350,13 @@ fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn valorant_players_show_their_card() {
+        let l = valorant(&serde_json::json!([{"gameName": "A", "tagLine": "1", "playerCardId": "AB-C", "competitiveTier": 11, "level": 96}, {"gameName": "B", "tagLine": "2", "playerCardId": null}]), |t| format!("R{t}"));
+        assert_eq!((l[0].opt.icon.as_str(), l[0].opt.sub.as_str()), ("https://media.valorant-api.com/playercards/ab-c/smallart.png", "R11 · niveau 96"));
+        assert_eq!((l[1].opt.icon.as_str(), l[1].opt.sub.as_str()), ("", "Compte Riot"));
+    }
 
     #[test]
     fn results_are_in_groups() {

@@ -69,6 +69,7 @@ pub fn game_of(page: &str) -> Option<&'static str> {
         "g-" => Some("rocket"),
         "s-" => Some("spire"),
         "p-" => Some("pubg"),
+        "w-" => Some("cod"),
         "e-" => Some("echecs"),
         "z-" => Some("tetrio"),
         _ => None,
@@ -86,6 +87,7 @@ pub fn home(game: &str) -> Option<&'static str> {
         "rocket" => Some("g-accueil"),
         "spire" => Some("s-stats"),
         "pubg" => Some("p-stats"),
+        "cod" => Some("w-accueil"),
         "echecs" => Some("e-stats"),
         "tetrio" => Some("z-stats"),
         "tft" => Some("t-accueil"),
@@ -124,10 +126,14 @@ pub fn last_user(vdf: &str) -> Option<i64> {
     None
 }
 
+fn events(app: u32) -> String {
+    format!("https://store.steampowered.com/events/ajaxgetpartnereventspageable/?clan_accountid=0&appid={app}&offset=0&count=12&l={}", crate::lang::full())
+}
+
 fn home_sources(view: &str) -> Vec<(&'static str, String, bool)> {
     let Some(app) = game_of(view).and_then(plus::steam_app) else { return vec![] };
     vec![
-        ("actus", format!("https://store.steampowered.com/events/ajaxgetpartnereventspageable/?clan_accountid=0&appid={app}&offset=0&count=12&l={}", crate::lang::full()), true),
+        ("actus", events(app), true),
         ("enligne", format!("https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid={app}"), false),
     ]
 }
@@ -160,7 +166,8 @@ fn sources(view: &str, id: i64, slug: &str) -> Vec<(&'static str, String, bool)>
             ("sorts", format!("{DL}/assets/items/by-hero-id/{id}?language={}", crate::lang::full()), true),
         ],
         "t-accueil" => vec![("tft", "plus:tft-accueil".into(), true)],
-        "g-accueil" => home_sources(view),
+        "g-accueil" | "w-accueil" => home_sources(view),
+        "w-jeu" => vec![("actus", events(crate::cod::app_of(slug)), true)],
         "g-stats" | "g-direct" => vec![],
         "t-objets" => vec![("tft", "plus:tft-objets".into(), true)],
         "t-augments" => vec![("tft", "plus:tft-augments".into(), true)],
@@ -348,18 +355,30 @@ fn hero_kind(key: &str) -> (&'static str, u32) {
 }
 
 fn offers(v: &Value, now: &str) -> Vec<JeuxCard> {
-    list(v)
+    let mut all: Vec<JeuxCard> = list(v)
         .filter(|g| g["status"] == "Active" && g["type"] == "Game")
         .filter(|g| !text(&g["end_date"]).starts_with("20") || text(&g["end_date"]) > now)
-        .take(24)
         .map(|g| {
             let name = text(&g["title"]).trim_end_matches(" Giveaway");
             let (name, shop) = name.rsplit_once(" (").map(|(n, s)| (n, s.trim_end_matches(')'))).unwrap_or((name, "PC"));
+            let shop = store_of(text(&g["platforms"])).unwrap_or(match shop {
+                "itchio" | "Itch.io" => "itch.io",
+                x => x,
+            });
             let end = chrono::NaiveDateTime::parse_from_str(text(&g["end_date"]), "%Y-%m-%d %H:%M:%S").ok().map(|d| tf!("Jusqu'au {}", "Until {}", crate::text::date_long(d.and_utc().timestamp_millis())));
-            let worth = Some(text(&g["worth"])).filter(|w| w.starts_with('$')).map(|w| tf!(", au lieu de {w}", ", instead of {w}")).unwrap_or_default();
-            JeuxCard { image: ss(text(&g["image"])), title: ss(name), sub: ss(format!("{shop}{worth}")), value: ss(end.unwrap_or_else(|| tr!("Date de fin inconnue", "Unknown end date").into())), route: ss(format!("open:{}", text(&g["gamerpower_url"]))), ..Default::default() }
+            let worth = Some(text(&g["worth"])).filter(|w| w.starts_with('$')).map(|w| tf!("Au lieu de {w}", "Instead of {w}")).unwrap_or_default();
+            JeuxCard { image: ss(text(&g["image"])), title: ss(name), sub: ss(worth), tag: ss(shop), value: ss(end.unwrap_or_else(|| tr!("Date de fin inconnue", "Unknown end date").into())), route: ss(format!("open:{}", text(&g["gamerpower_url"]))), ..Default::default() }
         })
-        .collect()
+        .collect();
+    all.sort_by_key(|c| STORES.iter().position(|s| s.1 == c.tag.as_str()).unwrap_or(STORES.len()));
+    all.truncate(36);
+    all
+}
+
+const STORES: [(&str, &str); 6] = [("Steam", "Steam"), ("Epic Games Store", "Epic Games"), ("GOG", "GOG"), ("Ubisoft", "Ubisoft"), ("Origin", "EA"), ("Battle.net", "Battle.net")];
+
+fn store_of(platforms: &str) -> Option<&'static str> {
+    STORES.iter().find(|s| platforms.split(", ").any(|p| p == s.0)).map(|s| s.1)
 }
 
 fn moving(mut lines: Vec<Line>, now: &Value, before: &Value) -> Vec<Line> {
@@ -944,6 +963,7 @@ pub fn render(a: &mut App) {
             out.text = ss(tf!("Rangée comme dans le jeu, prix en V-Bucks. Prochaine boutique dans {hours} h. Clique sur un objet pour le voir en grand.", "Laid out like in the game, prices in V-Bucks. Next shop in {hours} h. Click an item to see it up close."));
             fnp = crate::fortnite::shop(&v, &look, chrono::Utc::now());
         }
+        "w-jeu" => crate::cod::sheet(&mut out, &st.slug, &get("actus")),
         "f-carte" => {
             out.search = false;
             out.picture = ss(text(&get("carte")["data"]["images"]["pois"]));
@@ -1179,6 +1199,7 @@ pub fn render(a: &mut App) {
                     out.groups = ms([(tr!("Les héros qui gagnent le plus", "Heroes with the highest win rate"), best), (tr!("Les héros les plus joués", "Most played heroes"), played)].into_iter().map(|(t, c)| JeuxGroup { title: ss(t), route: ss("go:o-heros"), cards: ms(c), cols: 8, tall: true }).collect());
                 }
                 "rocket" => out.stats = ms(crate::rocket::summary()),
+                "cod" => crate::cod::home(&mut out),
                 "tft" => {
                     let v = get("tft");
                     out.banner = cut(&crate::welcome::tft_splash(), 40);
@@ -1353,7 +1374,8 @@ mod tests {
         let g = |title: &str, status: &str, end: &str| json!({"title": title, "status": status, "type": "Game", "end_date": end, "worth": "$5.99", "image": "i", "gamerpower_url": "https://www.gamerpower.com/x"});
         let v = json!([g("Lune (Steam) Giveaway", "Active", "2026-12-30 23:59:00"), g("Vieux (Epic) Giveaway", "Active", "2026-12-01 10:00:00"), g("Fini", "Expired", "N/A"), g("Libre Giveaway", "Active", "N/A")]);
         let l = offers(&v, "2026-12-25 12:00:00");
-        assert_eq!((l.len(), l[0].title.as_str(), l[0].sub.as_str(), l[1].title.as_str()), (2, "Lune", "Steam, au lieu de $5.99", "Libre"));
+        assert_eq!((l.len(), l[0].title.as_str(), l[0].sub.as_str(), l[1].title.as_str()), (2, "Lune", "Au lieu de $5.99", "Libre"));
+        assert_eq!((l[0].tag.as_str(), l[1].tag.as_str(), store_of("PC, Epic Games Store"), store_of("PC, Itch.io")), ("Steam", "PC", Some("Epic Games"), None));
     }
 
     #[test]

@@ -1,0 +1,399 @@
+import { Theme, Motion, Act, Press, Pic, Bar, Card, T, Small, Num, Select, Ghost, Primary, SearchBox, PageHead, Page } from "theme.slint";
+import { Data, CodItem, CodRow, CodSlot, JeuxBar } from "data.slint";
+import { JeuxView } from "jeux.slint";
+
+component Head inherits Text {
+    font-family: Theme.num;
+    font-size: 20px;
+    font-weight: 700;
+    color: Theme.text;
+}
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    min-width: tx.preferred-width + 16px;
+    max-width: self.min-width;
+    height: 22px;
+    border-radius: 6px;
+    background: Theme.ink.with-alpha(0.08);
+    tx := Text { x: 8px; height: 100%; text: root.text; font-size: 12px; color: Theme.text; vertical-alignment: center; }
+}
+
+component Art inherits Rectangle {
+    in property <string> url;
+    in property <color> tone;
+    in property <length> pad: 20px;
+    background: #17141d;
+    clip: true;
+    Rectangle { border-radius: root.border-radius; background: @linear-gradient(150deg, root.tone.with-alpha(0.38) 0%, root.tone.with-alpha(0.05) 85%); }
+    if root.url != "": Pic { x: root.pad; y: root.pad * 0.7; width: root.width - 2 * root.pad; height: root.height - 1.4 * root.pad; url: root.url; fit: contain; }
+}
+
+component Frame inherits Rectangle {
+    in property <string> route;
+    in property <string> label;
+    in property <bool> on;
+    in property <length> radius: 14px;
+    @children
+    p := Press { enabled: root.route != ""; ring-radius: root.radius; accessible-role: button; accessible-label: root.label; clicked => { Act.act(root.route); } }
+    Rectangle {
+        border-radius: root.radius;
+        border-width: root.on ? 2px : 1px;
+        border-color: root.on || (root.route != "" && p.hover) ? Theme.accent : Theme.line-soft;
+        animate border-color { duration: Motion.fast; }
+    }
+}
+
+component WeaponCard inherits Frame {
+    in property <CodItem> i;
+    route: i.key;
+    label: i.title;
+    on: i.on;
+    Rectangle {
+        background: Theme.panel;
+        border-radius: 14px;
+        clip: true;
+        Art { y: 0; height: 112px; url: "s:320:" + i.image; tone: i.color; }
+        VerticalLayout {
+            y: 112px;
+            height: parent.height - 112px;
+            padding: 12px;
+            spacing: 7px;
+            alignment: start;
+            T { text: i.title; font-family: Theme.num; font-size: 19px; font-weight: 700; }
+            if i.tags.length > 0: Rectangle {
+                height: 22px;
+                clip: true;
+                HorizontalLayout { x: 0; width: self.preferred-width; spacing: 5px; for t[n] in i.tags: Rectangle { width: n < 3 ? c.min-width : 0px; visible: n < 3; c := Chip { text: t; } } }
+            }
+            Text { text: i.text; font-size: 13px; color: Theme.muted; wrap: word-wrap; overflow: elide; height: 35px; }
+        }
+    }
+}
+
+component PerkCard inherits Frame {
+    in property <CodItem> i;
+    route: i.key;
+    label: i.title;
+    on: i.on;
+    Rectangle {
+        background: Theme.panel;
+        border-radius: 14px;
+        clip: true;
+        HorizontalLayout {
+            padding: 12px;
+            spacing: 14px;
+            VerticalLayout {
+                alignment: center;
+                Art { width: 66px; height: 66px; border-radius: 12px; pad: 14px; url: "s:120:" + i.image; tone: i.color; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                T { text: i.title; font-family: Theme.num; font-size: 18px; font-weight: 700; }
+                Text { text: i.text; font-size: 13px; color: Theme.muted; wrap: word-wrap; overflow: elide; max-height: 52px; }
+            }
+        }
+    }
+}
+
+component Grid inherits Rectangle {
+    in property <[CodItem]> items;
+    in property <bool> guns;
+    in property <length> want: root.guns ? 270px : 340px;
+    property <int> cols: max(1, floor((self.width + 12px) / (root.want + 12px)));
+    property <length> cw: (self.width - (cols - 1) * 12px) / cols;
+    property <length> ch: root.guns ? 224px : 110px;
+    height: ceil(root.items.length / cols) * (ch + 12px) - 12px;
+    for i[n] in root.items: Rectangle {
+        x: mod(n, root.cols) * (root.cw + 12px);
+        y: floor(n / root.cols) * (root.ch + 12px);
+        width: root.cw;
+        height: root.ch;
+        property <bool> near: self.absolute-position.y > -400px && self.absolute-position.y < Theme.win-h + 400px;
+        if near && root.guns: WeaponCard { i: i; }
+        if near && !root.guns: PerkCard { i: i; }
+    }
+}
+
+component Notes inherits Card {
+    in property <string> title;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 9px;
+        alignment: start;
+        Head { text: root.title; }
+        for n in Data.cod.notes: HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout { padding-top: 7px; alignment: start; Rectangle { width: 6px; height: 6px; border-radius: 3px; background: Theme.accent; } }
+            Text { text: n; font-size: 14px; color: Theme.text.transparentize(0.1); wrap: word-wrap; horizontal-stretch: 1; min-width: 0px; }
+        }
+    }
+}
+
+component Browse inherits VerticalLayout {
+    in property <bool> guns;
+    spacing: 16px;
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Select { options: Data.cod.games; label: Data.cod.game-label; list-width: 300px; min-width: 230px; }
+        Select { options: Data.cod.kinds; label: Data.cod.kind-label; list-width: 270px; min-width: 210px; }
+        SearchBox { width: 260px; placeholder: root.guns ? @tr("Chercher une arme") : @tr("Rechercher"); key: "cod-q:"; value <=> Data.cod-q; }
+    }
+    if Data.cod.rows.length == 0: Small { text: @tr("Rien ne correspond. Essaie un autre mot."); font-size: 14px; }
+    for r in Data.cod.rows: VerticalLayout {
+        spacing: 10px;
+        HorizontalLayout { spacing: 8px; alignment: start; Head { text: r.title; } Small { text: r.note; font-size: 14px; vertical-alignment: center; } }
+        Grid { items: r.items; guns: root.guns; }
+    }
+}
+
+component Gun inherits VerticalLayout {
+    spacing: 16px;
+    Rectangle {
+        height: 290px;
+        border-radius: 18px;
+        clip: true;
+        background: #14121a;
+        Rectangle { background: @linear-gradient(100deg, Data.cod.item.color.with-alpha(0.10) 20%, Data.cod.item.color.with-alpha(0.55) 100%); }
+        Pic { x: parent.width * 0.46; y: 40px; width: parent.width * 0.5; height: parent.height - 80px; url: Data.cod.item.image; fit: contain; }
+        VerticalLayout {
+            x: 0;
+            width: parent.width * 0.46;
+            padding: 28px;
+            spacing: 9px;
+            alignment: end;
+            Text { text: Data.cod.item.kind + ", " + Data.cod.text; font-size: 14px; color: Theme.on-dark.with-alpha(0.75); overflow: elide; }
+            Text { text: Data.cod.title; font-family: Theme.num; font-size: 44px; font-weight: 700; color: Theme.on-dark; overflow: elide; }
+            Text { text: Data.cod.item.text; font-size: 15px; color: Theme.on-dark.with-alpha(0.85); wrap: word-wrap; overflow: elide; max-height: 80px; }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+                for t in Data.cod.item.tags: Rectangle {
+                    height: 26px;
+                    border-radius: 7px;
+                    background: #ffffff24;
+                    HorizontalLayout { padding-left: 10px; padding-right: 10px; Text { text: t; font-size: 12.5px; color: Theme.on-dark; vertical-alignment: center; } }
+                }
+            }
+        }
+    }
+    if Data.cod.build != "": HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Primary { label: @tr("Faire une classe avec cette arme"); clicked => { Act.act(Data.cod.build); } }
+        Ghost { label: @tr("Toutes les armes"); clicked => { Act.act("go:w-armes"); } }
+    }
+    HorizontalLayout {
+        spacing: 14px;
+        if Data.cod.bars.length > 0 || Data.cod.stats.length > 0: Card {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 11px;
+                alignment: start;
+                Head { text: @tr("Chiffres"); }
+                for b in Data.cod.bars: HorizontalLayout {
+                    spacing: 10px;
+                    Small { text: b.label; font-size: 13.5px; width: 110px; }
+                    VerticalLayout { alignment: center; horizontal-stretch: 1; Bar { value: b.part; fill: Data.cod.item.color; thick: 8px; } }
+                    Num { text: b.value; font-size: 15px; font-weight: 700; width: 120px; horizontal-alignment: right; }
+                }
+                for s in Data.cod.stats: HorizontalLayout {
+                    spacing: 10px;
+                    Small { text: s.label; font-size: 13.5px; horizontal-stretch: 1; }
+                    Num { text: s.value; font-size: 15px; font-weight: 700; horizontal-alignment: right; min-width: self.preferred-width; }
+                }
+            }
+        }
+        if Data.cod.notes.length > 0: Notes { title: @tr("Comment bien jouer avec"); horizontal-stretch: 1; preferred-width: 0px; }
+    }
+    if Data.cod.apex.length > 0: Head { text: @tr("Conversion Apex"); }
+    if Data.cod.apex.length > 0: Grid { items: Data.cod.apex; guns: false; want: 420px; }
+    if Data.cod.others.length > 0: Head { text: @tr("Dans la même catégorie"); }
+    if Data.cod.others.length > 0: Grid { items: Data.cod.others; guns: true; }
+}
+
+component SlotBox inherits Rectangle {
+    in property <CodSlot> s;
+    height: 118px;
+    Frame {
+        route: s.key;
+        label: s.label + (s.full ? ", " + s.item.title : "");
+        Rectangle {
+            background: Theme.panel;
+            border-radius: 14px;
+            clip: true;
+            Art { x: 0; width: 124px; url: s.full ? "s:240:" + s.item.image : ""; tone: s.item.color; pad: 14px; }
+            if !s.full: Text { x: 0; width: 124px; text: "+"; font-size: 32px; color: Theme.on-dark.with-alpha(0.45); horizontal-alignment: center; vertical-alignment: center; }
+            VerticalLayout {
+                x: 124px;
+                width: parent.width - 124px;
+                padding: 12px;
+                padding-right: s.full ? 36px : 12px;
+                spacing: 3px;
+                alignment: center;
+                Small { text: s.label; font-size: 12.5px; }
+                T { text: s.full ? s.item.title : @tr("À choisir"); font-family: Theme.num; font-size: 18px; font-weight: 700; color: s.full ? Theme.text : Theme.muted; }
+                if s.full: Text { text: s.item.text; font-size: 12.5px; color: Theme.muted; wrap: word-wrap; overflow: elide; max-height: 50px; }
+            }
+        }
+    }
+    if s.full: Rectangle {
+        x: parent.width - 34px;
+        y: 6px;
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+        background: c.hover ? Theme.ink.with-alpha(0.10) : transparent;
+        Text { text: "×"; font-size: 18px; color: Theme.muted; horizontal-alignment: center; vertical-alignment: center; }
+        c := Press { accessible-role: button; accessible-label: @tr("Enlever") + " " + s.item.title; clicked => { Act.act(s.clear); } }
+    }
+}
+
+component IdeaCard inherits Frame {
+    in property <CodItem> i;
+    route: i.key;
+    label: i.title;
+    Rectangle {
+        background: Theme.panel;
+        border-radius: 14px;
+        clip: true;
+        Art { y: 0; height: 96px; url: "s:320:" + i.image; tone: i.color; }
+        VerticalLayout {
+            y: 96px;
+            height: parent.height - 96px;
+            padding: 12px;
+            spacing: 5px;
+            alignment: start;
+            T { text: i.title; font-family: Theme.num; font-size: 19px; font-weight: 700; }
+            Text { text: i.text; font-size: 13px; color: Theme.muted; wrap: word-wrap; overflow: elide; max-height: 36px; }
+            if i.tags.length > 0: T { text: i.tags[0]; font-size: 13px; }
+        }
+    }
+}
+
+component Classes inherits VerticalLayout {
+    spacing: 16px;
+    HorizontalLayout {
+        spacing: 10px;
+        alignment: start;
+        Select { options: Data.cod.games; label: Data.cod.game-label; list-width: 300px; min-width: 230px; }
+        Ghost { label: @tr("Repartir de zéro"); clicked => { Act.act("cod-new"); } }
+    }
+    Head { text: @tr("Idées de classes"); }
+    HorizontalLayout {
+        spacing: 12px;
+        height: 200px;
+        for i in Data.cod.ideas: IdeaCard { i: i; horizontal-stretch: 1; preferred-width: 0px; }
+    }
+    Head { text: Data.cod.editing ? @tr("Ta classe enregistrée") : @tr("Ta classe"); }
+    HorizontalLayout {
+        spacing: 10px;
+        SearchBox { width: 260px; placeholder: @tr("Nom de la classe"); key: "cod-nom:"; value <=> Data.cod-name; }
+        SearchBox { horizontal-stretch: 1; placeholder: @tr("Accessoires et notes, par exemple silencieux et grand chargeur"); key: "cod-note:"; value <=> Data.cod-note; }
+        Primary { label: @tr("Enregistrer"); clicked => { Act.act("cod-save"); } }
+        Ghost { label: @tr("Copier"); clicked => { Act.act("cod-copy"); } }
+    }
+    box := Rectangle {
+        property <int> cols: self.width > 1080px ? 3 : 2;
+        property <length> cw: (self.width - (cols - 1) * 12px) / cols;
+        height: ceil(Data.cod.slots.length / cols) * 130px - 12px;
+        for s[n] in Data.cod.slots: SlotBox { x: mod(n, box.cols) * (box.cw + 12px); y: floor(n / box.cols) * 130px; width: box.cw; s: s; }
+    }
+    if Data.cod.notes.length > 0: Notes { title: @tr("Conseils pour cette classe"); }
+    if Data.cod.saved.length > 0: Head { text: @tr("Classes enregistrées"); }
+    for i in Data.cod.saved: HorizontalLayout {
+        height: 84px;
+        spacing: 10px;
+        Frame {
+            horizontal-stretch: 1;
+            route: i.key;
+            label: i.title;
+            Rectangle {
+                background: Theme.panel;
+                border-radius: 14px;
+                clip: true;
+                Art { x: 0; width: 150px; url: i.image == "" ? "" : "s:240:" + i.image; tone: i.color; pad: 14px; }
+                VerticalLayout {
+                    x: 150px;
+                    width: parent.width - 150px;
+                    padding: 14px;
+                    spacing: 6px;
+                    alignment: center;
+                    HorizontalLayout { spacing: 10px; T { text: i.title; font-family: Theme.num; font-size: 18px; font-weight: 700; horizontal-stretch: 1; min-width: 0px; } Small { text: i.kind; font-size: 13px; horizontal-stretch: 0; min-width: self.preferred-width; } }
+                    Rectangle { height: 22px; clip: true; HorizontalLayout { x: 0; width: self.preferred-width; spacing: 5px; for t in i.tags: Chip { text: t; } } }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Ghost { label: i.on ? @tr("Confirmer") : @tr("Supprimer"); armed: i.on; clicked => { Act.act("cod-del:" + i.text); } }
+        }
+    }
+}
+
+component Picker inherits Rectangle {
+    background: #000000b4;
+    TouchArea { clicked => { Act.act("cod-close"); } scroll-event(e) => { accept } }
+    Rectangle {
+        width: min(1080px, root.width - 48px);
+        height: min(110px + body.preferred-height, root.height - 40px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 18px;
+        background: Theme.bg;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+        TouchArea { }
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+            HorizontalLayout {
+                height: 36px;
+                spacing: 12px;
+                Head { text: Data.cod.pick-title; font-size: 24px; vertical-alignment: center; horizontal-stretch: 1; }
+                SearchBox { width: 260px; placeholder: @tr("Rechercher"); key: "cod-pq:"; value <=> Data.cod-pick-q; }
+                Ghost { label: @tr("Fermer"); clicked => { Act.act("cod-close"); } }
+            }
+            Flickable {
+                vertical-stretch: 1;
+                content-width: self.width;
+                content-height: body.preferred-height;
+                body := VerticalLayout {
+                    width: parent.width;
+                    spacing: 12px;
+                    alignment: start;
+                    if Data.cod.picks.length == 0: Small { text: @tr("Rien ne correspond. Essaie un autre mot."); font-size: 14px; }
+                    for r in Data.cod.picks: VerticalLayout {
+                        spacing: 9px;
+                        Head { text: r.title; font-size: 17px; }
+                        Grid { items: r.items; guns: false; want: 320px; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component CodView inherits Rectangle {
+    if Data.cod.page == 0: JeuxView { width: 100%; height: 100%; }
+    if Data.cod.page > 0: Page {
+        top-key: Data.cod.page + Data.cod.title;
+        width: 100%;
+        height: 100%;
+        if Data.cod.page != 2: PageHead { title: Data.cod.title; text: Data.cod.text; }
+        if Data.cod.page == 1: Browse { guns: true; }
+        if Data.cod.page == 3: Browse { guns: false; }
+        if Data.cod.page == 2: Gun { }
+        if Data.cod.page == 4: Classes { }
+        Rectangle { height: 14px; }
+        Text { text: Data.cod.foot; font-size: 12.5px; color: Theme.muted; wrap: word-wrap; }
+    }
+    if Data.cod.picking: Picker { width: 100%; height: 100%; }
+}

@@ -1,0 +1,1779 @@
+{
+ "kind": {
+  "ar": [
+   [
+    "^axion|honey badger",
+    "mcx"
+   ],
+   [
+    "osprey",
+    "m4ras"
+   ],
+   [
+    "^m4$",
+    "m4c"
+   ],
+   [
+    "patriot xmr",
+    "xm5"
+   ],
+   [
+    "^han 86",
+    "k2"
+   ],
+   [
+    "kastov 762",
+    "ak47"
+   ],
+   [
+    "ak-27",
+    "ak12"
+   ],
+   [
+    "an-94",
+    "an94"
+   ],
+   [
+    "^egrt",
+    "scar2"
+   ],
+   [
+    "^m15",
+    "m4"
+   ],
+   [
+    "^mxr",
+    "m27"
+   ],
+   [
+    "^tr51",
+    "falpara"
+   ],
+   [
+    "^voyak|^ak-74",
+    "akm"
+   ],
+   [
+    "^vx",
+    "cz2"
+   ],
+   [
+    "^x9",
+    "m4c"
+   ],
+   [
+    "^ds20|^m8a",
+    "xm8"
+   ],
+   [
+    "cr-56",
+    "ace"
+   ],
+   [
+    "goblin",
+    "vz58"
+   ],
+   [
+    "^gpr",
+    "msbs2"
+   ],
+   [
+    "^kilo",
+    "hk416"
+   ],
+   [
+    "^krig 6|^grau",
+    "sig550"
+   ],
+   [
+    "sa-805|bren",
+    "bren2"
+   ],
+   [
+    "groza",
+    "groza"
+   ],
+   [
+    "^m27",
+    "m27"
+   ],
+   [
+    "^mcw",
+    "msbs2"
+   ],
+   [
+    "cypher",
+    "arx"
+   ],
+   [
+    "f2000",
+    "f2000"
+   ],
+   [
+    "^axion|honey badger|^x-eon|^fara|chimera|^m13|hemlock",
+    "mcx"
+   ],
+   [
+    "osprey|maverick$|^egrt|^kn-44|^kbar|patriot xmr|^mxr|taq-56|swat-556|^x9|^m15",
+    "m4"
+   ],
+   [
+    "squall|razorback",
+    "tavor"
+   ],
+   [
+    "kastov-74u",
+    "aks74u"
+   ],
+   [
+    "kastov|krig|an-94|^ak|vargo|r3k|voyak|cr-56|goblin|as44|volk$|groza|^aek|^tr51|^hvk",
+    "ak47b"
+   ],
+   [
+    "^han 86",
+    "galil"
+   ],
+   [
+    "hyeon|^m16|colt m16|dg-56|^m8a|^m27",
+    "m16"
+   ],
+   [
+    "^oden|as val|^ds20|aps under",
+    "ash12"
+   ],
+   [
+    "maddox|em2|^bp50|^ex1|^ames",
+    "f2000"
+   ],
+   [
+    "mk35|^vx|sc-2010|scar|^bos14|^nv4|^cm901|remington|^smr",
+    "scar"
+   ],
+   [
+    "lachmann-556|grau|mtz-556|sa-805|sva|merrick|^icr|^r-vn",
+    "hk416"
+   ],
+   [
+    "holger|g36|^g11|^model l|^xm-lar",
+    "g36"
+   ],
+   [
+    "qbz|type 25|type 95|kvk|bal-27|^fad|type-2",
+    "qbz"
+   ],
+   [
+    "famas|ffar|fr 5\\.56|fr avancer|^sheiva",
+    "famas"
+   ],
+   [
+    "aug|stb",
+    "aug"
+   ],
+   [
+    "mtar|tar-21|ram-7|itra",
+    "tavor"
+   ],
+   [
+    "arx|^cypher|^imr",
+    "arx"
+   ],
+   [
+    "msbs|acr|mcw|kilo|^gpr|peacekeeper",
+    "msbs"
+   ],
+   [
+    "galil|^krig c",
+    "galil"
+   ],
+   [
+    "fal",
+    "fal"
+   ],
+   [
+    "g3$|c58",
+    "g3"
+   ],
+   [
+    "^m14|mk14",
+    "m14"
+   ],
+   [
+    "hbra3",
+    "g36"
+   ],
+   [
+    "xm4|^m4|commando",
+    "m4"
+   ],
+   [
+    "automaton",
+    "svt40"
+   ],
+   [
+    "nikita",
+    "svt40"
+   ],
+   [
+    "^sta?g|mp44|stg",
+    "stg44"
+   ],
+   [
+    "volkssturm",
+    "stg44"
+   ],
+   [
+    "m1 garand|mx garand",
+    "garand"
+   ],
+   [
+    "carbine",
+    "carbine"
+   ],
+   [
+    "^bar$",
+    "bar"
+   ],
+   [
+    "fg42",
+    "fg42"
+   ],
+   [
+    "gewehr 43",
+    "g43"
+   ],
+   [
+    "enfield",
+    "enfield"
+   ],
+   [
+    "lever",
+    "winchester"
+   ],
+   [
+    "nz-41|g-rail",
+    "g43"
+   ]
+  ],
+  "br": [
+   [
+    "cronen",
+    "arx"
+   ],
+   [
+    "aug",
+    "aug"
+   ],
+   [
+    "^m16",
+    "m16"
+   ],
+   [
+    "so-14",
+    "m14"
+   ],
+   [
+    "dmr 14",
+    "m14"
+   ],
+   [
+    "type 63",
+    "ak47"
+   ],
+   [
+    "taq-v",
+    "scar"
+   ],
+   [
+    "lachmann|ftac",
+    "g3"
+   ],
+   [
+    "sidewinder|bas-b|soa",
+    "hk417"
+   ],
+   [
+    "mtz",
+    "hk417"
+   ],
+   [
+    "carv",
+    "f2000"
+   ],
+   [
+    "dtir",
+    "galil"
+   ]
+  ],
+  "smg": [
+   [
+    "csg-35|^razor",
+    "evo"
+   ],
+   [
+    "vel 46|^vmp",
+    "mp5"
+   ],
+   [
+    "^kogot",
+    "ak12"
+   ],
+   [
+    "striga",
+    "uzi"
+   ],
+   [
+    "^ryden",
+    "ump"
+   ],
+   [
+    "^sturmwolf",
+    "mac10"
+   ],
+   [
+    "^rev",
+    "vectorb"
+   ],
+   [
+    "^vst",
+    "mcx"
+   ],
+   [
+    "sterling|grease|^gremlin",
+    "sterling"
+   ],
+   [
+    "beretta m19",
+    "beretta38"
+   ],
+   [
+    "thompson|m1928|trencher",
+    "thompson"
+   ],
+   [
+    "csg-35|^saug|^mpl|tmp|^mp11|^static",
+    "mp7"
+   ],
+   [
+    "nightshade|striker 45|ump|fhr|^karma|^kuda|fss hurr",
+    "ump"
+   ],
+   [
+    "vel 46|mp7|^vmp",
+    "mp7"
+   ],
+   [
+    "striga|^mac|ingram|swarm|^weevil|^dresden",
+    "mac10"
+   ],
+   [
+    "nyx|vector|fennec|^k-?10|^rk-9|^ryden",
+    "vector"
+   ],
+   [
+    "ppsh",
+    "ppsh"
+   ],
+   [
+    "pps42",
+    "pps43"
+   ],
+   [
+    "^ak|vepr|vaznev|^mpc|^kogot",
+    "aks74u"
+   ],
+   [
+    "bizon|pp19|pp-919|pp90",
+    "aks74u"
+   ],
+   [
+    "mp-?40|erma|empt|^bechow|^blyska|^armaguerra|^hg 40",
+    "mp40"
+   ],
+   [
+    "mp5k|sub$|shroud",
+    "mp5"
+   ],
+   [
+    "mp5|kf5|ksp|^ladra|^milano|^superi|^razor 9",
+    "mp5"
+   ],
+   [
+    "^p90|pdsw|carbon 57|pdw-57|^raijin",
+    "p90"
+   ],
+   [
+    "uzi|fang|erad|^dravec",
+    "uzi"
+   ],
+   [
+    "skorpion|kiparis|^pm63|^cbrs|ots",
+    "scorpion"
+   ],
+   [
+    "tec-9|^diy",
+    "tec9"
+   ],
+   [
+    "spectre|^bullfrog|^sturm",
+    "spectre"
+   ],
+   [
+    "k7|peacekeeper",
+    "k7"
+   ],
+   [
+    "mtar|tanto",
+    "tavor"
+   ],
+   [
+    "aug",
+    "aug"
+   ],
+   [
+    "thompson|m1928|trencher",
+    "thompson28"
+   ],
+   [
+    "grease|^gremlin",
+    "grease"
+   ],
+   [
+    "sten|austen|owen|welgun|sterling|^waffe",
+    "sten"
+   ],
+   [
+    "beretta m19|ribey|zk-383|type 100|nambu type 2",
+    "thompson"
+   ],
+   [
+    "chicom|^c9|^hvr",
+    "pp2000"
+   ],
+   [
+    "honey|bas-p|m267",
+    "mcx"
+   ],
+   [
+    "^vst|^rev|^iso|^ram-9|^rival|^mx9|^striker",
+    "evo"
+   ]
+  ],
+  "lmg": [
+   [
+    "apoc",
+    "lmgm"
+   ],
+   [
+    "type 73",
+    "type73"
+   ],
+   [
+    "xm325",
+    "minimi762"
+   ],
+   [
+    "^xmg|^mg4$",
+    "mg4"
+   ],
+   [
+    "^gpmg|^bruen|556 ic",
+    "minimi"
+   ],
+   [
+    "mg ?34|mg ?42|mg ?15",
+    "mg34"
+   ],
+   [
+    "^mk\\.78",
+    "m60"
+   ],
+   [
+    "type 73",
+    "pkm"
+   ],
+   [
+    "apoc|m240|sakin|^mg ?82|feng|^mammoth|titan$|gpmg",
+    "m240"
+   ],
+   [
+    "finn|m249|bruen|556 ic|mk ?4[68]|^raal|^r\\.a|^r70",
+    "m249"
+   ],
+   [
+    "rpk|kastov|sokol|^dg-58|^lad",
+    "rpk"
+   ],
+   [
+    "rpd|dp-?2|degt",
+    "rpd"
+   ],
+   [
+    "pk[mp]|pulem|^mg4$",
+    "pkm"
+   ],
+   [
+    "negev|ameli|^pml|^bered",
+    "negev"
+   ],
+   [
+    "^taq|xm325|^rapp|^xmg",
+    "scar"
+   ],
+   [
+    "hk21",
+    "g3"
+   ],
+   [
+    "g36|holger|mg36",
+    "g36"
+   ],
+   [
+    "aug",
+    "aug"
+   ],
+   [
+    "qbb",
+    "qbz"
+   ],
+   [
+    "l86|sa87",
+    "ash12"
+   ],
+   [
+    "m27",
+    "hk416"
+   ],
+   [
+    "m60|stoner",
+    "m60"
+   ],
+   [
+    "lsat|hamr|auger|^dingo",
+    "ultimax"
+   ],
+   [
+    "^bar$|^m1941",
+    "bar"
+   ],
+   [
+    "lewis",
+    "lewis"
+   ],
+   [
+    "bren|type 11|type 99|breda|chat|whitley",
+    "bren"
+   ],
+   [
+    "fg42",
+    "fg42"
+   ],
+   [
+    "1919",
+    "m1919"
+   ],
+   [
+    "stinger|mg ?15|vmg|mg ?34|mg ?42|mg ?81",
+    "mg42"
+   ],
+   [
+    "chain saw",
+    "m240"
+   ]
+  ],
+  "dmr": [
+   [
+    "^m34",
+    "hk417"
+   ],
+   [
+    "^m8a",
+    "xm8"
+   ],
+   [
+    "sks",
+    "sks"
+   ],
+   [
+    "^tr2",
+    "falpara"
+   ],
+   [
+    "swordfish",
+    "m16"
+   ],
+   [
+    "mar-9|lockwood",
+    "winchester"
+   ],
+   [
+    "mosin",
+    "mosin"
+   ],
+   [
+    "oris",
+    "hk417"
+   ],
+   [
+    "kar98|m1916",
+    "kar98"
+   ],
+   [
+    "crossbow",
+    "crossbow"
+   ],
+   [
+    "sa-b",
+    "fal"
+   ],
+   [
+    "sks|m1 garand|essex",
+    "garand"
+   ],
+   [
+    "svt|g-43",
+    "svt40"
+   ],
+   [
+    "lm-s|kvd|svu|tsarkov|aek",
+    "svd"
+   ],
+   [
+    "ebr|mk14|dm-10|^krs",
+    "m14"
+   ],
+   [
+    "sp-r",
+    "r700"
+   ],
+   [
+    "swat|^mk2",
+    "m16"
+   ],
+   [
+    "^mcw",
+    "msbs"
+   ],
+   [
+    "^m8a|^dm56|^mr-28",
+    "m16"
+   ],
+   [
+    "^taq|^warden|^m34",
+    "scar"
+   ],
+   [
+    "tempus|mtz",
+    "hk417"
+   ],
+   [
+    "ia-2",
+    "galil"
+   ],
+   [
+    "tr2",
+    "fal"
+   ]
+  ],
+  "rifle": [
+   [
+    "as-44|mp44|stg",
+    "stg44"
+   ],
+   [
+    "volks",
+    "stg44"
+   ],
+   [
+    "avs|svt|automaton",
+    "svt40"
+   ],
+   [
+    "arisaka",
+    "arisaka"
+   ],
+   [
+    "type 5|m1 garand",
+    "garand"
+   ],
+   [
+    "^bar",
+    "bar"
+   ],
+   [
+    "fg 42",
+    "fg42"
+   ],
+   [
+    "gewehr|nz-41|wimmer|gbd",
+    "g43"
+   ],
+   [
+    "carbine",
+    "carbine"
+   ],
+   [
+    "kar98|^kg m",
+    "kar98"
+   ],
+   [
+    "enfield",
+    "enfield"
+   ],
+   [
+    "mosin",
+    "mosin"
+   ],
+   [
+    "springfield",
+    "springfield"
+   ],
+   [
+    "ptrs",
+    "rt20"
+   ],
+   [
+    "m1941",
+    "m14"
+   ],
+   [
+    "itra",
+    "garand"
+   ]
+  ],
+  "sniper": [
+   [
+    "astaroth|intervention|^hdr|^shadow",
+    "m200"
+   ],
+   [
+    "^strider",
+    "mrad2"
+   ],
+   [
+    "^xr-3",
+    "r700"
+   ],
+   [
+    "psg1|^lr 7",
+    "psg1"
+   ],
+   [
+    "wa2000",
+    "qbu"
+   ],
+   [
+    "kar98",
+    "kar98"
+   ],
+   [
+    "remote",
+    "m82"
+   ],
+   [
+    "astaroth|ptrs|wz\\. 35|gorenko|atlas 20|zrg|carrack|^na-45",
+    "rt20"
+   ],
+   [
+    "vulcan|^xrk|locus|hdr|^mors|^lynx|^vs recon",
+    "mrad"
+   ],
+   [
+    "signal|m82|barrett|ax-50|rytec|amr|as50|widow|proteus|trek|^svg|fjx|mcpr|^usr",
+    "m82"
+   ],
+   [
+    "intervention|l115|l118|l96|msr|lw3|victus|ballista|^dsr|^dbsr|^rsa i",
+    "awm"
+   ],
+   [
+    "dragunov|svd|svu|drakon|^svo|^d-25|^dragoon|^vks",
+    "svd"
+   ],
+   [
+    "psg1|^lr 7|^m21|ebr-800|wa2000",
+    "g3"
+   ],
+   [
+    "m14|^dmr-1",
+    "m14"
+   ],
+   [
+    "rsass|maverick-a2",
+    "hk417"
+   ],
+   [
+    "mosin|3-line|p-06",
+    "mosin"
+   ],
+   [
+    "arisaka|type (38|99)",
+    "arisaka"
+   ],
+   [
+    "kar98|karabin|swiss|^m1$",
+    "kar98"
+   ],
+   [
+    "de lisle|enfield",
+    "enfield"
+   ],
+   [
+    "m1903",
+    "springfield"
+   ],
+   [
+    "lever",
+    "winchester"
+   ],
+   [
+    "r700|m40|pelington|longbow|sp-x|^m36",
+    "r700"
+   ],
+   [
+    "^sdk",
+    "mp5"
+   ],
+   [
+    "strider|hawker|shadow|xr-3|^xpr",
+    "awm"
+   ]
+  ],
+  "shotgun": [
+   [
+    "jak|aa-12|^echo",
+    "aa12"
+   ],
+   [
+    "^warlord|^m10|680",
+    "mossberg"
+   ],
+   [
+    "ksg|dp-12|^asg",
+    "ksg"
+   ],
+   [
+    "1897|toggle",
+    "m1897"
+   ],
+   [
+    "1887|2187|olympia|ranger|double|sawed|marine|725|drilling|gallo|^mx|^blunder",
+    "winchester"
+   ],
+   [
+    "sg-12|vlk|s-?12$|kv broad",
+    "ak12"
+   ],
+   [
+    "spas",
+    "benelli"
+   ],
+   [
+    "jak|aa-12|usas|^echo|^haymaker|^riveter|^bulldog|^origin|^dcm",
+    "benelli"
+   ],
+   [
+    "rezi|m1014|^gracey|^akita|^205|^reclaimer",
+    "benelli"
+   ],
+   [
+    "^warlord|870|680$|^model 680|w1200|stakeout|bryson|^combat|hauer|^krm|ks-?23|^s-rav|^m10|^expedite|^hs-10|^argus|^rack|^tac-19",
+    "r870"
+   ],
+   [
+    "spas",
+    "spas12"
+   ],
+   [
+    "1897|toggle",
+    "r870"
+   ],
+   [
+    "1887|2187|ironhide",
+    "winchester"
+   ],
+   [
+    "olympia|ranger|double|sawed|marine|725|drilling|gallo|^mx|^blunder",
+    "sawed"
+   ],
+   [
+    "s-?12$|sg-12|vlk|kv broad|kamch",
+    "ak47"
+   ],
+   [
+    "streetsw|striker|m1216|mts|einhorn",
+    "mgl"
+   ],
+   [
+    "ksg|dp-12|banshii|^reaver|^asg",
+    "f2000"
+   ],
+   [
+    "lockwood 300|lockwood 680",
+    "r870"
+   ],
+   [
+    "fp6",
+    "benelli"
+   ]
+  ],
+  "pistol": [
+   [
+    "krait|p99",
+    "p99"
+   ],
+   [
+    "sang|p320",
+    "p320"
+   ],
+   [
+    "^velox",
+    "usp"
+   ],
+   [
+    "executioner|basilisk|500",
+    "sw500"
+   ],
+   [
+    "\\.44|magnum|mojave",
+    "m29"
+   ],
+   [
+    "\\.357|python",
+    "python2"
+   ],
+   [
+    "^marshal|stallion",
+    "saa"
+   ],
+   [
+    "^m9$|m9a|renetti|diamatti",
+    "m9"
+   ],
+   [
+    "mp9|tmp",
+    "mac10"
+   ],
+   [
+    "amp63|walther ppk",
+    "ppk"
+   ],
+   [
+    "1911",
+    "m1911"
+   ],
+   [
+    "krait",
+    "usp"
+   ],
+   [
+    "kendall",
+    "revolver"
+   ],
+   [
+    "\\.50 gs|gs magna|gs45|desert|hailstorm",
+    "deagle"
+   ],
+   [
+    "krait|sang|^velox|daemon|^p226",
+    "glock"
+   ],
+   [
+    "mojave|\\.357|\\.44|mp412|python|magnum|executioner|annih|basilisk|mr6|bloodhound|^rw1",
+    "python"
+   ],
+   [
+    "enfield|webley|top break|reichs|valois",
+    "webley"
+   ],
+   [
+    "^marshal|stallion",
+    "revolver"
+   ],
+   [
+    "1911|colt|cor-45|atlas 45|tac-45",
+    "m1911"
+   ],
+   [
+    "makarov|9mm pm|sykov|grekh|prokolot",
+    "makarov"
+   ],
+   [
+    "luger|p-08",
+    "luger"
+   ],
+   [
+    "walther p-?38|klauser",
+    "p38"
+   ],
+   [
+    "nambu",
+    "nambu"
+   ],
+   [
+    "tokarev|tt30|jäger",
+    "tt33"
+   ],
+   [
+    "b23r|raffica|machine pistol|fmg9|^m19",
+    "m93r"
+   ],
+   [
+    "^m9|renetti|diamatti|^x16",
+    "m93r"
+   ],
+   [
+    "browning|^asp|^rift",
+    "hipower"
+   ],
+   [
+    "cz75|grach",
+    "cz75"
+   ],
+   [
+    "usp|kap-40|p890|^ftac|^tyr",
+    "usp"
+   ],
+   [
+    "glock|g18|five|p99|x12|x13|^udm|^l-car|coda",
+    "glock"
+   ],
+   [
+    "pp2000",
+    "pp2000"
+   ],
+   [
+    "skorpion",
+    "scorpion"
+   ],
+   [
+    "mp9|tmp|^rk5",
+    "mp7"
+   ],
+   [
+    "^pdw|stinger",
+    "mp5k"
+   ],
+   [
+    "stryder",
+    "uzi"
+   ],
+   [
+    "amp63|tranq",
+    "ppk"
+   ],
+   [
+    "hornet|^oni|emc|ratt",
+    "hs2000"
+   ]
+  ],
+  "launcher": [
+   [
+    "jokr|cigma|javelin|maaws|carl",
+    "gustaf"
+   ],
+   [
+    "^a\\.r\\.c",
+    "m3maaws"
+   ],
+   [
+    "anvil|m320|xm-53|kastet",
+    "m320"
+   ],
+   [
+    "thumper|china",
+    "m79"
+   ],
+   [
+    "rpg",
+    "rpg7"
+   ],
+   [
+    "mahem",
+    "law"
+   ],
+   [
+    "rpg",
+    "rpg"
+   ],
+   [
+    "crossbow",
+    "crossbow"
+   ],
+   [
+    "panzerfaust|flieger",
+    "panzerfaust"
+   ],
+   [
+    "jokr|javelin|howitzer|smaw|stinger|strela|starst|fhj|cigma|maaws|torque|pila|panzersc|bazooka|at4|law|he-1|^a\\.r\\.c|aarow|spartan|storm",
+    "law"
+   ],
+   [
+    "m320|thumper|china|kastet|anvil|xm-53",
+    "r870"
+   ],
+   [
+    "mgl|war machine|mk32|rgl|max-gl|mdl|rev g|l4|mk11|xm25|venom",
+    "mgl"
+   ],
+   [
+    "black",
+    "law"
+   ]
+  ],
+  "melee": [
+   [
+    "ballistic",
+    "fs"
+   ],
+   [
+    "carbon edge",
+    "bowie"
+   ],
+   [
+    "machete",
+    "machete"
+   ],
+   [
+    "knife$|^kabar|combat knife",
+    "glockknife"
+   ],
+   [
+    "bayonet|fairbairn|dagger",
+    "fs"
+   ],
+   [
+    "butterfly",
+    "i-skoll_butterfly-knife"
+   ],
+   [
+    "trench|brawl|fury",
+    "i-skoll_trench-knife"
+   ],
+   [
+    "brass|enforce|thug",
+    "i-delapouite_brass-knuckles"
+   ],
+   [
+    "glove|fists|prizef",
+    "i-lorc_boxing-glove"
+   ],
+   [
+    "saw$|buzz|sawtooth|h311|flatline",
+    "i-delapouite_chainsaw"
+   ],
+   [
+    "^axe|battle axe|two-headed|hatchet|skull spl|skål|soulrend|ice axe|ice pick|pickaxe|cliffhang|carver",
+    "i-lorc_battered-axe"
+   ],
+   [
+    "spiked",
+    "i-skoll_spiked-bat"
+   ],
+   [
+    "\\bbat\\b|mvp|bludgeon|barber|golf|tidal|mace",
+    "i-delapouite_baseball-bat"
+   ],
+   [
+    "machete|cleaver|bushwh|caveman|slash",
+    "i-lorc_machete"
+   ],
+   [
+    "katana|sword|kodachi|wakiz|gladiator|arcblade|duet|path of",
+    "i-delapouite_katana"
+   ],
+   [
+    "hammer and|scythe|sickle|kama|malice|diabol",
+    "i-lorc_reaper-scythe"
+   ],
+   [
+    "hammer|iron jim",
+    "i-lorc_claw-hammer"
+   ],
+   [
+    "shovel|e-tool|gravedig|spades",
+    "i-lorc_spade"
+   ],
+   [
+    "wrench|l3ft",
+    "i-delapouite_monkey-wrench"
+   ],
+   [
+    "shield|cavalry",
+    "i-lorc_bordered-shield"
+   ],
+   [
+    "stick|tonfa|staff|cane|nunch|night",
+    "i-skoll_telescopic-baton"
+   ],
+   [
+    "spear|nautic|sai|raven",
+    "i-lorc_spear-hook"
+   ],
+   [
+    "hawk",
+    "i-lorc_battered-axe"
+   ],
+   [
+    "scissor|screw|drill|dagger|stiletto|scorpion|point",
+    "i-lorc_stiletto"
+   ],
+   [
+    ".'",
+    "i-lorc_plain-dagger"
+   ]
+  ]
+ },
+ "gear": [
+  [
+   "bomb squad",
+   "i-skoll_kevlar-vest"
+  ],
+  [
+   "eavesdrop",
+   "i-delapouite_radio-tower"
+  ],
+  [
+   "breacher drone|needle drone|exploding|drone|seeker|hunter bot",
+   "i-delapouite_delivery-drone"
+  ],
+  [
+   "^c4|satchel|demolition charge|i\\.e\\.d|cratering|det tape",
+   "i-lorc_time-bomb"
+  ],
+  [
+   "claymore|spikemore",
+   "i-delapouite_claymore-explosive"
+  ],
+  [
+   "molotov|incendiary|thermobaric gren",
+   "i-lorc_molotov"
+  ],
+  [
+   "semtex|sticky (bomb|gren)|n° 74|gammon|plasma|canister",
+   "i-lorc_unlit-bomb"
+  ],
+  [
+   "thermite|thermo |flame|fireproof|sticky flare",
+   "i-lorc_small-fire"
+  ],
+  [
+   "trip mine|trip wire|bangalore|pipe bomb",
+   "i-delapouite_dynamite"
+  ],
+  [
+   "power drill|drill charge",
+   "i-lorc_needle-drill"
+  ],
+  [
+   "bazooka|rpg",
+   "i-delapouite_panzerfaust"
+  ],
+  [
+   "tomahawk|axe$",
+   "i-lorc_battered-axe"
+  ],
+  [
+   "shuriken|star$",
+   "i-darkzaitzev_shuriken"
+  ],
+  [
+   "shovel",
+   "i-lorc_spade"
+  ],
+  [
+   "sickle",
+   "i-lorc_reaper-scythe"
+  ],
+  [
+   "katana",
+   "i-delapouite_katana"
+  ],
+  [
+   "mvp",
+   "i-delapouite_baseball-bat"
+  ],
+  [
+   "knuckles",
+   "i-delapouite_brass-knuckles"
+  ],
+  [
+   "crowbar",
+   "i-delapouite_monkey-wrench"
+  ],
+  [
+   "knife|karambit|shiv|spike$|commando|close shave|kiska",
+   "i-lorc_thrown-knife"
+  ],
+  [
+   "cryo|snowball|ice charges|nitrogen",
+   "i-lorc_tension-snowflake"
+  ],
+  [
+   "gas mine|blast trap|\\bmine\\b|s-mine|betty",
+   "i-lorc_land-mine"
+  ],
+  [
+   "mortar",
+   "i-delapouite_mortar"
+  ],
+  [
+   "zip gun|revive",
+   "i-john-colburn_pistol-gun"
+  ],
+  [
+   "razor|animal trap|fear trap|tranq",
+   "i-lorc_barbed-wire"
+  ],
+  [
+   "stielhand|rgd",
+   "i-skoll_stick-grenade"
+  ],
+  [
+   "cluster",
+   "i-skoll_bundle-grenade"
+  ],
+  [
+   "flash|9-bang|strobe|nightingale|blackout",
+   "i-lorc_flash-grenade"
+  ],
+  [
+   "heartbeat",
+   "i-delapouite_heart-beats"
+  ],
+  [
+   "jam|scrambl",
+   "i-lorc_circuitry"
+  ],
+  [
+   "concussion|stun|psych|shock|\\bemp\\b|emd",
+   "i-delapouite_stun-grenade"
+  ],
+  [
+   "smoke|willy",
+   "i-darkzaitzev_smoke-bomb"
+  ],
+  [
+   "gas mask|mask$|tac resist|rebreather|scuba|iron lungs",
+   "i-lorc_gas-mask"
+  ],
+  [
+   "gas\\b|neurogas|nova 6|venom",
+   "i-lorc_poison-gas"
+  ],
+  [
+   "stim|syrette|injector|nano shot|battle rage",
+   "i-lorc_syringe"
+  ],
+  [
+   "med box|quick fix|\\bicu\\b|survivor|toughness|second chance|last stand",
+   "i-sbed_health-normal"
+  ],
+  [
+   "trophy|turret|sentry|a\\.c\\.s|directed|goliath",
+   "i-lorc_sentry-gun"
+  ],
+  [
+   "sensor|radar|recon|ping$|echo unit|scanner|prox alarm|uav",
+   "i-lorc_radar-sweep"
+  ],
+  [
+   "spotter|scope|pin point|camera|spy cam|scout|soflam",
+   "i-delapouite_binoculars"
+  ],
+  [
+   "snapshot|goggles|piercing|sixth|shades|peripheral|pinpoint",
+   "i-delapouite_eye-target"
+  ],
+  [
+   "decoy|lure",
+   "i-delapouite_convince"
+  ],
+  [
+   "munition|assault pack|bandolier|scavenger|stopping|restock|fully loaded|rounds|supply|drop$|resupply|quarterm|armory|bling|attachment|ready up|overcharg|charge link",
+   "i-sbed_ammo-box"
+  ],
+  [
+   "riot|dome|retract|foam|deployable",
+   "i-lorc_bordered-shield"
+  ],
+  [
+   "insertion|flare|radio|squad|marker|beacon|dispatch|field mic|acoustic|amplify|wiretap|eavesdrop|intel",
+   "i-delapouite_radio-tower"
+  ],
+  [
+   "hack|black hat|ddos|atad|overclock|engineer|gearhead|hard ?wired|mechanic|tune up",
+   "i-lorc_circuitry"
+  ],
+  [
+   "^ghost|incog|shadow|off the grid|low profile|camo",
+   "i-lucasms_cloak"
+  ],
+  [
+   "cold.?blood|blind eye|sleeper",
+   "i-lorc_hidden"
+  ],
+  [
+   "high alert|vigilance|paranoia|awareness|intuition|amped",
+   "i-lorc_awareness"
+  ],
+  [
+   "chain|looper|blast link",
+   "i-lorc_crossed-chains"
+  ],
+  [
+   "overkill|gunfighter|one man",
+   "i-lorc_crossed-pistols"
+  ],
+  [
+   "bird|tracker|assassin|hunter|stalker",
+   "i-skoll_footsteps"
+  ],
+  [
+   "blood rush|double time|marathon|lightweight|agility|tac sprint|momentum|extreme|afterburner|slipstream|serpentine|dauntless",
+   "i-lorc_sprint"
+  ],
+  [
+   "flak|bomb squad|e\\.o\\.d|blast s|juggernaut|armor (box|plates)|fortified|hardened|resilience|bruiser|survival|guardian",
+   "i-skoll_kevlar-vest"
+  ],
+  [
+   "fast hands|sleight|dexterity|quickdraw|strong arm|gung|on the go|reflex",
+   "i-delapouite_reload-gun-barrel"
+  ],
+  [
+   "hardline|streak|warlord|bankroll|ante",
+   "i-lorc_star-prominences"
+  ],
+  [
+   "ninja|silence|mute",
+   "i-darkzaitzev_running-ninja"
+  ],
+  [
+   "combat grid|spycraft|vendetta|takedown|pointman",
+   "i-delapouite_human-target"
+  ],
+  [
+   "lethal reach|toss|special gren|frag x|primary gren|danger|demolition|shrapnel|martyr|bombardier|deep imp|sonic|firework",
+   "i-delapouite_bolt-bomb"
+  ],
+  [
+   "steady|focus|deadeye|marksman|double tap",
+   "i-lorc_on-target"
+  ],
+  [
+   "grenade|frag|mills|impact",
+   "i-lorc_grenade"
+  ],
+  [
+   "perk|wildcard|specialist|law|prepper|expert|tactician|gambler|high roller|extra",
+   "i-quoting_card-pickup"
+  ]
+ ],
+ "streak": [
+  [
+   "vtol|harrier|jet|talon|fighter|warthog|lodestar|sr-71|spy plane|recon (air|plane)|counter recon|vsat",
+   "i-delapouite_jet-fighter"
+  ],
+  [
+   "drone|haRP|h\\.a\\.|vulture|wraith|a\\.s\\.d|hc-xd|rc-xd|mq-27|warden|wheelson|rhino|ap-3x|interceptor|overcharge",
+   "i-delapouite_delivery-drone"
+  ],
+  [
+   "heli|chopper|helo|warbird|gunship|pave|valkyrie$",
+   "i-delapouite_helicopter"
+  ],
+  [
+   "stealth bomber|strategic|mothership|dreadn|ac130|lightning s|bomb(ing|er) run|firebomb|strafe|strafing|air patrol|ion core",
+   "i-delapouite_stealth-bomber"
+  ],
+  [
+   "uav|radar|intel|informant|scout pulse|skylight|inmate|paladin|ground prox",
+   "i-lorc_radar-sweep"
+  ],
+  [
+   "carpet|napalm|glide|iron rain|bombard|red light",
+   "i-skoll_carpet-bombing"
+  ],
+  [
+   "nuke|nuclear|dna|mgb|serum",
+   "i-skoll_nuclear-bomb"
+  ],
+  [
+   "turret|sentry|sam |i\\.m\\.s|rail guns|argonaut|flak guns|cluster mine",
+   "i-lorc_sentry-gun"
+  ],
+  [
+   "minigun|death ?machine|m134",
+   "i-lorc_minigun"
+  ],
+  [
+   "care package|package|airdrop|emergency",
+   "i-sbed_ammo-box"
+  ],
+  [
+   "dog|d\\.a\\.w\\.g",
+   "i-delapouite_sitting-dog"
+  ],
+  [
+   "juggernaut|armor|power core",
+   "i-skoll_kevlar-vest"
+  ],
+  [
+   "emp\\b|hack|system",
+   "i-lorc_focused-lightning"
+  ],
+  [
+   "satellite|orbital|solar|t\\.h\\.o\\.r|laser|tower|beam|lockdown|de-atom",
+   "i-delapouite_beam-satellite"
+  ],
+  [
+   "mortar|artillery",
+   "i-delapouite_mortar"
+  ],
+  [
+   "flame|scorch|molotov",
+   "i-lorc_small-fire"
+  ],
+  [
+   "phosphorus",
+   "i-darkzaitzev_smoke-bomb"
+  ],
+  [
+   "missile|hunter|hellstorm|airstrike|rocket|swarm|cruise|loiter|strike|cerberus|trinity|archangel|salvo",
+   "i-lorc_missile-swarm"
+  ],
+  [
+   "tank|vehicle|infantry assault",
+   "i-lorc_battle-tank"
+  ],
+  [
+   "r\\.a\\.p\\.s|g\\.i\\. unit|hkd|walker|scarab|legion|c8|goliath",
+   "i-delapouite_tracked-robot"
+  ],
+  [
+   "bow$",
+   "i-carl-olsen_crossbow"
+  ],
+  [
+   "machete|deathclaw|skewer",
+   "i-lorc_machete"
+  ],
+  [
+   "ray gun",
+   "i-lorc_ray-gun"
+  ],
+  [
+   "war ?machine|hand cannon|gravemaker|reaper|annihil",
+   "i-delapouite_revolver"
+  ],
+  [
+   "paratroop",
+   "i-delapouite_human-target"
+  ]
+ ],
+ "default": {
+  "ar": [
+   "m4",
+   "scar",
+   "ak47b",
+   "hk416",
+   "g36",
+   "tavor"
+  ],
+  "br": [
+   "hk417"
+  ],
+  "smg": [
+   "mp5",
+   "ump",
+   "evo",
+   "vector"
+  ],
+  "lmg": [
+   "m249",
+   "m240",
+   "ultimax"
+  ],
+  "dmr": [
+   "m14",
+   "svd"
+  ],
+  "rifle": [
+   "kar98"
+  ],
+  "sniper": [
+   "awm",
+   "m82",
+   "mrad"
+  ],
+  "shotgun": [
+   "r870",
+   "benelli"
+  ],
+  "pistol": [
+   "glock",
+   "usp",
+   "hs2000"
+  ],
+  "launcher": [
+   "law"
+  ],
+  "melee": [
+   "i-skoll_bowie-knife"
+  ],
+  "p1": [
+   "i-own_p1"
+  ],
+  "p2": [
+   "i-own_p1"
+  ],
+  "p3": [
+   "i-own_p1"
+  ],
+  "lethal": [
+   "i-lorc_grenade"
+  ],
+  "tactical": [
+   "i-own_tactical"
+  ],
+  "field": [
+   "i-own_field"
+  ],
+  "wild": [
+   "i-own_wild"
+  ],
+  "streak": [
+   "i-own_streak"
+  ],
+  "att": [
+   "i-own_att"
+  ]
+ },
+ "fallback": {
+  "ak47b": "akm",
+  "mp5k": "mp5",
+  "mg42": "mg34",
+  "bren": "bar",
+  "fg42": "g43",
+  "rt20": "m82",
+  "trg": "awm",
+  "hs2000": "p320",
+  "python": "python2",
+  "pp2000": "uzi",
+  "m4b": "m4",
+  "m76": "svd",
+  "m70": "akm",
+  "thompson28": "thompson",
+  "grease": "sterling",
+  "mp7": "mp5",
+  "k7": "mp5",
+  "tec9": "mac10",
+  "saa": "m29",
+  "spectre": "sterling",
+  "bizon": "aks74u",
+  "sawed": "winchester",
+  "spas12": "benelli",
+  "revolver": "m29",
+  "rpg": "rpg7",
+  "panzerfaust": "law",
+  "stinger": "law"
+ },
+ "photo": {
+  "gear": [
+   [
+    "claymore|spikemore",
+    "claymore"
+   ],
+   [
+    "impact",
+    "rgd5"
+   ],
+   [
+    "stielhand",
+    "stick"
+   ],
+   [
+    "^frag|frag gren",
+    "dm51"
+   ],
+   [
+    "mills|^grenade$",
+    "dm51"
+   ],
+   [
+    "proximity mine|spring mine|\\bmine$|betty",
+    "mine"
+   ],
+   [
+    "stim|syrette|injector",
+    "syringe"
+   ],
+   [
+    "recon drone|drone pod",
+    "drone"
+   ],
+   [
+    "spotter|binoc",
+    "binoc"
+   ],
+   [
+    "munition|assault pack|ammo",
+    "ammo"
+   ],
+   [
+    "armor (box|plate)",
+    "vest"
+   ],
+   [
+    "machete",
+    "machete"
+   ]
+  ],
+  "streak": [
+   [
+    "^uav|counter.?uav|advanced uav|predator|reaper drone",
+    "reaper"
+   ],
+   [
+    "harrier",
+    "harrier"
+   ],
+   [
+    "heli|chopper|helo|gunship",
+    "helico"
+   ],
+   [
+    "stealth bomber|strategic bomber",
+    "b2"
+   ],
+   [
+    "missile|hellstorm|cruise",
+    "tomahawkm"
+   ],
+   [
+    "care package|emergency|airdrop",
+    "ammo"
+   ],
+   [
+    "combat drone",
+    "drone"
+   ],
+   [
+    "juggernaut|power armor",
+    "vest"
+   ],
+   [
+    "war ?machine",
+    "mgl"
+   ],
+   [
+    "hand cannon",
+    "sw500"
+   ],
+   [
+    "machete",
+    "machete"
+   ]
+  ]
+ }
+}

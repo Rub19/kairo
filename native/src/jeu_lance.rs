@@ -5,7 +5,7 @@ use std::time::Duration;
 pub static PLAYING: AtomicBool = AtomicBool::new(false);
 static LEAGUE: AtomicBool = AtomicBool::new(false);
 
-const PROGRAMS: [(&str, &str); 13] = [
+const PROGRAMS: [(&str, &str); 49] = [
     ("LeagueClientUx.exe", "lol"),
     ("VALORANT-Win64-Shipping.exe", "valo"),
     ("cs2.exe", "cs2"),
@@ -19,6 +19,42 @@ const PROGRAMS: [(&str, &str); 13] = [
     ("RocketLeague.exe", "rocket"),
     ("SlayTheSpire2.exe", "spire"),
     ("TslGame.exe", "pubg"),
+    ("cod.exe", "cod"),
+    ("cod24-cod.exe", "cod"),
+    ("cod23-cod.exe", "cod"),
+    ("cod22-cod.exe", "cod"),
+    ("ModernWarfare.exe", "cod"),
+    ("BlackOpsColdWar.exe", "cod"),
+    ("Vanguard.exe", "cod"),
+    ("s2_mp64_ship.exe", "cod"),
+    ("s2_sp64_ship.exe", "cod"),
+    ("h1_mp64_ship.exe", "cod"),
+    ("h1_sp64_ship.exe", "cod"),
+    ("iw7_ship.exe", "cod"),
+    ("BlackOps3.exe", "cod"),
+    ("s1_mp64_ship.exe", "cod"),
+    ("s1_sp64_ship.exe", "cod"),
+    ("iw6mp64_ship.exe", "cod"),
+    ("iw6sp64_ship.exe", "cod"),
+    ("t6mp.exe", "cod"),
+    ("t6zm.exe", "cod"),
+    ("t6sp.exe", "cod"),
+    ("iw5mp.exe", "cod"),
+    ("iw5sp.exe", "cod"),
+    ("BlackOps.exe", "cod"),
+    ("BlackOpsMP.exe", "cod"),
+    ("iw4mp.exe", "cod"),
+    ("iw4sp.exe", "cod"),
+    ("CoDWaW.exe", "cod"),
+    ("CoDWaWmp.exe", "cod"),
+    ("iw3mp.exe", "cod"),
+    ("iw3sp.exe", "cod"),
+    ("CoD2MP_s.exe", "cod"),
+    ("CoD2SP_s.exe", "cod"),
+    ("CoDUOMP.exe", "cod"),
+    ("CoDUOSP.exe", "cod"),
+    ("CoDMP.exe", "cod"),
+    ("CoDSP.exe", "cod"),
 ];
 
 pub fn opened(before: &[&'static str], now: &[&'static str]) -> Option<&'static str> {

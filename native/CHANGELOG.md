@@ -1,3 +1,85 @@
+## 0.7.5, 29 décembre 2026
+
+### La recherche montre la carte des joueurs
+<!-- v-profil -->
+Dans la recherche VALORANT, chaque joueur a sa carte, son rang et son niveau à la place d'une lettre.
+
+### Tes potes se voient dans l'historique VALORANT
+<!-- v-profil -->
+Dans chaque partie, ton pseudo et ceux des joueurs de ton groupe sont en vert.
+
+### Prochaines récompenses du passe
+<!-- v-profil -->
+Kairo en montre plus, et les lignes sont toujours pleines.
+
+### Des conseils pendant la partie
+<!-- v-partie -->
+La page Partie en direct donne des conseils selon le score : manche pistolet, argent après des défaites, dernière manche avant le changement de camp. Elle regarde aussi tes dernières parties et te dit, par exemple, si tu meurs souvent en premier. Ton équipement y est affiché.
+
+### Overlay VALORANT plus utile
+<!-- v-overlays -->
+L'overlay montre les tirs à la tête et le K/D des dernières parties de chaque joueur. « Tu commences en défense » s'affiche seulement pendant le choix des agents.
+
+### Des badges à la fin de la partie
+<!-- v-profil -->
+Chaque partie VALORANT montre tes points forts : le plus de dégâts, meilleure visée, le plus utile à l'équipe, et d'autres.
+
+### Plusieurs comptes
+<!-- v-profil -->
+Clique sur ton compte en bas à gauche pour en afficher un autre, sur tous les jeux.
+
+### Partager un viseur
+<!-- v-sensi -->
+Clic droit sur un viseur pour l'envoyer à un autre de tes comptes. Kairo demande de confirmer et garde une copie des anciens réglages. VALORANT doit être fermé.
+
+### Le marché nocturne se découvre carte par carte
+<!-- v-boutique -->
+Les offres sont cachées au départ : retourne les cartes une par une, ou toutes ensemble. La boutique se met aussi à jour toute seule après une erreur.
+
+### Groupe a son onglet
+<!-- v-groupe -->
+Quand VALORANT est ouvert, Groupe est dans le menu de gauche. Les menus sont aussi plus grands sur les grands écrans.
+
+### Les pseudos ne restent plus en « … »
+<!-- v-profil -->
+Quand Riot refuse une demande de pseudos, Kairo la refait quelques secondes plus tard.
+
+### Agents, cartes et armes plus complets
+<!-- v-profil -->
+Dans le profil VALORANT, les tableaux montrent le temps de jeu, les dégâts par manche et l'écart entre les dégâts donnés et reçus. La page des armes montre aussi qui te tue le plus et ton élimination la plus lointaine.
+
+### Les actes précédents
+<!-- v-profil -->
+Le profil VALORANT, le tien et celui des autres, montre le rang et les RR des actes passés. Clique sur un acte pour le voir en détail.
+
+### Tes parties se chargent d'un coup
+<!-- v-profil -->
+Les totaux ne changent plus sous tes yeux pendant le chargement des parties VALORANT.
+
+### Tes potes masqués ont un nom
+<!-- v-partie -->
+Dans la partie en direct, un joueur de ton groupe garde son pseudo même s'il le cache aux autres.
+
+### Jeux offerts : le magasin est affiché
+<!-- offerts -->
+Chaque jeu indique où le récupérer : Steam, Epic Games, GOG ou un autre. Steam et Epic Games passent en premier.
+
+### Call of Duty arrive dans Kairo
+<!-- w-accueil -->
+Une seule page pour toute la série. Kairo trouve tes Call of Duty installés, montre ton temps de jeu sur Steam et les dernières actualités.
+
+### Les armes de chaque Call of Duty
+<!-- w-armes -->
+Modern Warfare 4 en premier, puis tous les anciens jeux : chaque arme a sa fiche, avec sa cadence, son chargeur et le niveau où tu la débloques.
+
+### Prépare tes classes Call of Duty
+<!-- w-classes -->
+Choisis tes armes, tes atouts et ton équipement, puis garde tes classes. Kairo propose aussi des idées selon ta façon de jouer.
+
+### Kairo sur les PC portables
+<!-- reglages/general -->
+Sur un portable avec deux cartes graphiques, Kairo choisit tout seul celle qui économise la batterie. Cela peut corriger un écran noir. Ton choix dans Windows est respecté.
+
 ## 0.7.4, 28 décembre 2026
 
 ### Boutique et nouveautés Fortnite refaites

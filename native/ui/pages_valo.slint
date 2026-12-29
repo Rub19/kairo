@@ -1,9 +1,9 @@
-import { Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
+import { Perf, Theme, Motion, Act, Press, Pic, T, Small, Num, Reveal, Card, CardTitle, Ghost, Primary, Seg, Select, Bar, Strip, StatBox, ChipView, RankView, PerfRow, Table, Skeleton, Empty, AskId, Notice, Page, Switch, PartyTag } from "theme.slint";
 import { ScoreBadge } from "score.slint";
 import { VMini, VLiveMenuItem } from "carte.slint";
 import { VHeads, VProgress } from "valo_compte.slint";
 import { ScrollView } from "std-widgets.slint";
-import { Data, VDayHead, VDot, VCallout, VRowV, VLiveRow, VLiveTeam, VGearItem, PlayerChip } from "data.slint";
+import { VWeapon, Data, VDayHead, VDot, VCallout, VRowV, VLiveRow, VLiveTeam, VGearItem, PlayerChip } from "data.slint";
 import { LpChart } from "pages_lol.slint";
 
 component Mini {
@@ -34,8 +34,9 @@ component Mini {
             T {
                 text: root.p.name;
                 font-size: 13px;
-                font-weight: root.p.me ? 600 : 400;
-                color: root.p.me || pr.hover ? Theme.text : Theme.muted;
+                font-weight: root.p.me ? 700 : root.p.mate ? 600 : 400;
+                color: root.p.me || root.p.mate ? Theme.teal : pr.hover ? Theme.text : Theme.muted;
+                accessible-label: root.p.mate ? root.p.name + @tr(", dans ton groupe") : root.p.name;
             }
         }
     }
@@ -64,7 +65,7 @@ export component VLine inherits Rectangle {
     in property <int> index;
     property <bool> tight: self.width < 860px;
     property <color> tint: root.r.result == 0 ? Theme.teal : root.r.result == 1 ? Theme.loss : Theme.muted;
-    height: root.r.state == 0 ? 124px : 76px;
+    height: root.r.state == 0 || root.r.state == 1 ? 124px : 76px;
     if root.r.state == 2: Rectangle {
         background: Theme.panel;
         border-radius: 16px;
@@ -83,12 +84,7 @@ export component VLine inherits Rectangle {
             }
         }
     }
-    if root.r.state == 1: Rectangle {
-        background: Theme.panel;
-        border-radius: 12px;
-        border-width: 1px;
-        border-color: Theme.line-soft;
-    }
+    if root.r.state == 1: Skeleton { rows: 1; row-height: 124px; }
     if root.r.state == 0: Reveal {
         index: root.index;
         Rectangle {
@@ -159,11 +155,11 @@ export component VLine inherits Rectangle {
                             HorizontalLayout {
                                 spacing: 4px;
                                 alignment: start;
-                                Num { text: root.r.kda-k; font-size: 19px; }
+                                Num { text: root.r.kda-k; font-size: 19px; min-width: self.preferred-width; }
                                 Num { text: "/"; font-size: 19px; color: Theme.muted; }
-                                Num { text: root.r.kda-d; font-size: 19px; color: Theme.loss; }
+                                Num { text: root.r.kda-d; font-size: 19px; min-width: self.preferred-width; color: Theme.loss; }
                                 Num { text: "/"; font-size: 19px; color: Theme.muted; }
-                                Num { text: root.r.kda-a; font-size: 19px; }
+                                Num { text: root.r.kda-a; font-size: 19px; min-width: self.preferred-width; }
                             }
                             HorizontalLayout {
                                 spacing: 4px;
@@ -189,6 +185,109 @@ export component VLine inherits Rectangle {
                         alignment: center;
                         for pl in team: Mini { p: pl; }
                     }
+                }
+            }
+        }
+    }
+}
+
+component PastAct inherits Rectangle {
+    in property <Perf> f;
+    height: 46px;
+    border-radius: 8px;
+    background: pa.hover ? Theme.panel2 : transparent;
+    HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout { alignment: center; Pic { url: f.icon; width: 30px; height: 30px; fit: ImageFit.contain; } }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Num { text: f.title; font-size: 14px; horizontal-alignment: left; }
+            Small { text: f.sub; font-size: 12.5px; }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Num { text: f.right; font-size: 14px; color: Theme.tone(f.tone); horizontal-alignment: right; }
+            Small { text: f.right-sub; font-size: 12.5px; horizontal-alignment: right; }
+        }
+    }
+    pa := Press {
+        ring-radius: 8px;
+        accessible-role: button; accessible-label: f.sub;
+        clicked => { Act.act(f.route); }
+    }
+}
+
+component ArmPic inherits Rectangle {
+    in property <VWeapon> w;
+    if w.icon != "": Pic {
+        x: 0px;
+        url: w.icon;
+        width: w.agent ? self.height : root.width;
+        height: root.height;
+        fit: ImageFit.contain;
+        radius: w.agent ? 8px : 0px;
+    }
+    if w.icon == "": Rectangle {
+        x: 0px;
+        width: self.height;
+        height: root.height;
+        border-radius: 8px;
+        background: Theme.panel2;
+        Text { text: "•"; color: Theme.muted; }
+    }
+}
+
+component VArms inherits VerticalLayout {
+    horizontal-stretch: 1;
+    spacing: 12px;
+    property <[length]> widths: [80px, 52px, 56px, 98px, 68px];
+    if Data.vprofile.weapons-empty: Card {
+        min-height: 54px;
+        Small { x: 16px; text: @tr("Aucune élimination sur ces parties."); font-size: 14px; }
+    }
+    if !Data.vprofile.weapons-empty: HorizontalLayout {
+        spacing: 12px;
+        for w in Data.vprofile.arms-top: Card {
+            horizontal-stretch: 1;
+            min-width: 150px;
+            VerticalLayout {
+                padding: 16px;
+                spacing: 10px;
+                HorizontalLayout { alignment: start; ArmPic { w: w; width: 120px; height: 38px; } }
+                T { text: w.label; font-size: 15px; font-weight: 700; }
+                HorizontalLayout {
+                    spacing: 20px;
+                    alignment: start;
+                    for s in [{ v: w.kills, l: @tr("Éliminations") }, { v: w.hs, l: "HS" }]: VerticalLayout {
+                        Num { text: s.v; font-size: 20px; font-weight: 700; horizontal-alignment: left; }
+                        Small { text: s.l; font-size: 13px; }
+                    }
+                }
+            }
+        }
+    }
+    if !Data.vprofile.weapons-empty: Card {
+        min-height: wc.preferred-height;
+        wc := VerticalLayout {
+            padding: 14px;
+            HorizontalLayout {
+                height: 34px;
+                spacing: 8px;
+                Small { text: @tr("Arme"); font-size: 13px; horizontal-stretch: 1; vertical-alignment: center; }
+                Small { text: @tr("Éliminations"); width: 90px; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+                for l[i] in [@tr("Mort par"), "HS", "ADR", @tr("Élim. / manche"), @tr("Plus loin")]: Small { text: l; width: root.widths[i]; font-size: 13px; horizontal-alignment: right; vertical-alignment: center; }
+            }
+            for w in Data.vprofile.weapons: Rectangle {
+                height: 50px;
+                Rectangle { y: 0px; height: 1px; background: Theme.line-soft; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    VerticalLayout { alignment: center; ArmPic { w: w; width: 90px; height: 28px; } }
+                    T { text: w.label; font-weight: 600; font-size: 14.5px; horizontal-stretch: 1; min-width: 74px; vertical-alignment: center; }
+                    Num { text: w.kills; width: 90px; font-size: 15px; font-weight: 700; horizontal-alignment: right; vertical-alignment: center; }
+                    for c[i] in w.cells: Num { text: c; width: root.widths[i]; font-size: 14.5px; horizontal-alignment: right; vertical-alignment: center; }
                 }
             }
         }
@@ -409,6 +508,15 @@ export component VProfileView inherits Rectangle {
                             }
                         }
                     }
+                    if Data.vprofile.past.length > 0: Card {
+                        VerticalLayout {
+                            padding: 16px;
+                            padding-bottom: 8px;
+                            spacing: 4px;
+                            CardTitle { text: @tr("Actes précédents"); }
+                            for f in Data.vprofile.past: PastAct { f: f; }
+                        }
+                    }
                     if Data.vprofile.hits.length == 3: Card {
                         VerticalLayout {
                             padding: 16px;
@@ -451,7 +559,7 @@ export component VProfileView inherits Rectangle {
                             LpChart { lp: Data.vprofile.rr; }
                         }
                     }
-                    Card {
+                    if !Data.vprofile.ids-loading: Card {
                         VerticalLayout {
                             padding: 16px;
                             spacing: 6px;
@@ -491,46 +599,7 @@ export component VProfileView inherits Rectangle {
                             }
                         }
                     }
-                    if !Data.vprofile.ids-loading && Data.vprofile.empty == "" && Data.vprofile.tab == "armes": Card {
-                        min-height: wc.preferred-height;
-                        wc := VerticalLayout {
-                            padding: 14px;
-                            spacing: 4px;
-                            if Data.vprofile.weapons-empty: Small { text: @tr("Aucune élimination sur ces parties."); font-size: 14px; }
-                            for w in Data.vprofile.weapons: HorizontalLayout {
-                                spacing: 14px;
-                                height: 50px;
-                                Rectangle {
-                                    width: 120px;
-                                    if w.icon != "": Pic {
-                                        x: 0px;
-                                        url: w.icon;
-                                        width: w.agent ? 30px : 110px;
-                                        height: 30px;
-                                        y: 10px;
-                                        fit: ImageFit.contain;
-                                        radius: w.agent ? 8px : 0px;
-                                    }
-                                    if w.icon == "": Rectangle {
-                                        x: 0px;
-                                        y: 10px;
-                                        width: 30px;
-                                        height: 30px;
-                                        border-radius: 8px;
-                                        background: Theme.panel2;
-                                        Text { text: w.label.character-count > 0 ? "•" : ""; color: Theme.muted; }
-                                    }
-                                }
-                                T { text: w.label; width: 150px; font-weight: 700; font-size: 15px; }
-                                VerticalLayout {
-                                    alignment: center;
-                                    Bar { value: w.value; thick: 6px; }
-                                }
-                                Small { text: w.kills; width: 130px; font-size: 13.5px; }
-                                Num { text: w.part; width: 52px; font-size: 14px; color: Theme.muted; horizontal-alignment: right; }
-                            }
-                        }
-                    }
+                    if !Data.vprofile.ids-loading && Data.vprofile.empty == "" && Data.vprofile.tab == "armes": VArms { }
                     if !Data.vprofile.ids-loading && Data.vprofile.empty == "" && (Data.vprofile.tab == "economie" || Data.vprofile.tab == "agents" || Data.vprofile.tab == "roles" || Data.vprofile.tab == "cartes" || Data.vprofile.tab == "avec"): Table {
                         cols: Data.vprofile.cols;
                         rows: Data.vprofile.table;
@@ -637,6 +706,11 @@ export component VMatchView inherits Rectangle {
                         spacing: 30px;
                         alignment: start;
                         for s in Data.vmatch.quick: StatBox { s: s; }
+                    }
+                    if Data.vmatch.badges.length > 0: HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        for b in Data.vmatch.badges: Em { text: b; fg: #ffd36b; }
                     }
                 }
             }
@@ -945,6 +1019,7 @@ component VLiveForm inherits Rectangle {
             }
             Num { text: root.p.net == "–" ? "" : " " + root.p.net; font-size: 12.5px; color: Theme.tone(root.p.net-tone); horizontal-stretch: 1; }
         }
+        if root.p.kd != "–": Small { text: "HS " + root.p.hs + ", K/D " + root.p.kd; font-size: 11.5px; }
     }
 }
 
@@ -1215,7 +1290,6 @@ component VLiveHead inherits Rectangle {
                                 Text { text: Data.vlive.side; font-size: 15.5px; font-weight: 700; color: root.tint; vertical-alignment: center; }
                             }
                         }
-                        if Data.vlive.turn != "": Text { text: Data.vlive.turn; font-size: 14px; font-weight: 600; color: Theme.text; vertical-alignment: center; }
                     }
                     Small { text: Data.vlive.text; font-size: 13px; }
                 }
@@ -1420,6 +1494,32 @@ export component VOverlayCard inherits Card {
     }
 }
 
+component VLiveArms inherits VerticalLayout {
+    padding-top: 18px;
+    spacing: 12px;
+    HorizontalLayout {
+        CardTitle { text: @tr("Ton équipement"); horizontal-stretch: 1; }
+        Ghost { label: @tr("Tout voir"); a11y: @tr("Voir tout ton équipement"); clicked => { Act.act(Data.vlive.arms-key); } }
+    }
+    HorizontalLayout {
+        height: 116px;
+        spacing: 12px;
+        for g in Data.vlive.arms: Rectangle {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            min-width: 0px;
+            border-radius: 14px;
+            background: Theme.panel;
+            border-width: 1px;
+            border-color: Theme.line-soft;
+            clip: true;
+            Pic { x: 12px; y: 10px; width: parent.width - 24px; height: 54px; url: g.pic; fit: ImageFit.contain; }
+            T { x: 12px; y: 70px; width: parent.width - 24px; height: 18px; text: g.name; font-size: 13px; font-weight: 600; overflow: elide; }
+            Small { x: 12px; y: 89px; width: parent.width - 24px; height: 16px; text: g.gun; font-size: 12px; overflow: elide; }
+        }
+    }
+}
+
 export component VLiveView inherits Rectangle {
     property <bool> duel: root.width >= 1380px && Data.vlive.teams.length == 2;
     Page {
@@ -1428,6 +1528,21 @@ export component VLiveView inherits Rectangle {
         VerticalLayout {
             spacing: 14px;
             VLiveHead { }
+            if Data.vlive.tips.length > 0: HorizontalLayout {
+                spacing: 12px;
+                for t in Data.vlive.tips: Card {
+                    horizontal-stretch: 1;
+                    preferred-width: 0px;
+                    min-width: 0px;
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 5px;
+                        alignment: start;
+                        T { text: t.title; font-size: 14.5px; font-weight: 700; wrap: word-wrap; }
+                        Small { text: t.sub; font-size: 13.5px; wrap: word-wrap; }
+                    }
+                }
+            }
             if Data.vlive.picks.length > 0: HorizontalLayout {
                 height: 34px;
                 padding-left: 14px;
@@ -1457,6 +1572,7 @@ export component VLiveView inherits Rectangle {
                 for team in Data.vlive.teams: VLiveTeamCard { team: team; compact: root.width < 1000px; }
             }
         }
+        if Data.vlive.arms.length > 0: VLiveArms { }
         Rectangle { height: 16px; }
         VOverlayCard { }
     }

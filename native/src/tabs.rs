@@ -225,11 +225,13 @@ fn label(a: &App, route: &str) -> (String, String, String) {
         "offerts" => (tr!("Jeux offerts", "Free games").into(), String::new(), crate::GIFT.into()),
         "nouveautes" => (tr!("Nouveautés", "What's new").into(), String::new(), crate::STAR.into()),
         "match" | "v-match" => (tr!("Partie", "Game").into(), String::new(), crate::LIVE.into()),
+        "w-jeu" => ("Call of Duty".into(), String::new(), crate::HOME.into()),
+        "w-arme" => (tr!("Arme", "Weapon").into(), String::new(), crate::AIM.into()),
         "reglages" => {
             let sub = crate::SETTINGS_NAV.iter().find(|x| Some(&x.0) == parts.get(1)).filter(|x| x.0 != "general");
             (sub.map(|x| x.1.get()).unwrap_or(tr!("Paramètres", "Settings")).into(), String::new(), sub.map(|x| x.2).unwrap_or(GEAR).into())
         }
-        _ => ["lol", "valo", "tft", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "echecs", "tetrio", "spire", "pubg"]
+        _ => ["lol", "valo", "tft", "deadlock", "fortnite", "cs2", "apex", "rivals", "dota", "rocket", "echecs", "tetrio", "spire", "pubg", "cod"]
             .iter()
             .flat_map(|g| nav(g).iter())
             .find(|x| x.0 == page)
