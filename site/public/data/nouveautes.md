@@ -1,3 +1,17 @@
+## 0.7.7, 29 décembre 2026
+
+### L'accueil s'ouvre tout de suite
+Au lancement, l'écran de bienvenue est là dès la première image, sans montrer l'app avant. Il affiche aussi ton personnage préféré, tes victoires et ta journée. Entrée ou Échap le ferme.
+
+### Tes dernières parties restent visibles, jeu fermé
+Kairo garde tes parties VALORANT, League et TFT à l'ouverture du jeu et après chaque partie, même si tu n'ouvres pas ton profil. Pour Deadlock, Dota 2, Marvel Rivals, Fortnite et PUBG, il relit tes stats deux minutes après la fermeture du jeu. Sur VALORANT, si le jeu est fermé, un bouton permet de connecter ton compte Riot.
+
+### Les images de la page ouverte passent en premier
+Quand tu quittes une page pleine d'images, comme la boutique Fortnite, la page suivante n'attend plus derrière elle.
+
+### Tout rentre dans une petite fenêtre
+Sous une certaine largeur, l'interface se réduit toute seule. Les filtres, les colonnes et les noms ne sont plus coupés à droite.
+
 ## 0.7.6, 29 décembre 2026
 
 ### Des armes Call of Duty plus belles
