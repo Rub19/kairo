@@ -20,6 +20,9 @@ assert.equal((await call("stats-cs2?" + id, { STEAM_KEY: "secret" })).status, 20
 assert.ok(!seen[0][0].includes("secret") && seen[0][1].headers["x-webapi-key"] === "secret");
 assert.equal((await call("steam-bans?ids=bad", { STEAM_KEY: "secret" })).status, 400);
 assert.equal((await call("steam-bans?ids=76561198000000001", { STEAM_KEY: "secret" })).status, 200);
+assert.equal((await call("stats-fortnite-v3?name=Ninja&span=custom&start=bad&end=2026-12-12", { FORTNITE_KEY: "secret" })).status, 400);
+assert.equal((await call("stats-fortnite-v3?name=Ninja&span=custom&start=2026-12-10&end=2026-12-12", { FORTNITE_KEY: "secret" })).status, 200);
+assert.ok(seen.at(-1)[0].includes("/beta/stats/br/v3") && seen.at(-1)[0].includes("startTime=2026-12-10"));
 seen.length = 1;
 reply = () => Response.json([{ aid: "12", name: "Autre" }]);
 assert.equal((await call("stats-rivals?name=" + encodeURIComponent("a/../b"))).status, 404);

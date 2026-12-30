@@ -1,3 +1,9 @@
+## 0.8.3, 30 décembre 2026
+
+### Fortnite Stats V3 Beta
+<!-- f-stats -->
+Kairo passe au relais Fortnite-API Stats V3 Beta (/api/stats-fortnite-v3, sans clé utilisateur, avec repli V2 automatique) : fenêtres 7 jours et 30 jours en plus de Cette saison et Depuis tes débuts, détail des playlists (Solo, Duo, Trio, Section, Zéro construction, Reload), résumés séparés Classé / Arène et Tournois, et historique du Passe de combat par saison.
+
 ## 0.8.2, 30 décembre 2026
 
 ### Discord Rich Presence et résumés Boutique / Missions VALORANT

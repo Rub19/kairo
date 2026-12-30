@@ -194,6 +194,14 @@ const API = {
     return relay(env, "STEAM_KEY", STEAM + "ISteamUser/GetPlayerBans/v1/", { steamids: raw.join(",") }, "x-webapi-key");
   }],
   "stats-fortnite": [600, (q, env) => relay(env, "FORTNITE_KEY", "https://fortnite-api.com/v2/stats/br/v2", { name: word(q, "name", NAME), accountType: one(q, "plat", ["epic", "psn", "xbl"], "epic"), timeWindow: one(q, "span", ["lifetime", "season"], "lifetime") }, "authorization")],
+  "stats-fortnite-v3": [600, (q, env) => {
+    const query = { name: word(q, "name", NAME), accountType: one(q, "plat", ["epic", "psn", "xbl"], "epic"), timeWindow: one(q, "span", ["lifetime", "season", "custom"], "lifetime") };
+    if (query.timeWindow === "custom") {
+      query.startTime = word(q, "start", /^\d{4}-\d{2}-\d{2}$/);
+      query.endTime = word(q, "end", /^\d{4}-\d{2}-\d{2}$/);
+    }
+    return relay(env, "FORTNITE_KEY", "https://fortnite-api.com/beta/stats/br/v3", query, "authorization");
+  }],
   "stats-apex": [600, (q, env) => relay(env, "APEX_KEY", "https://api.apexlegendsstatus.com/bridge", { player: word(q, "name", NAME), platform: one(q, "plat", ["PC", "PS4", "X1"], "PC") }, "authorization")],
   "stats-pubg": [1800, (q, env) => {
     const [name, plat] = [word(q, "name", PUBG_NAME), one(q, "plat", PLATS, "steam")];

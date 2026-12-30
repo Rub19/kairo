@@ -5,6 +5,13 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 14 — 0.8.3 : Fortnite Stats V3 Beta)
+- **Relais Cloudflare** (`site/worker.js`, `site/tools/test.mjs`) : ajout de `/api/stats-fortnite-v3` (`lifetime`, `season`, `custom` avec `start`/`end`), vérifié en direct sur la vraie structure JSON V3 (`b63b3552-7b18-4a8f-ab07-3b2cf981f6df`).
+- **Kairo Desktop** (`native/src/jeux_stats.rs`) : parseur `fortnite_v3()` complet avec repli V2 automatique, onglets `Depuis tes débuts` / `Cette saison` / `30 jours` / `7 jours`, cartes de modes (Solo, Duo, Trio, Section, Zéro const., Reload), répartition par périphérique, historique du Passe de combat multi-saisons, Top 12 playlists détaillées, et bloc séparé Arène & Tournois. Test unitaire `fortnite_v3_and_v2_compatibility`.
+- **Release `v0.8.2`** publiée sur GitHub (`https://github.com/Rub19/kairo/releases/tag/v0.8.2`).
+- **Kairo iOS (`e7f5731`)** : CI **Xcode 27 + Xcode 26** 100 % verte (`58/58` tests passés), captures vérifiées (`valo-boutique.png` / `valo-boutique-clair.png`).
+- **Version `0.8.3`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
+
 ### 30 décembre 2026 (lot 13 — 0.8.2 : Discord Rich Presence avec rond map + résumés Boutique/Missions + refonte iOS)
 - **Discord Rich Presence** (`native/src/discord.rs`) : affichage épuré `VALORANT · Abyss` / `Reyna · 9–11`, rang dans `large_text`, et icône ronde de la carte (`small_image` = `map_info.mini`, fallback `listViewIcon`).
 - **VALORANT Boutique / Missions** (`native/src/valo_compte.rs`) : résumé du nombre de souhaits et de jours d'historique dans Boutique, et compteur/XP des missions hebdomadaires en attente (`QueuedWeeklyMissions`).

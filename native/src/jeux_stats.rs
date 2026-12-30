@@ -22,6 +22,7 @@ pub struct StatsState {
     busy: bool,
     edit: bool,
     recent: bool,
+    fn_span: String,
     plat: String,
     msg: String,
     seq: u64,
@@ -378,12 +379,20 @@ fn sources(st: &StatsState) -> Vec<Source> {
             }
         }
         ("fortnite", _, Some(k)) => {
-            let span = if st.recent { "season" } else { "lifetime" };
-            json("joueur", format!("stats:fn:{}:{}:{span}", acc.plat, acc.name), address("https://fortnite-api.com/v2/stats/br/v2", &[("name", acc.name.as_str()), ("accountType", acc.plat.as_str()), ("timeWindow", span)]), Some(("Authorization", k.clone())), true);
+            let (win, start, end) = fn_window(&st.fn_span);
+            let mut q = vec![("name", acc.name.as_str()), ("accountType", acc.plat.as_str()), ("timeWindow", win)];
+            if let (Some(s), Some(e)) = (start.as_deref(), end.as_deref()) {
+                q.extend([("startTime", s), ("endTime", e)]);
+            }
+            json("joueur", format!("stats:fn3:{}:{}:{win}:{}:{}", acc.plat, acc.name, start.as_deref().unwrap_or(""), end.as_deref().unwrap_or("")), address("https://fortnite-api.com/beta/stats/br/v3", &q), Some(("Authorization", k.clone())), true);
         }
         ("fortnite", _, None) if st.ready() => {
-            let span = if st.recent { "season" } else { "lifetime" };
-            json("joueur", format!("stats:fn:{}:{}:{span}", acc.plat, acc.name), address(&format!("{RELAY}fortnite"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str()), ("span", span)]), None, true);
+            let (win, start, end) = fn_window(&st.fn_span);
+            let mut q = vec![("name", acc.name.as_str()), ("plat", acc.plat.as_str()), ("span", win)];
+            if let (Some(s), Some(e)) = (start.as_deref(), end.as_deref()) {
+                q.extend([("start", s), ("end", e)]);
+            }
+            json("joueur", format!("stats:fn3:{}:{}:{win}:{}:{}", acc.plat, acc.name, start.as_deref().unwrap_or(""), end.as_deref().unwrap_or("")), address(&format!("{RELAY}fortnite-v3"), &q), None, true);
         }
         ("apex", _, None) if st.ready() => json("joueur", format!("stats:apex:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}apex"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str())]), None, true),
         ("rivals", _, _) if st.ready() => {
@@ -697,9 +706,10 @@ fn learn(st: &StatsState) {
     let game = st.game.as_str();
     let Some(who) = owner(game).filter(|_| st.who.is_none() && st.other.is_none() && !st.data.contains_key("recherche")) else { return };
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
-    if game == "fortnite" && !st.recent {
-        let all = &get("joueur")["data"]["stats"]["all"]["overall"];
-        crate::annee::totals(game, &who, [num(&all["matches"]) as i64, num(&all["wins"]) as i64]);
+    if game == "fortnite" && st.fn_span.is_empty() {
+        let d = &get("joueur")["data"];
+        let (m, w) = fn_totals(d);
+        crate::annee::totals(game, &who, [m, w]);
         return;
     }
     crate::annee::learn(game, &who, past(game, &get).into_iter().filter(|p| p.0.at > 0).collect());
@@ -1059,18 +1069,255 @@ fn dota(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, now: i
     }).collect());
 }
 
-fn fn_line(title: &str, v: &Value) -> Option<GsLine> {
-    let (n, wins) = (num(&v["matches"]), num(&v["wins"]));
-    (n > 0.0).then(|| GsLine { title: ss(title), sub: ss(format!("{}, {}", count(n, tr!("partie", "game")), count(wins, tr!("victoire", "win")))), value: ss(d2(num(&v["kd"]))), note: ss("K/D"), tone: good(num(&v["kd"]) >= 1.0), ..Default::default() })
+fn fn_window(span: &str) -> (&'static str, Option<String>, Option<String>) {
+    let today = chrono::Utc::now().date_naive();
+    match span {
+        "season" => ("season", None, None),
+        "7" => ("custom", Some((today - chrono::Duration::days(7)).format("%Y-%m-%d").to_string()), Some(today.format("%Y-%m-%d").to_string())),
+        "30" => ("custom", Some((today - chrono::Duration::days(30)).format("%Y-%m-%d").to_string()), Some(today.format("%Y-%m-%d").to_string())),
+        _ => ("lifetime", None, None),
+    }
 }
 
-fn fortnite(out: &mut GsData, v: &Value, recent: bool) {
+fn fn_br_summary(d: &Value) -> Option<&Value> {
+    list(&d["battleRoyale"]["summary"]).find(|s| s["family"] == "br")
+}
+
+fn fn_totals(d: &Value) -> (i64, i64) {
+    if let Some(s) = fn_br_summary(d) {
+        let o = &s["overall"];
+        return (num(&o["matchesPlayed"]) as i64, num(&o["wins"]) as i64);
+    }
+    let o = &d["stats"]["all"]["overall"];
+    (num(&o["matches"]) as i64, num(&o["wins"]) as i64)
+}
+
+fn fn_line(title: &str, v: &Value) -> Option<GsLine> {
+    let n = num(&v["matches"]).max(num(&v["matchesPlayed"]));
+    let wins = num(&v["wins"]);
+    let kd = if v["calculated"]["kd"].is_number() { num(&v["calculated"]["kd"]) } else { num(&v["kd"]) };
+    (n > 0.0).then(|| GsLine { title: ss(title), sub: ss(format!("{}, {}", count(n, tr!("partie", "game")), count(wins, tr!("victoire", "win")))), value: ss(d2(kd)), note: ss("K/D"), tone: good(kd >= 1.0), ..Default::default() })
+}
+
+fn fn_playlist(raw: &str, family: &str) -> String {
+    let s = raw.to_lowercase().replace("playlist_", "");
+    if s == "defaultsolo" { return "Solo".into(); }
+    if s == "defaultduo" { return "Duo".into(); }
+    if s == "defaultsquad" { return tr!("Section", "Squad").into(); }
+    if s == "trios" { return "Trio".into(); }
+    let mut parts: Vec<&str> = vec![];
+    if family == "br_arena" || s.contains("habanero") {
+        parts.push(tr!("Classé / Arène", "Ranked / Arena"));
+    } else if s.contains("showdown") || s.contains("tournament") {
+        parts.push(tr!("Tournoi", "Tournament"));
+    }
+    if s.contains("blastberry") { parts.push("Reload"); }
+    if s.contains("nobuild") { parts.push(tr!("Zéro const.", "Zero Build")); }
+    if s.contains("50v50") {
+        parts.push("50v50");
+    } else if s.contains("solo") {
+        parts.push("Solo");
+    } else if s.contains("duo") {
+        parts.push("Duo");
+    } else if s.contains("trio") {
+        parts.push("Trio");
+    } else if s.contains("squad") {
+        parts.push(tr!("Section", "Squad"));
+    }
+    if parts.is_empty() {
+        let pretty = s.replace('_', " ");
+        return pretty.chars().take(1).map(|c| c.to_ascii_uppercase()).chain(pretty.chars().skip(1)).collect();
+    }
+    parts.join(" · ")
+}
+
+fn fn_group_key(raw: &str, family: &str) -> Option<&'static str> {
+    if family != "br" {
+        return None;
+    }
+    let s = raw.to_lowercase();
+    if s.contains("showdown") || s.contains("tournament") {
+        return None;
+    }
+    if s.contains("blastberry") {
+        return Some("reload");
+    }
+    if s.contains("nobuild") {
+        return Some("nobuild");
+    }
+    if s.contains("defaultsolo") {
+        Some("solo")
+    } else if s.contains("defaultduo") {
+        Some("duo")
+    } else if s.contains("trios") {
+        Some("trio")
+    } else if s.contains("defaultsquad") {
+        Some("squad")
+    } else {
+        None
+    }
+}
+
+fn fortnite_v3(out: &mut GsData, d: &Value, span: &str) {
+    let mut bp_rows: Vec<&Value> = list(&d["battlePass"]).collect();
+    bp_rows.sort_by(|a, b| num(&b["season"]).total_cmp(&num(&a["season"])));
+    if let Some(cur) = bp_rows.iter().find(|b| b["isCurrent"].as_bool() == Some(true)).or(bp_rows.first()) {
+        let lvl = num(&cur["level"]) as i64;
+        if lvl > 0 {
+            let ch = num(&cur["chapter"]) as i64;
+            let cs = num(&cur["chapterSeason"]) as i64;
+            out.rank = ss(tf!("Niveau {}", "Level {}", fr(lvl)));
+            out.rank_sub = ss(if ch > 0 && cs > 0 { tf!("Passe Ch. {ch} S. {cs}", "Pass Ch. {ch} S. {cs}") } else { tr!("Passe de combat", "Battle pass").into() });
+        }
+    }
+    let Some(br) = fn_br_summary(d) else {
+        (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie trouvée", "No games found")), ss(if !span.is_empty() { tr!("Rien sur cette période. Essaie depuis tes débuts.", "Nothing in this period. Try all time.") } else { tr!("Ce compte n'a pas encore de stats en Battle Royale.", "This account has no Battle Royale stats yet.") }));
+        return;
+    };
+    let o = &br["overall"];
+    let calc = &o["calculated"];
+    let n = num(&o["matchesPlayed"]);
+    if n < 1.0 {
+        (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie trouvée", "No games found")), ss(if !span.is_empty() { tr!("Rien sur cette période. Essaie depuis tes débuts.", "Nothing in this period. Try all time.") } else { tr!("Ce compte n'a pas encore de stats en Battle Royale.", "This account has no Battle Royale stats yet.") }));
+        return;
+    }
+    let wins = num(&o["wins"]);
+    let kills = num(&o["kills"]);
+    let wr = if calc["winRate"].is_number() { num(&calc["winRate"]) / 100.0 } else { wins / n };
+    let deaths = if calc["deaths"].is_number() { num(&calc["deaths"]) } else { (n - wins).max(0.0) };
+    let kd = if calc["kd"].is_number() { num(&calc["kd"]) } else { kills / deaths.max(1.0) };
+    let kpm = if calc["killsPerMatch"].is_number() { num(&calc["killsPerMatch"]) } else { kills / n };
+    out.sub = ss(tf!("{}, {} heures de jeu", "{}, {} hours played", count(n, tr!("partie", "game")), fr((num(&o["minutesPlayed"]) / 60.0) as i64)));
+    out.score = crate::score::badge(&[crate::score::part(wr, 0.05), crate::score::part(kd, 1.0), crate::score::part(kpm, 1.5)]);
+    out.big = stat(fr(wins as i64), if wins >= 2.0 { tr!("Tops 1", "Wins") } else { tr!("Top 1", "Win") }, 0);
+    out.stats = ms(vec![stat(pct1(wr), tr!("de victoires", "win rate"), 0), stat(d2(kd), "K/D", good(kd >= 1.0)), stat(fr(kills as i64), "Kills", 0), stat(d1(kpm), tr!("Kills par partie", "Kills per game"), 0), stat(fr(num(&o["playersOutlived"]) as i64), tr!("Joueurs battus", "Players beaten"), 0)]);
+    let mut grouped: HashMap<&'static str, (f64, f64, f64, f64)> = HashMap::new();
+    let mut by_playlist: HashMap<String, (f64, f64, f64, bool)> = HashMap::new();
+    let (mut arena_m, mut arena_w, mut arena_k) = (0.0, 0.0, 0.0);
+    let (mut tourn_m, mut tourn_w, mut tourn_k) = (0.0, 0.0, 0.0);
+    for e in list(&d["battleRoyale"]["entries"]) {
+        let fam = text(&e["family"]);
+        let raw = text(&e["playlist"]);
+        let (em, ew, ek) = (num(&e["matchesPlayed"]), num(&e["wins"]), num(&e["kills"]));
+        if em <= 0.0 {
+            continue;
+        }
+        let low_p = raw.to_lowercase();
+        let is_arena = fam == "br_arena" || low_p.contains("habanero");
+        let is_tourn = low_p.contains("showdown") || low_p.contains("tournament");
+        if is_arena {
+            arena_m += em;
+            arena_w += ew;
+            arena_k += ek;
+        } else if is_tourn {
+            tourn_m += em;
+            tourn_w += ew;
+            tourn_k += ek;
+        }
+        if let Some(gk) = fn_group_key(raw, fam) {
+            let good_top = num(&e["top10"]).max(num(&e["top5"])).max(num(&e["top3"]));
+            let slot = grouped.entry(gk).or_default();
+            *slot = (slot.0 + em, slot.1 + ew, slot.2 + ek, slot.3 + good_top);
+        }
+        let label = fn_playlist(raw, fam);
+        let slot = by_playlist.entry(label).or_insert((0.0, 0.0, 0.0, is_arena || is_tourn));
+        *slot = (slot.0 + em, slot.1 + ew, slot.2 + ek, slot.3);
+    }
+    let titles = [("solo", "Solo"), ("duo", "Duo"), ("trio", "Trio"), ("squad", tr!("Section", "Squad")), ("nobuild", tr!("Zéro const.", "Zero Build")), ("reload", "Reload")];
+    let mut modes: Vec<(f64, GsMode)> = titles
+        .iter()
+        .filter_map(|(k, title)| {
+            let &(gm, gw, gk, gt) = grouped.get(k)?;
+            if gm < 1.0 {
+                return None;
+            }
+            let gwr = gw / gm;
+            let gkd = gk / (gm - gw).max(1.0);
+            Some((gm, GsMode { art: Default::default(), game: Default::default(), title: ss(title), sub: ss(count(gm, tr!("partie", "game"))), value: ss(fr(gw as i64)), label: ss(tf!("tops 1, soit {}", "wins, or {}", pct1(gwr))), tone: 0, bar: (gt / gm).clamp(0.0, 1.0) as f32, stats: ms(vec![stat(fr(gt as i64), tr!("Top placements", "Top finishes"), 0), stat(d2(gkd), "K/D", 0), stat(fr(gk as i64), "Kills", 0)]) }))
+        })
+        .collect();
+    modes.sort_by(|x, y| y.0.total_cmp(&x.0));
+    out.modes = ms(modes.into_iter().take(6).map(|m| m.1).collect());
+    let pads: Vec<GsLine> = list(&br["inputs"])
+        .filter_map(|x| {
+            let name = match text(&x["input"]) {
+                "keyboardMouse" => tr!("Clavier et souris", "Keyboard and mouse"),
+                "gamepad" => tr!("Manette", "Controller"),
+                "touch" => tr!("Écran tactile", "Touchscreen"),
+                other => other,
+            };
+            fn_line(name, x)
+        })
+        .collect();
+    let mut left_lists = vec![];
+    if !pads.is_empty() {
+        left_lists.push(GsList { title: ss(tr!("Selon ta façon de jouer", "By input device")), note: ss(""), lines: ms(pads) });
+    }
+    let bp_lines: Vec<GsLine> = bp_rows
+        .iter()
+        .take(10)
+        .filter_map(|b| {
+            let lvl = num(&b["level"]) as i64;
+            if lvl <= 0 {
+                return None;
+            }
+            let (ch, cs, prog) = (num(&b["chapter"]) as i64, num(&b["chapterSeason"]) as i64, num(&b["progress"]) as i64);
+            let title = if ch > 0 && cs > 0 { tf!("Chapitre {ch} · Saison {cs}", "Chapter {ch} · Season {cs}") } else { tf!("Saison {}", "Season {}", num(&b["season"]) as i64) };
+            let sub = if b["isCurrent"].as_bool() == Some(true) { tr!("En cours", "Current") } else { "" };
+            Some(GsLine { title: ss(title), sub: ss(sub), value: ss(tf!("Niv. {lvl}", "Lv. {lvl}")), note: ss(format!("{prog} %")), ..Default::default() })
+        })
+        .collect();
+    if !bp_lines.is_empty() {
+        left_lists.push(GsList { title: ss(tr!("Passe de combat par saison", "Battle pass by season")), note: ss(tr!("Historique de tes saisons (Stats V3).", "Your season history (Stats V3).")), lines: ms(bp_lines) });
+    }
+    out.left = ms(left_lists);
+    let mut right_lists = vec![];
+    let mut comp_lines = vec![];
+    if let Some(ar) = list(&d["battleRoyale"]["summary"]).find(|s| s["family"] == "br_arena") {
+        let m = num(&ar["overall"]["matchesPlayed"]).max(arena_m);
+        if m > 0.0 {
+            let w = num(&ar["overall"]["wins"]).max(arena_w);
+            let k = num(&ar["overall"]["kills"]).max(arena_k);
+            let kd_s = if k > 0.0 { d2(k / (m - w).max(1.0)) } else { "-".into() };
+            comp_lines.push(GsLine { title: ss(tr!("Classé / Arène", "Ranked / Arena")), sub: ss(format!("{}, {}", count(m, tr!("partie", "game")), count(w, tr!("victoire", "win")))), value: ss(kd_s), note: ss("K/D"), ..Default::default() });
+        }
+    } else if arena_m > 0.0 {
+        comp_lines.push(GsLine { title: ss(tr!("Classé / Arène", "Ranked / Arena")), sub: ss(format!("{}, {}", count(arena_m, tr!("partie", "game")), count(arena_w, tr!("victoire", "win")))), value: ss(d2(arena_k / (arena_m - arena_w).max(1.0))), note: ss("K/D"), ..Default::default() });
+    }
+    if tourn_m > 0.0 {
+        comp_lines.push(GsLine { title: ss(tr!("Tournois (Showdown)", "Tournaments (Showdown)")), sub: ss(format!("{}, {}", count(tourn_m, tr!("partie", "game")), count(tourn_w, tr!("victoire", "win")))), value: ss(d2(tourn_k / (tourn_m - tourn_w).max(1.0))), note: ss("K/D"), ..Default::default() });
+    }
+    if !comp_lines.is_empty() {
+        right_lists.push(GsList { title: ss(tr!("Arène et tournois", "Arena and tournaments")), note: ss(""), lines: ms(comp_lines) });
+    }
+    let mut pls: Vec<(String, f64, f64, f64)> = by_playlist.into_iter().map(|(k, v)| (k, v.0, v.1, v.2)).collect();
+    pls.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let pl_lines: Vec<GsLine> = pls
+        .into_iter()
+        .take(12)
+        .map(|(name, pm, pw, pk)| {
+            let pkd = pk / (pm - pw).max(1.0);
+            GsLine { title: ss(name), sub: ss(format!("{}, {}", count(pm, tr!("partie", "game")), count(pw, tr!("victoire", "win")))), value: ss(d2(pkd)), note: ss("K/D"), tone: good(pkd >= 1.0), ..Default::default() }
+        })
+        .collect();
+    if !pl_lines.is_empty() {
+        right_lists.push(GsList { title: ss(tr!("Playlists détaillées", "Playlist breakdown")), note: ss(tr!("Top 12 des modes les plus joués.", "Top 12 most played playlists.")), lines: ms(pl_lines) });
+    }
+    out.right = ms(right_lists);
+    out.note = ss(tr!("Données Fortnite-API Stats V3 Beta (playlists, arène, tournois et historique du passe de combat).", "Data from Fortnite-API Stats V3 Beta (playlists, arena, tournaments and battle pass history)."));
+}
+
+fn fortnite(out: &mut GsData, v: &Value, span: &str) {
     let d = &v["data"];
-    out.periods = ms(vec![opt("gs-span:", tr!("Depuis tes débuts", "All time"), !recent), opt("gs-span:30", tr!("Cette saison", "This season"), recent)]);
+    out.periods = ms(vec![opt("gs-span:", tr!("Depuis tes débuts", "All time"), span.is_empty()), opt("gs-span:season", tr!("Cette saison", "This season"), span == "season"), opt("gs-span:30", tr!("30 jours", "30 days"), span == "30"), opt("gs-span:7", tr!("7 jours", "7 days"), span == "7")]);
     if !d.is_object() {
         return;
     }
     out.name = ss(text(&d["account"]["name"]));
+    if d["battleRoyale"].is_object() || d["battlePass"].is_array() {
+        fortnite_v3(out, d, span);
+        return;
+    }
     let level = num(&d["battlePass"]["level"]);
     if level > 0.0 {
         out.rank = ss(tf!("Niveau {}", "Level {}", fr(level as i64)));
@@ -1080,7 +1327,7 @@ fn fortnite(out: &mut GsData, v: &Value, recent: bool) {
     let o = &all["overall"];
     let n = num(&o["matches"]);
     if n < 1.0 {
-        (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie trouvée", "No games found")), ss(if recent { tr!("Rien pour cette saison. Regarde depuis tes débuts.", "Nothing this season. Try all time.") } else { tr!("Ce compte n'a pas encore de stats en Battle Royale.", "This account has no Battle Royale stats yet.") }));
+        (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie trouvée", "No games found")), ss(if !span.is_empty() { tr!("Rien pour cette saison. Regarde depuis tes débuts.", "Nothing this season. Try all time.") } else { tr!("Ce compte n'a pas encore de stats en Battle Royale.", "This account has no Battle Royale stats yet.") }));
         return;
     }
     out.sub = ss(tf!("{}, {} heures de jeu", "{}, {} hours played", count(n, tr!("partie", "game")), fr((num(&o["minutesPlayed"]) / 60.0) as i64)));
@@ -1498,7 +1745,7 @@ fn build(st: &StatsState) -> GsData {
     out.avatar = ss(text(&steam["avatar"]));
     match game {
         "deadlock" => deadlock(&mut out, &get, st.recent, now_ms()),
-        "fortnite" => fortnite(&mut out, &get("joueur"), st.recent),
+        "fortnite" => fortnite(&mut out, &get("joueur"), &st.fn_span),
         "dota" if st.data.contains_key("recherche") => dota_search(&mut out, &get("recherche")),
         "dota" => {
             dota(&mut out, &get, st.recent, now_ms());
@@ -1641,6 +1888,9 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 a.gs.plat = p.into();
                 render(a);
             } else if let Some(s) = key.strip_prefix("gs-span:") {
+                if game == "fortnite" {
+                    a.gs.fn_span = s.into();
+                }
                 a.gs.recent = !s.is_empty();
                 if ["fortnite", "dota"].contains(&game.as_str()) {
                     open_as(a, &game, who, other);
@@ -1748,7 +1998,7 @@ mod tests {
     fn fortnite_modes() {
         let m = json!({"matches": 100, "wins": 10, "winRate": 10.0, "kd": 1.5, "kills": 135, "killsPerMatch": 1.35, "minutesPlayed": 600, "top10": 40});
         let mut out = GsData::default();
-        fortnite(&mut out, &json!({"data": {"account": {"name": "Joueur"}, "battlePass": {"level": 42}, "stats": {"all": {"overall": m, "solo": m, "duo": null}, "gamepad": {"overall": m}, "touch": null}}}), false);
+        fortnite(&mut out, &json!({"data": {"account": {"name": "Joueur"}, "battlePass": {"level": 42}, "stats": {"all": {"overall": m, "solo": m, "duo": null}, "gamepad": {"overall": m}, "touch": null}}}), "");
         assert_eq!((out.name.as_str(), out.rank.as_str(), out.big.value.as_str(), out.modes.row_count(), out.left.row_count()), ("Joueur", "Niveau 42", "10", 1, 1));
     }
 
@@ -1806,5 +2056,52 @@ mod tests {
         counter_strike(&mut own, &|_: &str| Arc::new(Value::Null), &[p]);
         assert_eq!((own.big.value.as_str(), own.games.row_data(0).unwrap().score.as_str(), own.right.row_count()), ("2,00", "13 à 7", 1));
         assert_eq!(hours(&json!({"response": {"games": [{"appid": 730, "playtime_forever": 6000}]}}), 730), Some((100.0, 0.0)));
+    }
+
+    #[test]
+    fn fortnite_v3_and_v2_compatibility() {
+        let v3 = json!({
+            "data": {
+                "account": {"name": "Ninja"},
+                "battleRoyale": {
+                    "summary": [
+                        {
+                            "family": "br",
+                            "overall": {"kills": 200, "matchesPlayed": 50, "minutesPlayed": 600, "wins": 10, "playersOutlived": 1500, "calculated": {"deaths": 40, "kd": 5.0, "winRate": 20.0, "killsPerMatch": 4.0}},
+                            "inputs": [{"input": "keyboardMouse", "matchesPlayed": 50, "wins": 10, "kills": 200, "calculated": {"kd": 5.0}}]
+                        },
+                        {
+                            "family": "br_arena",
+                            "overall": {"matchesPlayed": 13}
+                        }
+                    ],
+                    "entries": [
+                        {"family": "br", "playlist": "playlist_defaultsolo", "input": "keyboardMouse", "matchesPlayed": 30, "wins": 6, "kills": 120, "top10": 15},
+                        {"family": "br", "playlist": "playlist_nobuildbr_duo", "input": "keyboardMouse", "matchesPlayed": 15, "wins": 3, "kills": 60, "top5": 8},
+                        {"family": "br", "playlist": "playlist_showdownalt_duos", "input": "keyboardMouse", "matchesPlayed": 5, "wins": 1, "kills": 20}
+                    ]
+                },
+                "battlePass": [
+                    {"season": 42, "chapter": 7, "chapterSeason": 4, "isCurrent": true, "level": 37, "progress": 4},
+                    {"season": 41, "chapter": 7, "chapterSeason": 3, "isCurrent": false, "level": 22, "progress": 56}
+                ]
+            }
+        });
+        let mut out3 = GsData::default();
+        fortnite(&mut out3, &v3, "");
+        assert_eq!(out3.name.as_str(), "Ninja");
+        assert_eq!(out3.big.value.as_str(), "10");
+        assert!(out3.rank.contains("37"));
+        assert_eq!(out3.periods.row_count(), 4);
+        assert_eq!(out3.modes.row_count(), 2);
+        assert_eq!(out3.left.row_count(), 2);
+        assert_eq!(out3.right.row_count(), 2);
+        assert_eq!(fn_totals(&v3["data"]), (50, 10));
+        let (win, s, e) = fn_window("7");
+        assert!(win == "custom" && s.is_some() && e.is_some());
+        let v2 = json!({"data": {"account": {"name": "Old"}, "battlePass": {"level": 12}, "stats": {"all": {"overall": {"matches": 20, "wins": 2, "winRate": 10.0, "kd": 1.5, "kills": 27, "killsPerMatch": 1.35, "minutesPlayed": 240, "playersOutlived": 800}, "solo": {"matches": 20, "wins": 2, "winRate": 10.0, "kd": 1.5, "kills": 27, "top10": 8}}}}});
+        let mut out2 = GsData::default();
+        fortnite(&mut out2, &v2, "season");
+        assert_eq!((out2.name.as_str(), out2.big.value.as_str(), out2.modes.row_count()), ("Old", "2", 1));
     }
 }
