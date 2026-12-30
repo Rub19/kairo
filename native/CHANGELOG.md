@@ -1,3 +1,9 @@
+## 0.8.7, 30 décembre 2026
+
+### Refonte complète de la page Nouveautés
+<!-- reglages/general -->
+La page Nouveautés a été entièrement redessinée pour plus de symétrie et de lisibilité : cartes pleine largeur parfaitement alignées, pastilles Nouveau / Amélioration / Correctif centrées sans texte coupé, filtre des jeux sur une ligne dédiée sans débordement, hero compact de 102 px, navigation Précédente / Suivante corrigée, indicateur Installée uniquement sur la version active et badges/logos corrigés (priorité au titre et logo Kairo uniforme).
+
 ## 0.8.6, 30 décembre 2026
 
 ### Nouvelle page Nouveautés

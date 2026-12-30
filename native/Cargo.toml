@@ -1,6 +1,6 @@
 [package]
 name = "ethra"
-version = "0.8.6"
+version = "0.8.7"
 edition = "2021"
 
 [[bin]]
@@ -41,6 +41,5 @@ debug = 0
 [profile.release]
 opt-level = "s"
 lto = "thin"
-codegen-units = 1
 strip = true
 panic = "abort"

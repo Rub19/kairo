@@ -8,7 +8,18 @@ component Logo inherits Rectangle {
     width: root.size;
     height: root.size;
     if root.game != "": GameMark { game: root.game; size: root.size; }
-    if root.game == "": Image { source: Data.logo; width: 100%; height: 100%; }
+    if root.game == "": Rectangle {
+        border-radius: root.size * 0.26;
+        background: #0d111c;
+        border-width: 1px;
+        border-color: Theme.ink.with-alpha(0.1);
+        Image {
+            source: Data.logo;
+            width: root.size * 0.68;
+            height: root.size * 0.68;
+            image-fit: contain;
+        }
+    }
 }
 
 component Pill inherits Rectangle {
@@ -16,15 +27,16 @@ component Pill inherits Rectangle {
     in property <color> ink: Theme.muted;
     in property <color> fill: Theme.panel2;
     in property <bool> dot: false;
-    height: 22px;
-    width: row.preferred-width + 16px;
     border-radius: 999px;
     background: root.fill;
     border-width: 1px;
-    border-color: root.ink.with-alpha(0.22);
-    row := HorizontalLayout {
-        x: 8px;
-        spacing: 5px;
+    border-color: root.ink.with-alpha(0.24);
+    height: 24px;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
         alignment: center;
         if root.dot: VerticalLayout {
             alignment: center;
@@ -41,59 +53,49 @@ component Pill inherits Rectangle {
             font-weight: 600;
             color: root.ink;
             vertical-alignment: center;
+            horizontal-alignment: center;
         }
     }
 }
 
-component TagPill inherits Rectangle {
-    in property <string> label;
+component TagPill inherits Pill {
     in property <int> tone;
-    property <color> ink: root.tone == 1 ? Theme.teal : root.tone == 2 ? Theme.accent : root.tone == 3 ? Theme.bad-soft : Theme.muted;
-    visible: root.label != "";
-    height: 22px;
-    width: pill.width;
-    pill := Pill {
-        label: root.label;
-        ink: root.ink;
-        fill: root.ink.with-alpha(0.11);
-        dot: true;
-    }
+    ink: root.tone == 1 ? Theme.teal : root.tone == 2 ? (Theme.light ? #3563d8 : #7aa8ff) : root.tone == 3 ? Theme.bad-soft : Theme.muted;
+    fill: root.ink.with-alpha(0.12);
+    dot: true;
 }
 
 component CatChip inherits Rectangle {
     in property <Opt> o;
-    height: 32px;
-    min-width: row.preferred-width + 22px;
-    border-radius: 999px;
-    background: root.o.on ? Theme.text : p.hover ? Theme.panel2 : Theme.panel;
-    border-width: 1px;
-    border-color: root.o.on ? Theme.text : p.hover ? Theme.line : Theme.line-soft;
+    height: 34px;
+    horizontal-stretch: 0;
+    border-radius: 9px;
+    background: root.o.on ? Theme.text : p.hover ? Theme.panel2 : transparent;
     accessible-role: button;
     accessible-label: root.o.label;
     accessible-checkable: true;
     accessible-checked: root.o.on;
     accessible-action-default => { Act.act(root.o.key); }
     animate background { duration: Motion.fast; }
-    animate border-color { duration: Motion.fast; }
-    p := Press { ring-radius: 999px; clicked => { Act.act(root.o.key); } }
-    row := HorizontalLayout {
-        padding-left: 11px;
-        padding-right: 11px;
-        spacing: 6px;
+    p := Press { ring-radius: 9px; clicked => { Act.act(root.o.key); } }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 7px;
         alignment: center;
         Text {
             text: root.o.label;
             font-size: 13px;
-            font-weight: root.o.on ? 600 : 500;
+            font-weight: root.o.on ? 700 : 500;
             color: root.o.on ? Theme.bg : p.hover ? Theme.text : Theme.muted;
             vertical-alignment: center;
         }
         if root.o.sub != "": Text {
             text: root.o.sub;
             font-family: Theme.num;
-            font-size: 12px;
+            font-size: 12.5px;
             font-weight: 600;
-            color: root.o.on ? Theme.bg.with-alpha(0.72) : Theme.muted.with-alpha(0.8);
+            color: root.o.on ? Theme.bg.with-alpha(0.68) : Theme.muted.with-alpha(0.75);
             vertical-alignment: center;
         }
     }
@@ -101,12 +103,12 @@ component CatChip inherits Rectangle {
 
 component GameChip inherits Rectangle {
     in property <Opt> o;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background: root.o.on ? Theme.accent.with-alpha(0.14) : p.hover ? Theme.panel2 : Theme.panel;
-    border-width: root.o.on ? 1.5px : 1px;
-    border-color: root.o.on ? Theme.accent : p.hover ? Theme.line : Theme.line-soft;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: root.o.on ? Theme.accent.with-alpha(0.16) : p.hover ? Theme.panel2 : transparent;
+    border-width: 1px;
+    border-color: root.o.on ? Theme.accent : p.hover ? Theme.line : transparent;
     accessible-role: button;
     accessible-label: root.o.label;
     accessible-checkable: true;
@@ -114,12 +116,12 @@ component GameChip inherits Rectangle {
     accessible-action-default => { Act.act(root.o.key); }
     animate border-color { duration: Motion.fast; }
     animate background { duration: Motion.fast; }
-    p := Press { ring-radius: 10px; clicked => { Act.act(root.o.key); } }
+    p := Press { ring-radius: 8px; clicked => { Act.act(root.o.key); } }
     Logo {
-        x: (parent.width - 24px) / 2;
-        y: (parent.height - 24px) / 2;
+        x: 5px;
+        y: 5px;
         game: root.o.icon;
-        size: 24px;
+        size: 20px;
         opacity: root.o.on || p.hover ? 1 : 0.72;
     }
 }
@@ -127,25 +129,25 @@ component GameChip inherits Rectangle {
 component TryBtn inherits Rectangle {
     in property <string> label;
     callback clicked;
-    height: 30px;
-    width: row.preferred-width + 20px;
+    height: 32px;
+    horizontal-stretch: 0;
     border-radius: 8px;
-    background: p.hover ? Theme.accent : Theme.accent.with-alpha(0.11);
+    background: p.hover ? Theme.accent : Theme.panel2;
     border-width: 1px;
-    border-color: p.hover ? Theme.accent : Theme.accent.with-alpha(0.28);
+    border-color: p.hover ? Theme.accent : Theme.line;
     animate background { duration: Motion.xfast; }
     animate border-color { duration: Motion.xfast; }
     p := Press { ring-radius: 8px; clicked => { root.clicked(); } }
-    row := HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
-        spacing: 5px;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 11px;
+        spacing: 6px;
         alignment: center;
         Text {
             text: root.label;
             font-size: 12.5px;
             font-weight: 600;
-            color: p.hover ? Theme.on-accent : Theme.accent;
+            color: p.hover ? Theme.on-accent : Theme.text;
             vertical-alignment: center;
         }
         Path {
@@ -155,7 +157,7 @@ component TryBtn inherits Rectangle {
             viewbox-width: 16;
             viewbox-height: 16;
             commands: "M3 8h9M8 4l4 4-4 4";
-            stroke: p.hover ? Theme.on-accent : Theme.accent;
+            stroke: p.hover ? Theme.on-accent : Theme.muted;
             stroke-width: 1.8px;
             stroke-line-cap: round;
             stroke-line-join: round;
@@ -168,80 +170,74 @@ component RailItem inherits Rectangle {
     in property <Opt> o;
     in property <bool> first-line: false;
     in property <bool> last-line: false;
-    in property <bool> installed: false;
+    property <bool> is-installed: root.o.label == Data.news.installed-ver;
     height: 44px;
-    border-radius: 10px;
-    background: root.o.on ? Theme.accent.with-alpha(0.13) : p.hover ? Theme.panel2 : transparent;
-    animate background { duration: Motion.fast; }
+    border-radius: 9px;
+    background: root.o.on ? Theme.panel2 : p.hover ? Theme.panel2.with-alpha(0.55) : transparent;
+    border-width: root.o.on ? 1px : 0px;
+    border-color: Theme.line;
     accessible-role: button;
     accessible-label: root.o.label;
     accessible-checkable: true;
     accessible-checked: root.o.on;
     accessible-action-default => { Act.act(root.o.key); }
-    p := Press { ring-radius: 10px; clicked => { Act.act(root.o.key); } }
-    if root.o.on: Rectangle {
-        x: 0px;
-        y: 10px;
-        width: 3px;
-        height: parent.height - 20px;
-        border-radius: 2px;
-        background: Theme.accent;
-    }
+    animate background { duration: Motion.fast; }
+    p := Press { ring-radius: 9px; clicked => { Act.act(root.o.key); } }
     if !root.first-line: Rectangle {
-        x: 19px;
+        x: 15px;
         y: 0px;
         width: 1px;
         height: parent.height / 2;
-        background: Theme.line;
+        background: Theme.line-soft;
     }
     if !root.last-line: Rectangle {
-        x: 19px;
+        x: 15px;
         y: parent.height / 2;
         width: 1px;
         height: parent.height / 2;
-        background: Theme.line;
+        background: Theme.line-soft;
     }
     Rectangle {
-        x: root.o.on ? 14.5px : 15.5px;
+        x: root.o.on ? 10.5px : 11.5px;
         y: (parent.height - (root.o.on ? 10px : 8px)) / 2;
         width: root.o.on ? 10px : 8px;
         height: root.o.on ? 10px : 8px;
         border-radius: 5px;
-        background: root.o.on ? Theme.accent : root.installed ? Theme.teal : Theme.panel;
-        border-width: root.o.on || root.installed ? 0px : 1.5px;
+        background: root.o.on ? Theme.accent : root.is-installed ? Theme.teal : Theme.panel;
+        border-width: root.o.on || root.is-installed ? 0px : 1.5px;
         border-color: Theme.line;
     }
     HorizontalLayout {
-        padding-left: 34px;
+        padding-left: 30px;
         padding-right: 10px;
-        spacing: 6px;
-        alignment: start;
+        spacing: 8px;
         VerticalLayout {
             alignment: center;
             horizontal-stretch: 1;
-            spacing: 0px;
+            spacing: 1px;
             Text {
                 text: root.o.label;
                 font-family: Theme.num;
-                font-size: 15.5px;
-                font-weight: root.o.on ? 700 : 600;
+                font-size: 15px;
+                font-weight: root.o.on || root.is-installed ? 700 : 600;
                 color: root.o.on ? Theme.text : p.hover ? Theme.text : Theme.muted;
                 overflow: elide;
             }
-            if root.o.sub != "": Text {
-                text: root.o.sub;
+            Text {
+                text: root.is-installed ? @tr("Installée") : root.o.sub;
                 font-size: 11px;
-                color: root.installed ? Theme.teal : Theme.muted.with-alpha(0.78);
+                color: root.is-installed ? Theme.teal : Theme.muted.with-alpha(0.72);
                 overflow: elide;
             }
         }
         if root.o.icon != "": VerticalLayout {
             alignment: center;
+            horizontal-stretch: 0;
             Rectangle {
                 height: 20px;
                 width: max(24px, cnt.preferred-width + 10px);
                 border-radius: 6px;
-                background: root.o.on ? Theme.accent.with-alpha(0.2) : Theme.panel2;
+                background: root.o.on ? Theme.accent.with-alpha(0.18) : Theme.bg.with-alpha(0.6);
                 cnt := Text {
                     text: root.o.icon;
                     font-family: Theme.num;
@@ -259,40 +255,34 @@ component RailItem inherits Rectangle {
 component NewsTile inherits Rectangle {
     in property <NewsBlock> b;
     in property <bool> show-ver: false;
-    border-radius: 16px;
+    border-radius: 14px;
     background: Theme.panel;
     border-width: 1px;
-    border-color: p.hover && root.b.route != "" ? Theme.accent.with-alpha(0.45) : Theme.line-soft;
+    border-color: p.hover && root.b.route != "" ? Theme.line : Theme.line-soft;
     animate border-color { duration: Motion.fast; }
     p := Press {
         enabled: root.b.route != "";
-        ring-radius: 16px;
+        ring-radius: 14px;
         clicked => { Act.act("try:" + root.b.route); }
     }
     HorizontalLayout {
-        padding: 20px;
+        padding-left: 20px;
+        padding-right: 20px;
+        padding-top: 18px;
+        padding-bottom: 18px;
         spacing: 16px;
         VerticalLayout {
             alignment: start;
-            Rectangle {
-                width: 42px;
-                height: 42px;
-                border-radius: 12px;
-                background: Theme.panel2;
-                border-width: 1px;
-                border-color: Theme.line-soft;
-                Logo {
-                    x: 7px;
-                    y: 7px;
-                    game: root.b.game;
-                    size: 28px;
-                }
+            padding-top: 2px;
+            Logo {
+                game: root.b.game;
+                size: 38px;
             }
         }
         VerticalLayout {
             alignment: start;
             horizontal-stretch: 1;
-            spacing: 7px;
+            spacing: 6px;
             HorizontalLayout {
                 alignment: start;
                 spacing: 8px;
@@ -306,13 +296,10 @@ component NewsTile inherits Rectangle {
                         color: Theme.muted;
                     }
                 }
-                if root.show-ver && root.b.version != "": VerticalLayout {
-                    alignment: center;
-                    Pill {
-                        label: "v" + root.b.version;
-                        ink: Theme.muted;
-                        fill: Theme.panel2;
-                    }
+                if root.show-ver && root.b.version != "": Pill {
+                    label: "v" + root.b.version;
+                    ink: Theme.muted;
+                    fill: Theme.panel2;
                 }
             }
             Text {
@@ -324,17 +311,17 @@ component NewsTile inherits Rectangle {
             }
             if root.b.text != "": Text {
                 text: root.b.text;
-                font-size: 13.75px;
+                font-size: 13.5px;
                 color: Theme.muted;
                 wrap: word-wrap;
             }
-            if root.b.route != "": HorizontalLayout {
-                alignment: start;
-                padding-top: 6px;
-                TryBtn {
-                    label: @tr("Essayer");
-                    clicked => { Act.act("try:" + root.b.route); }
-                }
+        }
+        if root.b.route != "": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            TryBtn {
+                label: @tr("Essayer");
+                clicked => { Act.act("try:" + root.b.route); }
             }
         }
     }
@@ -343,50 +330,52 @@ component NewsTile inherits Rectangle {
 component ReleaseHero inherits Rectangle {
     in property <NewsRelease> r;
     in property <bool> show-nav: false;
-    border-radius: 20px;
+    height: 102px;
+    border-radius: 16px;
     background: Theme.panel;
     border-width: 1px;
-    border-color: root.r.latest ? Theme.accent.with-alpha(0.32) : Theme.line-soft;
+    border-color: Theme.line-soft;
     clip: true;
     Rectangle {
-        background: @linear-gradient(125deg, Theme.accent.with-alpha(root.r.latest ? 0.16 : 0.08) 0%, Theme.accent.with-alpha(0.0) 58%);
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(120deg, Theme.accent.with-alpha(root.r.latest ? 0.13 : 0.06) 0%, Theme.accent.with-alpha(0) 52%);
     }
     HorizontalLayout {
-        padding: 24px;
-        spacing: 20px;
-        VerticalLayout {
-            alignment: center;
-            spacing: 8px;
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 18px;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 18px;
             horizontal-stretch: 1;
-            HorizontalLayout {
-                alignment: start;
-                spacing: 8px;
-                if root.r.latest: Pill { label: @tr("Dernière version"); ink: Theme.accent; fill: Theme.accent.with-alpha(0.14); dot: true; }
-                if root.r.installed: Pill { label: @tr("Installée"); ink: Theme.teal; fill: Theme.teal.with-alpha(0.13); dot: true; }
-                VerticalLayout {
-                    alignment: center;
-                    Small { text: root.r.date; font-size: 13px; }
-                }
+            Num {
+                text: "v" + root.r.version;
+                font-size: 46px;
+                font-weight: 700;
+                color: Theme.text;
+                horizontal-stretch: 0;
+                vertical-alignment: center;
             }
-            HorizontalLayout {
-                alignment: start;
-                spacing: 14px;
-                Num {
-                    text: "v" + root.r.version;
-                    font-size: 46px;
-                    font-weight: 700;
-                    color: Theme.text;
-                    horizontal-alignment: left;
-                    horizontal-stretch: 0;
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    if root.r.latest: Pill { label: @tr("Dernière version"); ink: Theme.accent; fill: Theme.accent.with-alpha(0.13); dot: true; }
+                    if root.r.installed: Pill { label: @tr("Installée"); ink: Theme.teal; fill: Theme.teal.with-alpha(0.13); dot: true; }
                 }
-                VerticalLayout {
-                    alignment: end;
-                    padding-bottom: 8px;
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 8px;
+                    Small { text: root.r.date; font-size: 13px; }
+                    Small { text: "·"; font-size: 13px; }
                     Text {
                         text: root.r.count;
-                        font-size: 14.5px;
+                        font-size: 13px;
                         font-weight: 600;
-                        color: Theme.muted;
+                        color: Theme.text.with-alpha(0.82);
                     }
                 }
             }
@@ -396,11 +385,11 @@ component ReleaseHero inherits Rectangle {
             spacing: 8px;
             VerticalLayout {
                 alignment: center;
-                if Data.news.next-key != "": Ghost { label: Data.news.next-label; clicked => { Act.act(Data.news.next-key); } }
+                if Data.news.prev-key != "": Ghost { label: Data.news.prev-label; clicked => { Act.act(Data.news.prev-key); } }
             }
             VerticalLayout {
                 alignment: center;
-                if Data.news.prev-key != "": Ghost { label: Data.news.prev-label; clicked => { Act.act(Data.news.prev-key); } }
+                if Data.news.next-key != "": Ghost { label: Data.news.next-label; clicked => { Act.act(Data.news.next-key); } }
             }
         }
     }
@@ -409,20 +398,20 @@ component ReleaseHero inherits Rectangle {
 component ReleaseHead inherits HorizontalLayout {
     in property <NewsRelease> r;
     spacing: 12px;
-    padding-top: 8px;
-    padding-bottom: 4px;
+    padding-top: 10px;
+    padding-bottom: 2px;
     VerticalLayout {
         alignment: center;
         Rectangle {
-            width: 10px;
-            height: 10px;
-            border-radius: 5px;
-            background: root.r.installed ? Theme.teal : Theme.accent;
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: root.r.installed ? Theme.teal : Theme.muted;
         }
     }
     Num {
         text: "v" + root.r.version;
-        font-size: 24px;
+        font-size: 22px;
         font-weight: 700;
         color: Theme.text;
         horizontal-stretch: 0;
@@ -430,10 +419,6 @@ component ReleaseHead inherits HorizontalLayout {
     if root.r.installed: VerticalLayout {
         alignment: center;
         Pill { label: @tr("Installée"); ink: Theme.teal; fill: Theme.teal.with-alpha(0.13); dot: true; }
-    }
-    if root.r.latest: VerticalLayout {
-        alignment: center;
-        Pill { label: @tr("Dernière"); ink: Theme.accent; fill: Theme.accent.with-alpha(0.14); dot: true; }
     }
     VerticalLayout {
         alignment: center;
@@ -449,19 +434,23 @@ component ReleaseHead inherits HorizontalLayout {
     }
     if Data.news.all-mode: VerticalLayout {
         alignment: center;
-        p := Rectangle {
+        Rectangle {
             height: 26px;
-            width: tx.preferred-width + 16px;
+            horizontal-stretch: 0;
             border-radius: 7px;
             background: tp.hover ? Theme.panel2 : transparent;
             tp := Press { ring-radius: 7px; clicked => { Act.act("news:" + root.r.version); } }
-            tx := Text {
-                text: @tr("Voir seule");
-                font-size: 12px;
-                font-weight: 600;
-                color: tp.hover ? Theme.accent : Theme.muted;
-                vertical-alignment: center;
-                horizontal-alignment: center;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                alignment: center;
+                Text {
+                    text: @tr("Voir seule");
+                    font-size: 12px;
+                    font-weight: 600;
+                    color: tp.hover ? Theme.accent : Theme.muted;
+                    vertical-alignment: center;
+                }
             }
         }
     }
@@ -470,57 +459,34 @@ component ReleaseHead inherits HorizontalLayout {
 component ReleaseSection inherits VerticalLayout {
     in property <NewsRelease> r;
     in property <bool> featured: false;
-    in property <bool> wide: true;
     in property <bool> show-ver: false;
-    spacing: 14px;
+    spacing: 12px;
     if root.featured: ReleaseHero { r: root.r; show-nav: !Data.news.all-mode; }
     if !root.featured: ReleaseHead { r: root.r; }
-    if root.r.single || !root.wide: VerticalLayout {
-        spacing: 12px;
+    VerticalLayout {
+        spacing: 10px;
         for b in root.r.items: NewsTile { b: b; show-ver: root.show-ver; }
-    }
-    if !root.r.single && root.wide: HorizontalLayout {
-        spacing: 14px;
-        VerticalLayout {
-            alignment: start;
-            spacing: 14px;
-            horizontal-stretch: 1;
-            preferred-width: 0px;
-            for b[i] in root.r.items: VerticalLayout {
-                if mod(i, 2) == 0: NewsTile { b: b; show-ver: root.show-ver; }
-            }
-        }
-        VerticalLayout {
-            alignment: start;
-            spacing: 14px;
-            horizontal-stretch: 1;
-            preferred-width: 0px;
-            for b[i] in root.r.items: VerticalLayout {
-                if mod(i, 2) == 1: NewsTile { b: b; show-ver: root.show-ver; }
-            }
-        }
     }
 }
 
 export component NewsView inherits Rectangle {
-    property <bool> show-rail: root.width >= 960px;
-    property <bool> two-col: root.width >= 1040px;
+    property <bool> show-rail: root.width >= 940px;
     Page {
         width: 100%;
         height: 100%;
-        max-w: 1320px;
+        max-w: 1160px;
         top-key: Data.news.version;
         VerticalLayout {
-            spacing: 18px;
+            spacing: 20px;
             HorizontalLayout {
                 spacing: 16px;
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    spacing: 4px;
+                    spacing: 3px;
                     Text {
                         text: @tr("Nouveautés");
                         font-family: Theme.num;
-                        font-size: 30px;
+                        font-size: 32px;
                         font-weight: 700;
                         color: Theme.text;
                     }
@@ -542,29 +508,29 @@ export component NewsView inherits Rectangle {
                         Select {
                             options: Data.news.versions;
                             label: @tr("Versions");
-                            list-width: 260px;
-                            min-width: 170px;
+                            list-width: 240px;
+                            min-width: 160px;
                         }
                     }
                 }
             }
             HorizontalLayout {
-                spacing: 22px;
+                spacing: 24px;
                 alignment: start;
                 if root.show-rail: VerticalLayout {
-                    width: 236px;
+                    width: 232px;
                     alignment: start;
                     Card {
                         VerticalLayout {
                             padding: 10px;
                             spacing: 2px;
                             Rectangle {
-                                height: 38px;
-                                border-radius: 10px;
+                                height: 36px;
+                                border-radius: 9px;
                                 background: Data.news.all-mode ? Theme.text : ap.hover ? Theme.panel2 : transparent;
                                 accessible-role: button;
                                 accessible-label: @tr("Toutes les versions");
-                                ap := Press { ring-radius: 10px; clicked => { Act.act("news-all"); } }
+                                ap := Press { ring-radius: 9px; clicked => { Act.act("news-all"); } }
                                 HorizontalLayout {
                                     padding-left: 12px;
                                     padding-right: 12px;
@@ -578,7 +544,7 @@ export component NewsView inherits Rectangle {
                                         viewbox-height: 16;
                                         commands: "M2.5 4h11M2.5 8h11M2.5 12h7";
                                         stroke: Data.news.all-mode ? Theme.bg : Theme.muted;
-                                        stroke-width: 1.6px;
+                                        stroke-width: 1.7px;
                                         stroke-line-cap: round;
                                         fill: transparent;
                                     }
@@ -586,42 +552,57 @@ export component NewsView inherits Rectangle {
                                         text: @tr("Toutes les versions");
                                         font-size: 13px;
                                         font-weight: 600;
-                                        color: Data.news.all-mode ? Theme.bg : ap.hover ? Theme.text : Theme.text;
+                                        color: Data.news.all-mode ? Theme.bg : Theme.text;
                                         vertical-alignment: center;
                                     }
                                 }
                             }
-                            Rectangle { height: 6px; }
+                            Rectangle {
+                                height: 1px;
+                                background: Theme.line-soft;
+                            }
+                            Rectangle { height: 4px; }
                             for v[i] in Data.news.versions: RailItem {
                                 o: v;
                                 first-line: i == 0;
                                 last-line: i == Data.news.versions.length - 1;
-                                installed: v.sub != "";
                             }
                         }
                     }
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;
-                    preferred-width: 0px;
-                    spacing: 20px;
+                    spacing: 16px;
                     alignment: start;
                     if Data.news.cats.length > 0 || Data.news.games.length > 2: Card {
+                        clip: true;
                         VerticalLayout {
-                            padding: 14px;
-                            spacing: 12px;
+                            padding-left: 10px;
+                            padding-right: 10px;
+                            padding-top: 8px;
+                            padding-bottom: 8px;
+                            spacing: 8px;
                             HorizontalLayout {
-                                spacing: 8px;
+                                spacing: 6px;
                                 alignment: start;
                                 for c in Data.news.cats: CatChip { o: c; }
                                 Rectangle { horizontal-stretch: 1; }
+                                if Data.news.games.length > 2 && Data.news.games.length <= 6: HorizontalLayout {
+                                    spacing: 4px;
+                                    alignment: end;
+                                    for g in Data.news.games: GameChip { o: g; }
+                                }
                                 if Data.news.has-filter: VerticalLayout {
                                     alignment: center;
                                     Ghost { label: @tr("Réinitialiser"); clicked => { Act.act("news-reset"); } }
                                 }
                             }
-                            if Data.news.games.length > 2: HorizontalLayout {
-                                spacing: 6px;
+                            if Data.news.games.length > 6: Rectangle {
+                                height: 1px;
+                                background: Theme.line-soft;
+                            }
+                            if Data.news.games.length > 6: HorizontalLayout {
+                                spacing: 4px;
                                 alignment: start;
                                 for g in Data.news.games: GameChip { o: g; }
                             }
@@ -636,7 +617,6 @@ export component NewsView inherits Rectangle {
                     for r[i] in Data.news.releases: ReleaseSection {
                         r: r;
                         featured: i == 0 && !Data.news.has-filter;
-                        wide: root.two-col;
                         show-ver: Data.news.query != "";
                     }
                     if Data.news.all-mode && Data.news.can-more: HorizontalLayout {
@@ -645,7 +625,7 @@ export component NewsView inherits Rectangle {
                         Ghost { label: Data.news.more-label; clicked => { Act.act("news-more"); } }
                     }
                     if !Data.news.all-mode && (Data.news.prev-key != "" || Data.news.next-key != ""): HorizontalLayout {
-                        padding-top: 6px;
+                        padding-top: 4px;
                         spacing: 12px;
                         if Data.news.prev-key != "": Ghost { label: Data.news.prev-label; clicked => { Act.act(Data.news.prev-key); } }
                         Rectangle { horizontal-stretch: 1; }

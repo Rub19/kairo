@@ -205,7 +205,7 @@ export struct PickerData { open: bool, choice: string, count: string, tabs: [Opt
 export struct GameCard { key: string, name: string, sub: string, art: string, on: bool }
 export struct NewsBlock { kind: int, title: string, text: string, route: string, game: string, game-name: string, version: string, tag: string, tag-tone: int }
 export struct NewsRelease { version: string, date: string, count: string, installed: bool, latest: bool, single: bool, items: [NewsBlock] }
-export struct NewsPage { version: string, date: string, count: string, total: string, installed: bool, latest: bool, all-mode: bool, query: string, has-filter: bool, empty: bool, prev-key: string, prev-label: string, next-key: string, next-label: string, can-more: bool, more-label: string, versions: [Opt], cats: [Opt], games: [Opt], releases: [NewsRelease] }
+export struct NewsPage { version: string, installed-ver: string, date: string, count: string, total: string, installed: bool, latest: bool, all-mode: bool, query: string, has-filter: bool, empty: bool, prev-key: string, prev-label: string, next-key: string, next-label: string, can-more: bool, more-label: string, versions: [Opt], cats: [Opt], games: [Opt], releases: [NewsRelease] }
 export struct JeuxCard { tag: string, image: string, title: string, sub: string, value: string, old: string, color: color, route: string }
 export struct JeuxGroup { title: string, route: string, cards: [JeuxCard], cols: int, tall: bool }
 export struct JeuxBar { label: string, value: string, part: float }

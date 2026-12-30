@@ -189,6 +189,9 @@ fn game_of_news(title: &str, text: &str, route: &str) -> &'static str {
     if let [one] = head[..] {
         return one;
     }
+    if route.starts_with("reglages/") {
+        return "";
+    }
     match body[..] {
         [one] if head.is_empty() => one,
         [] if head.is_empty() && !text.contains("jeux") && !["", "accueil", "semaine", "nouveautes", "reglages"].contains(&route.split('/').next().unwrap_or_default()) => {
@@ -210,6 +213,7 @@ fn joined(blocks: Vec<crate::NewsBlock>) -> Vec<crate::NewsBlock> {
     out
 }
 
+#[cfg(test)]
 fn columns(list: Vec<crate::NewsBlock>) -> [Vec<crate::NewsBlock>; 2] {
     let mut out = [vec![], vec![]];
     let mut tall = [0usize; 2];
@@ -222,14 +226,16 @@ fn columns(list: Vec<crate::NewsBlock>) -> [Vec<crate::NewsBlock>; 2] {
 }
 
 fn classify_news(title: &str, text: &str) -> (&'static str, i32) {
-    let s = format!("{} {}", title.to_lowercase(), text.to_lowercase());
-    if ["correctif", "corrig", "ne reste plus", "n'apparaît plus", "ne sont plus", "ne changent plus", "fix", "fixed", "bug"].iter().any(|w| s.contains(w)) {
-        (tr!("Correctif", "Fix"), 3)
-    } else if ["nouveau", "nouvelle", "ajout", "rejoignent", "désormais", "passe au relais", "new", "added", "joins", "upgrades to", "now displays", "now shows"].iter().any(|w| s.contains(w)) {
-        (tr!("Nouveau", "New"), 1)
-    } else {
-        (tr!("Amélioration", "Improvement"), 2)
-    }
+    let classify = |s: &str| -> Option<(&'static str, i32)> {
+        if ["correctif", "corrig", "ne reste plus", "n'apparaît plus", "ne sont plus", "ne changent plus", "fix", "fixed", "bug"].iter().any(|w| s.contains(w)) {
+            Some((tr!("Correctif", "Fix"), 3))
+        } else if ["nouveau", "nouvelle", "ajout", "rejoignent", "désormais", "passe au relais", "new", "added", "joins", "upgrades to", "now displays", "now shows"].iter().any(|w| s.contains(w)) {
+            Some((tr!("Nouveau", "New"), 1))
+        } else {
+            None
+        }
+    };
+    classify(&title.to_lowercase()).or_else(|| classify(&text.to_lowercase())).unwrap_or((tr!("Amélioration", "Improvement"), 2))
 }
 
 fn game_label(g: &str) -> &'static str {
@@ -294,7 +300,7 @@ fn render_news(a: &mut App) {
         .map(|p| crate::Opt {
             key: ss(format!("news:{}", p.0)),
             label: ss(&p.0),
-            sub: ss(if p.0 == VERSION { tr!("Installée", "Installed").to_string() } else { short_date(&p.1) }),
+            sub: ss(short_date(&p.1)),
             icon: ss(joined(p.2.clone()).len().to_string()),
             on: !all_mode && p.0 == version,
         })
@@ -406,6 +412,7 @@ fn render_news(a: &mut App) {
     };
     a.data().set_news(crate::NewsPage {
         version: ss(if all_mode { "all".to_string() } else { version.clone() }),
+        installed_ver: ss(VERSION),
         date: ss(active_rel.map(|p| p.1.as_str()).unwrap_or_default()),
         count: ss(news_count(matching_items)),
         total: ss(total_text),
@@ -662,7 +669,9 @@ mod tests {
         assert_eq!(clean_notes(""), "");
         assert_eq!(classify_news("Correctif comptes", "bug").1, 3);
         assert_eq!(classify_news("Quatre nouveaux jeux", "ajout").1, 1);
+        assert_eq!(classify_news("Nouvelle page Nouveautés", "Filtres (Nouveau, Amélioration, Correctif)").1, 1);
         assert_eq!(classify_news("Des armes plus belles", "plus de contraste").1, 2);
+        assert_eq!(game_of_news("Mémoire et cache disque allégés", "caches League et OP.GG", "reglages/apparence"), "");
         assert_eq!(short_date("30 décembre 2026"), "30 déc. 2026");
     }
 

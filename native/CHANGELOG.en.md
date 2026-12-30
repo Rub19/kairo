@@ -1,3 +1,9 @@
+## 0.8.7, December 30, 2026
+
+### Complete What's new page redesign
+<!-- reglages/general -->
+The What's new page has been fully redesigned for clean symmetry and readability: full-width evenly aligned cards, centered New / Improvement / Fix pills with zero clipping, dedicated game filter row without overflow, compact 102 px hero header, corrected Previous / Next navigation order, Installed indicator shown strictly on the active release, and fixed tag/logo detection (title priority and uniform Kairo badge).
+
 ## 0.8.6, December 30, 2026
 
 ### Redesigned What's new page
