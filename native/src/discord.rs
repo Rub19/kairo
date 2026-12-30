@@ -96,7 +96,7 @@ pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &st
     a
 }
 
-type Wanted = (String, String, Option<(String, String)>, String);
+type Wanted = (String, String, Option<(String, String)>, String, String, String);
 
 fn wanted(a: &App) -> Wanted {
     let lol = a.phase.clone().unwrap_or_default();
@@ -116,15 +116,18 @@ fn wanted(a: &App) -> Wanted {
             let x = d.agents.get(&me.agent.to_lowercase())?;
             Some((x.name.clone(), x.icon.clone()))
         });
+        let map = live.zip(a.valo.d.as_ref()).and_then(|(l, d)| d.maps.get(&l.map).map(|m| m.0.clone())).unwrap_or_default();
+        let rank = a.vself.as_ref().and_then(|p| a.valo.ranks.get(p)).filter(|r| r.tier > 2).zip(a.valo.d.as_ref()).and_then(|(r, d)| d.tiers.get(&r.tier).map(|t| t.name.clone())).unwrap_or_default();
         let score = live.and_then(|l| l.score).filter(|_| valo == "INGAME").map(|(x, y)| tf!("{x} à {y}", "{x} to {y}")).unwrap_or_default();
-        return (game, valo, agent, score);
+        return (game, valo, agent, score, map, rank);
     }
     let phase = lol;
     let busy = ["ChampSelect", "InProgress", "GameStart"].contains(&phase.as_str());
     let id = crate::ov_extra::lobby().list.iter().find(|p| p.me).map(|p| p.champ).filter(|c| *c > 0 && phase != "ChampSelect");
     let champ = id.filter(|_| busy).zip(a.d.as_ref()).and_then(|(id, d)| Some((d.champs.get(&id)?.name.clone(), crate::lol::img_champ(d, id))));
     let score = crate::overlay::now().filter(|_| champ.is_some()).map(|n| n.score).unwrap_or_default();
-    (game, phase, champ, score)
+    let rank = a.profile.ranks.get("RANKED_SOLO_5x5").map(|q| format!("{} {}", q.tier, q.division).trim().to_string()).unwrap_or_default();
+    (game, phase, champ, score, String::new(), rank)
 }
 
 fn may_ask(told: bool, hidden: bool, busy: bool) -> bool {
@@ -194,7 +197,7 @@ pub fn start() {
             STATE.store(if pipe.is_some() { 1 } else { 2 }, Ordering::SeqCst);
             let Some(p) = pipe.as_mut().filter(|_| last.as_ref() != Some(&now) || spoken != crate::lang::en()) else { continue };
             since = if last.is_none() || last.as_ref().is_some_and(|l: &Wanted| l.1 != now.1) { chrono::Local::now().timestamp() } else { since };
-            let act = activity(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, since);
+            let act = activity_rich(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, &now.4, &now.5, since);
             let msg = json!({"cmd": "SET_ACTIVITY", "nonce": since.to_string(), "args": {"pid": std::process::id(), "activity": act}});
             if p.write_all(&frame(1, &msg)).is_ok() && reply(p).is_some() {
                 last = Some(now);

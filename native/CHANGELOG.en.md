@@ -1,3 +1,9 @@
+## 0.8.1, December 30, 2026
+
+### Target benchmarks, rich Discord, economy and VALORANT Spike timer
+<!-- v-partie -->
+All 4 ready helpers from 0.8.0 are now wired into the UI: target benchmarks (win rate, CS/min, deaths, vision) in League Analysis, map and rank in Discord Rich Presence, next-round economy guidance and a manual 45 s Spike timer button on VALORANT Live game.
+
 ## 0.8.0, December 30, 2026
 
 ### CS2 ban alerts and improvement summary

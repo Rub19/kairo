@@ -567,8 +567,30 @@ fn progression(c: &Ctx, own: bool, out: &mut AnData) {
         })
         .collect();
     days.reverse();
+    let mut blocks = vec![];
     if days.len() > 1 {
-        out.blocks = ms(vec![block(tr!("Tes derniers jours", "Your last few days"), "", days)]);
+        blocks.push(block(tr!("Tes derniers jours", "Your last few days"), "", days));
+    }
+    let mut targets = vec![];
+    if let Some(wr) = avg(now.iter().map(|x| x.win as i32 as f64 * 100.0)) {
+        targets.push((tr!("Winrate (%)", "Win rate (%)").into(), wr, 52.0, true));
+    }
+    if let Some(cs) = avg(now.iter().map(|x| x.cs_min())) {
+        targets.push((tr!("CS/min", "CS/min").into(), cs, 6.5, true));
+    }
+    if let Some(d) = avg(now.iter().map(|x| x.stat("deaths"))) {
+        targets.push((tr!("Morts", "Deaths").into(), d, 5.0, false));
+    }
+    if let Some(v) = avg(now.iter().filter_map(|x| x.vision_min())) {
+        targets.push((tr!("Vision/min", "Vision/min").into(), v, 1.2, true));
+    }
+    let bench = bilan::benchmark_rows(&targets);
+    if !bench.is_empty() {
+        let bars: Vec<AnBar> = bench.into_iter().map(|l| AnBar { label: l.title, value: l.bar, text: l.value, sub: l.sub, tone: l.tone, ..Default::default() }).collect();
+        blocks.push(block(tr!("Toi vs repères cible", "You vs target benchmarks"), tr!("Comparaison sur tes dernières parties.", "Comparison on your recent games."), bars));
+    }
+    if !blocks.is_empty() {
+        out.blocks = ms(blocks);
     }
     let mut tables = vec![season_table(&season(&c.f, &c.st.lp))];
     if own {

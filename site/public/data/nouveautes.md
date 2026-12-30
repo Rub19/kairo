@@ -1,3 +1,8 @@
+## 0.8.1, 30 décembre 2026
+
+### Comparateur cible, Discord enrichi, économie et Spike VALORANT
+Les 4 fonctions prêtes en 0.8.0 sont maintenant branchées directement dans l'interface : repères cible (winrate, CS/min, morts, vision) dans Analyses sur League, carte et rang dans Discord Rich Presence, conseil d'économie de prochaine manche et bouton Spike 45 s dans Partie en direct sur VALORANT.
+
 ## 0.8.0, 30 décembre 2026
 
 ### Alerte bans et coaching CS2

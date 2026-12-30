@@ -5,6 +5,12 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 12 — 0.8.1 : branchement UI des 4 helpers, zéro warning)
+- **Discord Rich Presence** (`native/src/discord.rs`) : `wanted()` remonte aussi la carte VALORANT et le rang (VALORANT / LoL), et `start()` appelle `activity_rich()`.
+- **Analyses League — Toi vs repères cible** (`native/src/analyses.rs`) : `progression()` affiche le bloc `bilan::benchmark_rows` (Winrate, CS/min, Morts, Vision/min).
+- **VALORANT Partie en direct** (`native/src/page_valo.rs`, `native/ui/pages_valo.slint`) : conseil d'économie prochaine manche (`economy_plan`) et bouton manuel **Spike 45 s** (`vlive-spike` / `spike_timer`).
+- **Version `0.8.1`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
+
 ### 30 décembre 2026 (lot 11 — 0.8.0 : bans CS2, coaching CS2, fiches épinglées, Planificateur TFT, économie/Spike VALO, comparateur cible, Discord enrichi)
 - **CS2 — Alerte bans VAC/jeu & coaching** (`site/worker.js`, `site/tools/test.mjs`, `native/src/cs2.rs`, `native/src/jeux_stats.rs`) : relais `/api/steam-bans`, suivi des SteamID croisés en partie (`note_seen_steam`), carte `vac_summary` et carte **Axes de progression CS2** (`coaching` : morts moyennes, HS%, arme la plus rentable).
 - **Fiches/lineups épinglées** (`native/src/fiches.rs`) : bouton **Épingler / Épinglée** par jeu (`rw-fiche-pin-<game>`), `fiches::pinned(game)`.

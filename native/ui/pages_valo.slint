@@ -1498,7 +1498,7 @@ export component VOverlayCard inherits Card {
             T { text: @tr("Overlay dans VALORANT"); font-size: 14.5px; font-weight: 600; }
             Small { text: @tr("Ton équipe pendant la sélection des agents, puis les 10 joueurs au début de la partie et quand tu gardes Tab. Mets le jeu en fenêtré plein écran."); font-size: 13px; }
         }
-        VerticalLayout { alignment: center; Switch { on: Data.vlive.overlay; key: "vlive-ov"; } }
+        VerticalLayout { alignment: center; HorizontalLayout { spacing: 10px; Ghost { label: @tr("Spike 45 s"); clicked => { Act.act("vlive-spike"); } } Switch { on: Data.vlive.overlay; key: "vlive-ov"; } } }
     }
 }
 

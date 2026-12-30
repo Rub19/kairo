@@ -2176,6 +2176,30 @@ pub fn load_live(a: &mut App) {
     });
 }
 
+fn spike_slot() -> &'static std::sync::Mutex<Option<std::time::Instant>> {
+    static S: std::sync::OnceLock<std::sync::Mutex<Option<std::time::Instant>>> = std::sync::OnceLock::new();
+    S.get_or_init(Default::default)
+}
+
+fn spike_started() -> Option<std::time::Instant> {
+    let mut slot = spike_slot().lock().unwrap();
+    if slot.is_some_and(|t| t.elapsed().as_secs_f64() >= 45.0) {
+        *slot = None;
+    }
+    *slot
+}
+
+fn toggle_spike() -> bool {
+    let mut slot = spike_slot().lock().unwrap();
+    if slot.is_some() {
+        *slot = None;
+        false
+    } else {
+        *slot = Some(std::time::Instant::now());
+        true
+    }
+}
+
 pub fn render_live(a: &mut App) {
     let st = &a.valo;
     let phase = a.vph.clone().unwrap_or_default();
@@ -2350,7 +2374,19 @@ pub fn render_live(a: &mut App) {
         map: ss(map.map(|x| x.0.clone()).unwrap_or_else(|| tr!("Carte", "Map").into())),
         score: ss(score.map(|(x, y)| format!("{x} – {y}")).unwrap_or_default()),
         queue: ss(queue_label(&game.queue)),
-        text: ss(if pre { tf!("{locked} agent{} verrouillé{} sur {}. Les adversaires apparaîtront au lancement de la partie.", "{locked} agent{} locked{:.0} out of {}. Enemies will show up when the game starts.", crate::lang::s(locked as usize), crate::lang::s(locked as usize), game.players.len()) } else { tr!("Clique sur un joueur pour ouvrir son profil, clic droit pour plus d'actions.", "Click a player to open their profile, right-click for more actions.").to_string() }),
+        text: ss({
+            let base = if pre { tf!("{locked} agent{} verrouillé{} sur {}. Les adversaires apparaîtront au lancement de la partie.", "{locked} agent{} locked{:.0} out of {}. Enemies will show up when the game starts.", crate::lang::s(locked as usize), crate::lang::s(locked as usize), game.players.len()) } else { tr!("Clique sur un joueur pour ouvrir son profil, clic droit pour plus d'actions.", "Click a player to open their profile, right-click for more actions.").to_string() };
+            let mut extra = vec![base];
+            if !pre {
+                let (next_cred, rec) = economy_plan(1900, 1900, score.is_some_and(|(x, y)| x > y));
+                extra.push(tf!("Éco prochaine manche (min. ~{next_cred}) : {rec}.", "Next-round eco (min. ~{next_cred}): {rec}."));
+            }
+            if let Some(at) = spike_started() {
+                let (state, left, _) = spike_timer(at.elapsed().as_secs_f64());
+                extra.push(tf!("Spike : {left:.1} s — {state}.", "Spike: {left:.1} s — {state}."));
+            }
+            extra.join(" ")
+        }),
         teams: steady(&old, tlist),
     };
     crate::overlay::show_valo(Some(data.clone()).filter(|_| !range(&game.map)), pre);
@@ -2405,6 +2441,14 @@ pub fn action(a: &mut App, key: &str) -> bool {
         a.valo.failed.remove(id);
         rebuild_rows(a);
         track(a, vec![id.to_string()]);
+    } else if key == "vlive-spike" {
+        let on = toggle_spike();
+        if on {
+            a.toast(tr!("Timer Spike 45 s lancé", "45 s Spike timer started"));
+        } else {
+            a.toast(tr!("Timer Spike arrêté", "Spike timer stopped"));
+        }
+        render_live(a);
     } else if key == "vlive-ov" {
         let mut s = settings();
         s.ov_valo = !s.ov_valo;
