@@ -1,3 +1,13 @@
+## 0.7.9, December 30, 2026
+
+### In-game TFT overlay
+<!-- t-chances -->
+A small overlay shows your shop odds for the chosen level (1 to 5 cost) and your active comp name during TFT games, movable with Alt+M. You can toggle it and change the level from Shop odds on TFT.
+
+### Apex Legends weapon comparator
+<!-- a-armes -->
+On every Apex weapon sheet, pick another weapon to compare damage, fire rate, magazine, DPS, reloads and estimated TTK against white, blue and purple shields side by side, with colored deltas and a Swap button.
+
 ## 0.7.8, December 29, 2026
 
 ### Four new games and full Battle.net support

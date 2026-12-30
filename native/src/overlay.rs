@@ -717,6 +717,7 @@ pub static MOVING: AtomicBool = AtomicBool::new(false);
 fn slot(o: &OvG) -> OvPos {
     match o.get_move_key().as_str() {
         "rocket" => o.get_pos_rocket(),
+        "tft" => o.get_pos_tft(),
         "runes" => o.get_pos_runes(),
         "draft" => o.get_pos_draft(),
         "top" => o.get_pos_top(),
@@ -733,6 +734,7 @@ fn slot(o: &OvG) -> OvPos {
 fn put_slot(o: &OvG, p: OvPos) {
     match o.get_move_key().as_str() {
         "rocket" => o.set_pos_rocket(p),
+        "tft" => o.set_pos_tft(p),
         "runes" => o.set_pos_runes(p),
         "draft" => o.set_pos_draft(p),
         "top" => o.set_pos_top(p),
@@ -783,7 +785,7 @@ fn set_mode(o: &OvG, mode: &str) {
     if o.get_mode() != mode {
         o.set_mode(ss(mode));
         if !MOVING.load(Ordering::SeqCst) {
-            o.set_move_key(ss(if ["valo", "rocket"].contains(&mode) { mode } else { "" }));
+            o.set_move_key(ss(if ["valo", "rocket", "tft"].contains(&mode) { mode } else { "" }));
         }
     }
 }
@@ -989,6 +991,42 @@ pub fn in_rocket() -> bool {
     on
 }
 
+pub fn in_tft() -> bool {
+    let mut on = false;
+    with_win(|_, o| on = o.get_mode() == "tft");
+    on
+}
+
+pub fn is_tft_live(g: Option<&Value>, session: Option<&Value>) -> bool {
+    if g.and_then(|v| v["gameData"]["gameMode"].as_str()) == Some("TFT") {
+        return true;
+    }
+    let Some(s) = session else { return false };
+    let q = &s["gameData"]["queue"];
+    q["gameMode"].as_str() == Some("TFT") || q["id"].as_i64().is_some_and(|id| [1090, 1100, 1130, 1160, 1210, 1220].contains(&id))
+}
+
+pub fn show_tft(facts: Vec<OvStat>) {
+    let s = settings();
+    if facts.is_empty() || !s.ov_enabled || !s.ov_tft {
+        if in_tft() {
+            close_window();
+        }
+        return;
+    }
+    let mut busy = false;
+    with_win(|_, o| busy = !["", "tft"].contains(&o.get_mode().as_str()));
+    if busy {
+        return;
+    }
+    ensure_window();
+    with_win(|_, o| {
+        apply_pos(o);
+        set_mode(o, "tft");
+        sync(o.get_tft(), facts, |m| o.set_tft(m));
+    });
+}
+
 pub fn show_rocket(facts: Vec<OvStat>) {
     let s = settings();
     if facts.is_empty() || !s.ov_enabled || !s.ov_rocket {
@@ -1055,6 +1093,7 @@ pub fn apply_pos(o: &OvG) {
     });
     o.set_pos_valo(p("valo"));
     o.set_pos_rocket(p("rocket"));
+    o.set_pos_tft(p("tft"));
     o.set_pos_runes(p("runes"));
     o.set_pos_draft(p("draft"));
     o.set_pos_top(p("top"));
@@ -1228,12 +1267,22 @@ pub fn start() {
             let g = if let Ok(path) = std::env::var("KAIRO_FAKE_LIVE") { std::fs::read_to_string(path).ok().and_then(|t| serde_json::from_str(&t).ok()) } else { live("allgamedata").await.ok() };
             let phase = if g.is_some() { None } else { crate::net::get("/lol-gameflow/v1/gameflow-phase").await.ok() };
             let playing = g.is_some() || phase.as_ref().and_then(|v| v.as_str()).is_some_and(|p| p == "InProgress" || p == "GameStart");
+            if playing && (g.as_ref().is_some_and(|v| is_tft_live(Some(v), None)) || g.is_none()) {
+                let session = if g.is_none() { crate::net::get("/lol-gameflow/v1/session").await.ok() } else { None };
+                if is_tft_live(g.as_ref(), session.as_ref()) {
+                    idle = 0;
+                    let facts = crate::tft_kit::overlay_facts();
+                    let _ = slint::invoke_from_event_loop(move || show_tft(facts));
+                    tokio::time::sleep(Duration::from_secs(2)).await;
+                    continue;
+                }
+            }
             if !playing {
                 idle += 1;
                 tick = 0;
                 if idle == 2 {
                     let _ = slint::invoke_from_event_loop(|| {
-                        if !in_valo() && !in_rocket() {
+                        if !in_valo() && !in_rocket() && !in_tft() {
                             close_window();
                         }
                     });
@@ -1483,6 +1532,16 @@ mod tests {
     #[test]
     fn dragging_stays_on_screen() {
         assert_eq!((drag_to(0.5, 100.0, 1000.0), drag_to(0.9, 500.0, 1000.0), drag_to(0.1, -500.0, 1000.0), drag_to(0.4, 50.0, 0.0)), (0.6, 1.0, 0.0, 0.4));
+    }
+
+    #[test]
+    fn tft_live_detection() {
+        assert!(is_tft_live(Some(&json!({"gameData": {"gameMode": "TFT"}})), None));
+        assert!(!is_tft_live(Some(&json!({"gameData": {"gameMode": "CLASSIC"}})), None));
+        assert!(is_tft_live(None, Some(&json!({"gameData": {"queue": {"gameMode": "TFT"}}}))));
+        assert!(is_tft_live(None, Some(&json!({"gameData": {"queue": {"id": 1100}}}))));
+        assert!(!is_tft_live(None, Some(&json!({"gameData": {"queue": {"id": 420}}}))));
+        assert!(!is_tft_live(None, None));
     }
 
     #[test]

@@ -798,6 +798,64 @@ fn gun_lines(v: &Value) -> Vec<Line> {
     list(v).map(|g| Line { name: text(&g["name"]).into(), group: text(&g["type"]).into(), route: String::new(), nums: gun_nums(g).to_vec(), cells: vec![] }).collect()
 }
 
+fn apex_num(g: &Value, k: &str) -> f64 {
+    let raw = text(&g[k]);
+    let first = |s: &str| s.split(|c: char| !c.is_ascii_digit() && c != '.').filter_map(|x| x.parse::<f64>().ok()).next().unwrap_or(0.0);
+    if ["body", "head", "legs"].contains(&k) {
+        let p = raw.split('×').map(first).filter(|n| *n > 0.0).product::<f64>();
+        if first(raw) > 0.0 { p } else { 0.0 }
+    } else {
+        first(raw)
+    }
+}
+
+pub fn apex_ttk_ms(body_dmg: f64, rate_rpm: f64, hp: f64) -> Option<i64> {
+    if body_dmg <= 0.0 || rate_rpm <= 0.0 || hp <= 0.0 {
+        return None;
+    }
+    let shots = (hp / body_dmg).ceil();
+    Some((((shots - 1.0).max(0.0) * 60_000.0) / rate_rpm).round() as i64)
+}
+
+fn apex_compare_rows(cur: &Value, other: &Value) -> (Vec<crate::Col>, Vec<crate::TRow>) {
+    let cols = vec![col(tr!("Stat", "Stat"), 180.0), col(text(&cur["name"]), 150.0), col(text(&other["name"]), 150.0), col(tr!("Écart", "Diff"), 120.0)];
+    let mk = |label: &str, a: f64, b: f64, unit: &str, more_better: bool, dec: bool| {
+        if a <= 0.0 && b <= 0.0 {
+            return None;
+        }
+        let fmt = |x: f64| if x <= 0.0 { "–".to_string() } else if dec { format!("{}{unit}", d2(x)) } else { format!("{}{unit}", fr(x.round() as i64)) };
+        let diff = if a > 0.0 && b > 0.0 {
+            let d = a - b;
+            let txt_d = if dec { format!("{}{unit}", d2(d.abs())) } else { format!("{}{unit}", fr(d.abs().round() as i64)) };
+            if d.abs() < 0.005 {
+                txt("=")
+            } else {
+                toned(format!("{}{txt_d}", if d > 0.0 { "+" } else { "−" }), good(if more_better { d > 0.0 } else { d < 0.0 }))
+            }
+        } else {
+            txt("–")
+        };
+        Some(row(vec![txt(label), txt(fmt(a)), txt(fmt(b)), diff], String::new()))
+    };
+    let n = |g: &Value, k: &str| apex_num(g, k);
+    let ttk = |g: &Value, hp: f64| apex_ttk_ms(n(g, "body"), n(g, "rate"), hp).map(|v| v as f64).unwrap_or(0.0);
+    let specs: [(&str, f64, f64, &str, bool, bool); 11] = [
+        (tr!("Dégâts corps", "Body damage"), n(cur, "body"), n(other, "body"), "", true, false),
+        (tr!("Dégâts tête", "Head damage"), n(cur, "head"), n(other, "head"), "", true, false),
+        (tr!("Dégâts jambes", "Leg damage"), n(cur, "legs"), n(other, "legs"), "", true, false),
+        (tr!("Cadence", "Fire rate"), n(cur, "rate"), n(other, "rate"), " /min", true, false),
+        (tr!("Chargeur", "Magazine"), gun_nums(cur)[3], gun_nums(other)[3], "", true, false),
+        ("DPS", n(cur, "dps"), n(other, "dps"), "", true, false),
+        (tr!("Rech. rapide", "Tac reload"), n(cur, "quick"), n(other, "quick"), " s", false, true),
+        (tr!("Rech. complet", "Full reload"), n(cur, "full"), n(other, "full"), " s", false, true),
+        (tr!("TTK blanc (150 PV)", "TTK white (150 HP)"), ttk(cur, 150.0), ttk(other, 150.0), " ms", false, false),
+        (tr!("TTK bleu (175 PV)", "TTK blue (175 HP)"), ttk(cur, 175.0), ttk(other, 175.0), " ms", false, false),
+        (tr!("TTK violet (200 PV)", "TTK purple (200 HP)"), ttk(cur, 200.0), ttk(other, 200.0), " ms", false, false),
+    ];
+    let rows: Vec<crate::TRow> = specs.into_iter().filter_map(|(l, a, b, u, mb, dec)| mk(l, a, b, u, mb, dec)).collect();
+    (cols, rows)
+}
+
 const CRATES: [(&str, Tr); 6] = [("Case", Tr("Caisses", "Cases")), ("Souvenir", Tr("Souvenirs", "Souvenirs")), ("Sticker Capsule", Tr("Stickers", "Stickers")), ("Autograph Capsule", Tr("Autographes", "Autographs")), ("Graffiti", Tr("Graffitis", "Graffiti")), ("Music Kit Box", Tr("Musiques", "Music kits"))];
 
 fn crates(v: &Value, cat: &str, q: &str) -> Vec<JeuxCard> {
@@ -1136,6 +1194,22 @@ pub fn render(a: &mut App) {
                 let more = [("legs", tr!("Dégâts aux jambes", "Leg damage"), ""), ("quick", tr!("Rechargement rapide", "Tactical reload"), " s"), ("full", tr!("Rechargement complet", "Full reload"), " s")];
                 out.stats = ms(more.iter().filter(|m| text(&g[m.0]).starts_with(|c: char| c.is_ascii_digit())).map(|m| crate::stat(format!("{}{}", gun_text(g, m.0), m.2), m.1, 0)).collect());
                 out.guns = ms(list(&v).filter(|x| x["type"] == g["type"] && x["name"] != g["name"]).map(|x| gun_card(x, &tops)).collect());
+                let cur_name = text(&g["name"]);
+                let cmp_name = crate::store::get("rw-apex-cmp").unwrap_or_default();
+                let mut others: Vec<String> = list(&v).map(|x| text(&x["name"]).to_string()).filter(|n| !n.is_empty() && n != cur_name).collect();
+                others.sort_by_key(|n| fold(n));
+                let mut pick = vec![opt("ax-cmp:".to_string(), tr!("Aucune", "None"), cmp_name.is_empty())];
+                pick.extend(others.iter().map(|n| opt(format!("ax-cmp:{n}"), n, *n == cmp_name)));
+                out.pick = ms(pick);
+                if let Some(other) = list(&v).find(|x| text(&x["name"]) == cmp_name && cmp_name != cur_name) {
+                    out.pick_label = ss(tf!("Comparer : {cmp_name}", "Compare: {cmp_name}"));
+                    let (cols, rows) = apex_compare_rows(g, other);
+                    out.cols = ms(cols);
+                    out.rows = ms(rows);
+                    out.actions = ms(vec![opt(format!("ax-swap:{cmp_name}"), tf!("Inverser ({cmp_name})", "Swap ({cmp_name})"), false), opt("ax-cmp:".to_string(), tr!("Effacer", "Clear"), false)]);
+                } else {
+                    out.pick_label = ss(tr!("Comparer avec…", "Compare with…"));
+                }
                 out.foot = ss(GUN_SOURCE);
             } else if st.err.is_empty() {
                 out.error = ss(tr!("Cette arme n'est plus dans la liste.", "This weapon is no longer in the list."));
@@ -1302,7 +1376,15 @@ pub fn action(a: &mut App, key: &str) -> bool {
         return true;
     }
     let nth = |k: &str| k.parse::<usize>().unwrap_or(0);
-    if let Some(k) = key.strip_prefix("fn-open:") {
+    if let Some(k) = key.strip_prefix("ax-cmp:") {
+        crate::store::set("rw-apex-cmp", k.to_string());
+    } else if let Some(k) = key.strip_prefix("ax-swap:") {
+        if !a.jeux.slug.is_empty() {
+            crate::store::set("rw-apex-cmp", a.jeux.slug.clone());
+        }
+        a.go(&format!("a-armes-fiche/{k}"));
+        return true;
+    } else if let Some(k) = key.strip_prefix("fn-open:") {
         (a.jeux.open, a.jeux.part, a.jeux.style) = (k.into(), 0, 0);
     } else if key == "fn-close" {
         a.jeux.open.clear();
@@ -1422,6 +1504,11 @@ mod tests {
         assert_eq!(gun_bars(&v[2], &tops, &[3])[0].part, 1.0);
         assert_eq!(gun_ammo(&v[2]).0, "Flèches");
         assert_eq!(shown(&JeuxState { sort: 3, ..Default::default() }, gun_lines(&v))[0].name, "R-301");
+        assert_eq!(apex_ttk_ms(20.0, 600.0, 150.0), Some(700));
+        assert_eq!(apex_ttk_ms(0.0, 600.0, 150.0), None);
+        let (cols, rows) = apex_compare_rows(&v[1], &v[0]);
+        assert_eq!(cols.len(), 4);
+        assert!(rows.len() >= 5);
     }
 
     #[test]

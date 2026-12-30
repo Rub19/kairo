@@ -1,9 +1,15 @@
 # Feuille de route de Kairo
 
 Journal des modifications et liste des tâches à faire sur Kairo (`Rub19/kairo`, branche `refonte-lol`).
-Dernière mise à jour : 29 décembre 2026.
+Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
+
+### 30 décembre 2026 (lot 9 — overlay TFT en partie, comparateur d'armes Apex, release 0.7.9)
+- **Overlay TFT en partie** (`native/src/store.rs`, `native/src/ov_extra.rs`, `native/src/page_misc.rs`, `native/src/tft_kit.rs`, `native/src/overlay.rs`, `native/ui/overlay.slint`) : détection des parties TFT via Live Client Data ou LCU (`/lol-gameflow/v1/session`), barre compacte des chances de boutique (1 à 5 PO) pour le niveau sélectionné + compo active, déplaçable avec Alt+M, bouton d'activation et sélecteur de niveau sur `t-chances`.
+- **Comparateur d'armes Apex Legends** (`native/src/page_jeux.rs`) : menu **Comparer avec…** sur `a-armes-fiche`, tableau comparatif (dégâts corps/tête/jambes, cadence, chargeur, DPS, rechargements, TTK estimé 150/175/200 PV), écarts colorés, boutons **Inverser** et **Effacer**.
+- **Diagnostic démarrage** : confirmé que `kairo.exe` démarre sans crash (`demarrage.txt` est supprimé après 8 s) ; le message de secours vu venait d'arrêts répétés avant les 8 secondes.
+- **Version `0.7.9`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
 
 ### 29 décembre 2026 (lot 8 — Hearthstone, comparaison CoD, release 0.7.8)
 - **Hearthstone sur Battle.net** (`site/bnet.js`, `site/worker.js`, `native/src/wow.rs`, `native/src/jeux_stats.rs`) : recherche de cartes officielles via `hs:<carte>`.

@@ -61,6 +61,8 @@ export global OvG {
     in property <VLiveData> valo;
     in property <[OvStat]> rocket;
     in property <OvPos> pos-rocket;
+    in property <[OvStat]> tft;
+    in property <OvPos> pos-tft;
     in property <bool> valo-open;
     in property <bool> pointer;
     in property <bool> grab;
@@ -378,6 +380,22 @@ component OvRocketView inherits OvBoxed {
         spacing: 14px;
         for s in OvG.rocket: HorizontalLayout {
             spacing: 5px;
+            OvLine12 { text: s.label; color: Ov.label; overflow: clip; }
+            OvLine12 { text: s.value; font-size: 13px; font-weight: 700; color: Ov.tone(s.tone); overflow: clip; }
+            if s.goal != "": OvLine12 { text: s.goal; color: Ov.faint; overflow: clip; }
+        }
+    }
+}
+
+component OvTftView inherits OvBoxed {
+    width: tl.preferred-width;
+    height: 28px;
+    tl := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 12px;
+        for s in OvG.tft: HorizontalLayout {
+            spacing: 4px;
             OvLine12 { text: s.label; color: Ov.label; overflow: clip; }
             OvLine12 { text: s.value; font-size: 13px; font-weight: 700; color: Ov.tone(s.tone); overflow: clip; }
             if s.goal != "": OvLine12 { text: s.goal; color: Ov.faint; overflow: clip; }
@@ -1062,15 +1080,16 @@ export component OvScene inherits Rectangle {
     pure function inside(on: bool, x: length, y: length, w: length, h: length) -> bool {
         return on && OvG.mx >= x && OvG.mx <= x + w && OvG.my >= y && OvG.my <= y + h;
     }
-    out property <string> hover: !OvG.moving ? "" : root.inside(pv.visible, pv.x, pv.y, pv.width, pv.height) ? "valo" : root.inside(po.visible, po.x, po.y, po.width, po.height) ? "rocket" : root.inside(pr.visible, pr.x, pr.y, pr.width, pr.height) ? "runes" : root.inside(pd.visible, pd.x, pd.y, pd.width, pd.height) ? "draft" : root.inside(pt.visible, pt.x, pt.y, pt.width, pt.height) ? "top" : root.inside(pp1.visible, pp1.x, pp1.y, pp1.width, pp1.height) ? "perf" : root.inside(pb.visible, pb.x, pb.y, pb.width, pb.height) ? "buy" : root.inside(pj.visible, pj.x, pj.y, pj.width, pj.height) ? "jungle" : root.inside(pg.visible, pg.x, pg.y, pg.width, pg.height) ? "goal" : root.inside(pu.visible, pu.x, pu.y, pu.width, pu.height) ? "duel" : root.inside(pa.visible, pa.x, pa.y, pa.width, pa.height) ? "aram" : "";
-    out property <string> first: pv.visible ? "valo" : po.visible ? "rocket" : pr.visible ? "runes" : pd.visible ? "draft" : pt.visible ? "top" : pp1.visible ? "perf" : pb.visible ? "buy" : pj.visible ? "jungle" : pg.visible ? "goal" : pu.visible ? "duel" : pa.visible ? "aram" : "";
-    property <length> held-w: OvG.move-key == "rocket" ? po.width : OvG.move-key == "runes" ? pr.width : OvG.move-key == "draft" ? pd.width : OvG.move-key == "top" ? pt.width : OvG.move-key == "perf" ? pp1.width : OvG.move-key == "buy" ? pb.width : OvG.move-key == "jungle" ? pj.width : OvG.move-key == "goal" ? pg.width : OvG.move-key == "duel" ? pu.width : OvG.move-key == "aram" ? pa.width : pv.width;
-    property <length> held-h: OvG.move-key == "rocket" ? po.height : OvG.move-key == "runes" ? pr.height : OvG.move-key == "draft" ? pd.height : OvG.move-key == "top" ? pt.height : OvG.move-key == "perf" ? pp1.height : OvG.move-key == "buy" ? pb.height : OvG.move-key == "jungle" ? pj.height : OvG.move-key == "goal" ? pg.height : OvG.move-key == "duel" ? pu.height : OvG.move-key == "aram" ? pa.height : pv.height;
+    out property <string> hover: !OvG.moving ? "" : root.inside(pv.visible, pv.x, pv.y, pv.width, pv.height) ? "valo" : root.inside(po.visible, po.x, po.y, po.width, po.height) ? "rocket" : root.inside(ptf.visible, ptf.x, ptf.y, ptf.width, ptf.height) ? "tft" : root.inside(pr.visible, pr.x, pr.y, pr.width, pr.height) ? "runes" : root.inside(pd.visible, pd.x, pd.y, pd.width, pd.height) ? "draft" : root.inside(pt.visible, pt.x, pt.y, pt.width, pt.height) ? "top" : root.inside(pp1.visible, pp1.x, pp1.y, pp1.width, pp1.height) ? "perf" : root.inside(pb.visible, pb.x, pb.y, pb.width, pb.height) ? "buy" : root.inside(pj.visible, pj.x, pj.y, pj.width, pj.height) ? "jungle" : root.inside(pg.visible, pg.x, pg.y, pg.width, pg.height) ? "goal" : root.inside(pu.visible, pu.x, pu.y, pu.width, pu.height) ? "duel" : root.inside(pa.visible, pa.x, pa.y, pa.width, pa.height) ? "aram" : "";
+    out property <string> first: pv.visible ? "valo" : po.visible ? "rocket" : ptf.visible ? "tft" : pr.visible ? "runes" : pd.visible ? "draft" : pt.visible ? "top" : pp1.visible ? "perf" : pb.visible ? "buy" : pj.visible ? "jungle" : pg.visible ? "goal" : pu.visible ? "duel" : pa.visible ? "aram" : "";
+    property <length> held-w: OvG.move-key == "rocket" ? po.width : OvG.move-key == "tft" ? ptf.width : OvG.move-key == "runes" ? pr.width : OvG.move-key == "draft" ? pd.width : OvG.move-key == "top" ? pt.width : OvG.move-key == "perf" ? pp1.width : OvG.move-key == "buy" ? pb.width : OvG.move-key == "jungle" ? pj.width : OvG.move-key == "goal" ? pg.width : OvG.move-key == "duel" ? pu.width : OvG.move-key == "aram" ? pa.width : pv.width;
+    property <length> held-h: OvG.move-key == "rocket" ? po.height : OvG.move-key == "tft" ? ptf.height : OvG.move-key == "runes" ? pr.height : OvG.move-key == "draft" ? pd.height : OvG.move-key == "top" ? pt.height : OvG.move-key == "perf" ? pp1.height : OvG.move-key == "buy" ? pb.height : OvG.move-key == "jungle" ? pj.height : OvG.move-key == "goal" ? pg.height : OvG.move-key == "duel" ? pu.height : OvG.move-key == "aram" ? pa.height : pv.height;
     out property <length> free-w: root.width - root.held-w;
     out property <length> free-h: root.height - root.held-h;
     out property <bool> grip-over: root.hover != "" || (pv.visible && (OvG.valo-open || OvG.pointer) && OvG.mx >= pv.x && OvG.mx <= pv.x + pv.width && OvG.my >= pv.y && OvG.my <= pv.y + 34px * OvG.pos-valo.size);
     pv := OvPlace { key: "valo"; sw: root.width; sh: root.height; pos: OvG.pos-valo; iw: vv.width; ih: vv.height; visible: OvG.mode == "valo" && OvG.front && !OvG.hidden && (OvG.valo-open || OvG.tab || OvG.moving); vv := OvValo { x: 0; y: 0; grip: OvG.grab || root.grip-over; } }
     po := OvPlace { key: "rocket"; sw: root.width; sh: root.height; pos: OvG.pos-rocket; iw: ll.width; ih: ll.height; visible: OvG.mode == "rocket" && OvG.front && !OvG.hidden && OvG.rocket.length > 0; ll := OvRocketView { x: 0; y: 0; } }
+    ptf := OvPlace { key: "tft"; sw: root.width; sh: root.height; pos: OvG.pos-tft; iw: tfv.width; ih: tfv.height; visible: OvG.mode == "tft" && OvG.front && !OvG.hidden && OvG.tft.length > 0; tfv := OvTftView { x: 0; y: 0; } }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && !OvG.strips: OvLoading { }
     if OvG.mode == "loading" && OvG.front && !OvG.hidden && OvG.strips: OvStrips { }
     pt := OvPlace { key: "top"; sw: root.width; sh: root.height; pos: OvG.pos-top; iw: tt.width; ih: tt.height; visible: root.game && OvG.vis(OvG.pos-top) && (OvG.objs.length > 0 || OvG.dead.length > 0); tt := OvTop { x: 0; y: 0; } }

@@ -1,3 +1,11 @@
+## 0.7.9, 30 décembre 2026
+
+### Overlay TFT en partie
+Un petit overlay discret affiche tes chances en boutique pour le niveau choisi (1 à 5 PO) et le nom de ta compo active pendant tes parties TFT, déplaçable avec Alt+M. Tu peux l'activer, le masquer et changer le niveau depuis Boutique sur TFT.
+
+### Comparateur d'armes Apex Legends
+Sur chaque fiche d'arme Apex, choisis une autre arme pour comparer côte à côte dégâts, cadence, chargeur, DPS, rechargements et TTK estimé sur boucliers blanc, bleu et violet, avec écarts colorés et bouton Inverser.
+
 ## 0.7.8, 29 décembre 2026
 
 ### Quatre nouveaux jeux et Battle.net complet

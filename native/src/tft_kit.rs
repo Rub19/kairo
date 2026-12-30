@@ -227,8 +227,26 @@ pub fn odds_list(level: usize) -> crate::GsList {
     }
 }
 
+pub fn overlay_facts() -> Vec<crate::OvStat> {
+    let lv: usize = crate::store::get("rw-tft-odds-lv").and_then(|s| s.parse().ok()).unwrap_or(8).clamp(3, 10);
+    let odds = shop_odds(lv);
+    let best = odds.iter().copied().max().unwrap_or(0);
+    let mut out = vec![crate::OvStat { label: crate::ss(tr!("Niv.", "Lv.")), value: crate::ss(lv.to_string()), goal: crate::ss(String::new()), tone: 0 }];
+    for (i, p) in odds.iter().enumerate() {
+        out.push(crate::OvStat { label: crate::ss(format!("{} PO", i + 1)), value: crate::ss(format!("{p}%")), goal: crate::ss(String::new()), tone: i32::from(*p > 0 && *p == best) });
+    }
+    if let Some(name) = crate::store::load::<serde_json::Value>("rw-mes-compos").and_then(|v| {
+        let at = v["at"].as_u64().unwrap_or(0) as usize;
+        v["comps"][at]["name"].as_str().map(str::trim).filter(|s| !s.is_empty() && s.chars().count() <= 18).map(String::from)
+    }) {
+        out.push(crate::OvStat { label: crate::ss(tr!("Compo", "Comp")), value: crate::ss(name), goal: crate::ss(String::new()), tone: 0 });
+    }
+    out
+}
+
 pub fn open_odds(a: &App) {
     let lv: usize = crate::store::get("rw-tft-odds-lv").and_then(|s| s.parse().ok()).unwrap_or(8).clamp(3, 10);
+    let ov_on = crate::store::settings().ov_tft;
     let rolls = |r: usize| crate::GsList {
         title: crate::ss(tf!("Espérance sur {r} relances ({} PO)", "Expected hits in {r} rolls ({} gold)", r * 2)),
         note: crate::ss(tr!("Nombre moyen de cartes de chaque coût vues en boutique.", "Average number of cards of each cost seen in the shop.")),
@@ -241,6 +259,10 @@ pub fn open_odds(a: &App) {
         periods: crate::ms((3..=10).map(|n| crate::opt(format!("tft-odds:{n}"), tf!("Niv. {n}", "Lv. {n}"), n == lv)).collect()),
         left: crate::ms(vec![odds_list(lv)]),
         right: crate::ms(vec![rolls(10), rolls(25)]),
+        tip_title: crate::ss(tr!("Petit overlay TFT en partie", "Small in-game TFT overlay")),
+        tip_text: crate::ss(tr!("Affiche les chances de boutique du niveau choisi et ta compo active pendant tes parties TFT (déplaçable avec Alt+M).", "Shows shop odds for the chosen level and your active comp during TFT games (movable with Alt+M).")),
+        tip_button: crate::ss(if ov_on { tr!("Masquer l'overlay", "Hide overlay") } else { tr!("Afficher l'overlay", "Show overlay") }),
+        tip_key: crate::ss("tft-ov"),
         note: crate::ss(tr!("Calcul purement local à partir des probabilités officielles de boutique TFT.", "Purely local calculation from official TFT shop odds.")),
         ..Default::default()
     };
@@ -248,8 +270,22 @@ pub fn open_odds(a: &App) {
 }
 
 pub fn odds_action(a: &mut App, key: &str) -> bool {
+    if key == "tft-ov" {
+        let mut s = crate::store::settings();
+        s.ov_tft = !s.ov_tft;
+        s.ov_enabled |= s.ov_tft;
+        crate::store::save_settings(&s);
+        if !s.ov_tft {
+            crate::overlay::show_tft(vec![]);
+        }
+        open_odds(a);
+        return true;
+    }
     let Some(lv) = key.strip_prefix("tft-odds:") else { return false };
     crate::store::set("rw-tft-odds-lv", lv.to_string());
+    if crate::overlay::in_tft() {
+        crate::overlay::show_tft(overlay_facts());
+    }
     open_odds(a);
     true
 }
@@ -330,5 +366,8 @@ mod tests {
         assert_eq!(expected_hits(8, 0, 10), 0.0);
         use slint::Model;
         assert_eq!(odds_list(8).lines.row_count(), 5);
+        let facts = overlay_facts();
+        assert!(facts.len() >= 6);
+        assert_eq!(facts[0].label.as_str(), "Niv.");
     }
 }
