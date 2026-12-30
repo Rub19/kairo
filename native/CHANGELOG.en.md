@@ -1,3 +1,9 @@
+## 0.8.9, December 31, 2026
+
+### Fix map banner and avatar flickering
+<!-- v-partie -->
+Fixed a bug introduced in 0.8.6: forced image cache eviction (`trim_hard` and `trim_away` on secondary monitors) dropped images still visible on screen, causing the map banner and profile avatar to flicker during live games. Visible images are no longer evicted while the window is shown.
+
 ## 0.8.8, December 30, 2026
 
 ### New Kairo Esport logo

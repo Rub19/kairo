@@ -13,9 +13,8 @@ use tokio::sync::{oneshot, Semaphore};
 const MAX_DIM: u32 = 1280;
 const MAX_WIDE: u32 = 1600;
 static WIDE: AtomicU32 = AtomicU32::new(1280);
-const MAX_BYTES: usize = 24 * 1024 * 1024;
-const HARD_BYTES: usize = 48 * 1024 * 1024;
-const AWAY_BYTES: usize = 8 * 1024 * 1024;
+const MAX_BYTES: usize = 32 * 1024 * 1024;
+const AWAY_BYTES: usize = 16 * 1024 * 1024;
 const MAX_DISK_BYTES: u64 = 200 * 1024 * 1024;
 const MAX_AGE_DAYS: u64 = 30;
 
@@ -455,7 +454,6 @@ pub fn take_dirty() -> bool {
     let dirty = DIRTY.with(|d| d.replace(false));
     if dirty {
         trim(MAX_BYTES);
-        trim_hard(HARD_BYTES);
         mark();
     }
     dirty
@@ -463,26 +461,6 @@ pub fn take_dirty() -> bool {
 
 pub fn trim_away() {
     trim(AWAY_BYTES);
-    trim_hard(AWAY_BYTES * 2);
-}
-
-fn trim_hard(max: usize) {
-    CACHE.with(|c| {
-        let mut c = c.borrow_mut();
-        let mut total: usize = c.values().map(|k| k.size).sum();
-        if total <= max {
-            return;
-        }
-        let mut all: Vec<(u64, usize, String)> = c.iter().map(|(u, k)| (k.used, k.size, u.clone())).collect();
-        all.sort_unstable();
-        for (_, size, url) in all {
-            if total <= max {
-                break;
-            }
-            total -= size;
-            c.remove(&url);
-        }
-    });
 }
 
 pub fn widen(width: u32) {

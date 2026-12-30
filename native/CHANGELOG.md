@@ -1,3 +1,9 @@
+## 0.8.9, 31 décembre 2026
+
+### Correctif clignotement bannière et photo de profil
+<!-- v-partie -->
+Correction d'un bug introduit en 0.8.6 : le nettoyage forcé du cache d'images (`trim_hard` et `trim_away` sur second écran) supprimait des images encore affichées à l'écran, provoquant un clignotement de la bannière de carte et de la photo de profil en partie. Les images visibles ne sont désormais jamais évincées tant que la fenêtre reste affichée.
+
 ## 0.8.8, 30 décembre 2026
 
 ### Nouveau logo Kairo Esport
