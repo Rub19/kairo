@@ -156,6 +156,19 @@ pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &st
 
 type Wanted = (String, String, Option<(String, String)>, String, String, String, String);
 
+pub fn lol_queue_label(id: i64) -> &'static str {
+    match id {
+        420 => tr!("Classé Solo/Duo", "Ranked Solo/Duo"),
+        440 => tr!("Classé Flex", "Ranked Flex"),
+        400 => tr!("Normale", "Normal"),
+        490 => tr!("Partie rapide", "Quickplay"),
+        450 => "ARAM",
+        2400 => tr!("ARAM du chaos", "ARAM: Mayhem"),
+        1700 | 1710 | 1750 => "Arena",
+        _ => tr!("Faille de l'invocateur", "Summoner's Rift"),
+    }
+}
+
 fn wanted(a: &App) -> Wanted {
     let lol = a.phase.clone().unwrap_or_default();
     let valo = a.vph.clone().filter(|_| a.vopen).unwrap_or_default();
@@ -201,7 +214,7 @@ fn wanted(a: &App) -> Wanted {
     let champ = id.filter(|_| busy).zip(a.d.as_ref()).and_then(|(id, d)| Some((d.champs.get(&id)?.name.clone(), crate::lol::img_champ(d, id))));
     let score = crate::overlay::now().filter(|_| champ.is_some()).map(|n| n.score).unwrap_or_default();
     let rank = a.profile.ranks.get("RANKED_SOLO_5x5").map(|q| format!("{} {}", q.tier, q.division).trim().to_string()).unwrap_or_default();
-    let map = if busy && game == "lol" { tr!("Faille de l'invocateur", "Summoner's Rift").to_string() } else { String::new() };
+    let map = if busy && game == "lol" { lol_queue_label(crate::ov_extra::lobby().queue).to_string() } else { String::new() };
     let map_icon = match game.as_str() {
         "lol" | "tft" => a.self_.as_ref().zip(a.d.as_ref()).map(|(s, d)| crate::lol::img_icon(d, s.profile_icon_id)).unwrap_or_default(),
         _ => String::new(),
@@ -322,5 +335,8 @@ mod tests {
         assert_eq!(idle["state"].as_str(), Some("Regarde la boutique · Niveau 42"));
         assert!(!idle["assets"]["large_image"].as_str().unwrap_or_default().is_empty());
         assert!(!game_art("tft").is_empty() && !game_art("cs2").is_empty() && !game_art("osu").is_empty());
+        assert_eq!(lol_queue_label(420), "Classé Solo/Duo");
+        assert_eq!(lol_queue_label(450), "ARAM");
+        assert_eq!(lol_queue_label(0), "Faille de l'invocateur");
     }
 }

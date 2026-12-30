@@ -1,3 +1,9 @@
+## 0.8.5, December 30, 2026
+
+### Live League queue on Discord, Wallet timeline and VALORANT helpers
+<!-- v-profil -->
+Discord now shows the actual League of Legends live queue (Ranked Solo/Duo, Ranked Flex, ARAM, Arena, Normal, Quickplay) instead of a generic label. My account → Goals also displays the local wallet timeline (VP, Radianite, KC deltas) and renamed Riot ID details. Adds local helpers for XP breakdown, favorite presets, 5×5 duel matrix, kills by round and session recap.
+
 ## 0.8.4, December 30, 2026
 
 ### Renamed Riot ID tracker and VALORANT Distinctions

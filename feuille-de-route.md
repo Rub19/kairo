@@ -5,6 +5,15 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 17 — 0.8.5 : file League Discord, chronologie solde, helpers VALORANT + iOS final)
+- **Kairo Desktop `0.8.5`** :
+  - `native/src/ov_extra.rs`, `native/src/discord.rs` : `lol_queue_label()` branché sur `/lol-gameflow/v1/session` (`Classé Solo/Duo`, `Classé Flex`, `ARAM`, `Arena`, `Normale`, `Partie rapide`).
+  - `native/src/valo_compte.rs` : `wallet_deltas()` affiché dans **Mon compte → Objectifs**, aperçu des **pseudos renommés** (`Ancien ← Nouveau`), `xp_breakdown()`, et préréglages de favoris (`list_fav_presets`, `save_fav_preset`).
+  - `native/src/valo_api.rs` : `duel_matrix()` (5×5 agent×agent), `kills_by_round()`, `session_recap()`.
+  - Version `0.8.5` (`Cargo.toml`, `CHANGELOG.md`, `CHANGELOG.en.md`, `site/public/data/nouveautes.md`).
+- **Kairo iOS (`a87d038`, `Rub19/kairo-prive` branche `ios`)** : bannière profil avec **niveau chevauchant**, **Rang actuel vs Meilleur rang** côte à côte, frise d'emblèmes de rang multi-actes, et **Matrice des duels 5×5** (`valorant-api.com` uniquement).
+- **Release `v0.8.4`** publiée sur GitHub (`https://github.com/Rub19/kairo/releases/tag/v0.8.4`), Cloudflare `d386ccf7-0d09-44f9-8814-bdfc0ae3e01f`.
+
 ### 30 décembre 2026 (lot 16 — 0.8.4 : Pseudos renommés, Distinctions + vague 3 Kairo iOS)
 - **Kairo Desktop `0.8.4`** :
   - `native/src/valo_compte.rs` : suivi local des Riot ID renommés (`record_name_in`, `note_seen_name`, `renamed_names`, affiché dans **Mon compte → Objectifs**).

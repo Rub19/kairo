@@ -1214,6 +1214,59 @@ pub fn distinctions(matches: &[&VMatch], me: &str) -> Vec<(&'static str, usize, 
     ]
 }
 
+#[allow(dead_code)]
+pub fn duel_matrix(m: &VMatch, team: &str) -> (Vec<String>, Vec<String>, Vec<Vec<(i64, i64)>>) {
+    let allies: Vec<(&str, String)> = m.players.iter().filter(|p| p.team_id == team).map(|p| (p.subject.as_str(), p.character_id.clone())).collect();
+    let enemies: Vec<(&str, String)> = m.players.iter().filter(|p| p.team_id != team).map(|p| (p.subject.as_str(), p.character_id.clone())).collect();
+    let ai: HashMap<&str, usize> = allies.iter().enumerate().map(|(i, (s, _))| (*s, i)).collect();
+    let ei: HashMap<&str, usize> = enemies.iter().enumerate().map(|(i, (s, _))| (*s, i)).collect();
+    let mut grid = vec![vec![(0i64, 0i64); enemies.len()]; allies.len()];
+    for r in m.round_results.iter().flatten() {
+        for ps in &r.player_stats {
+            for k in ps.kills.iter().flatten() {
+                if let (Some(&a), Some(&e)) = (ai.get(k.killer.as_str()), ei.get(k.victim.as_str())) {
+                    grid[a][e].0 += 1;
+                } else if let (Some(&e), Some(&a)) = (ei.get(k.killer.as_str()), ai.get(k.victim.as_str())) {
+                    grid[a][e].1 += 1;
+                }
+            }
+        }
+    }
+    (allies.into_iter().map(|x| x.1).collect(), enemies.into_iter().map(|x| x.1).collect(), grid)
+}
+
+#[allow(dead_code)]
+pub fn kills_by_round(m: &VMatch, me: &str) -> Vec<(i64, usize, bool)> {
+    let team = m.players.iter().find(|p| p.subject == me).map(|p| p.team_id.as_str()).unwrap_or_default();
+    m.round_results
+        .iter()
+        .flatten()
+        .map(|r| {
+            let k = r.player_stats.iter().find(|p| p.subject == me).and_then(|p| p.kills.as_ref()).map(|v| v.len()).unwrap_or(0);
+            (r.round_num + 1, k, r.winning_team == team)
+        })
+        .collect()
+}
+
+#[allow(dead_code)]
+pub fn session_recap(matches: &[&VMatch], me: &str) -> (usize, usize, usize, i64, i64, i64) {
+    let (mut wins, mut losses, mut kills, mut deaths, mut assists) = (0, 0, 0, 0, 0);
+    for m in matches {
+        let Some(p) = m.players.iter().find(|p| p.subject == me) else { continue };
+        if let Some(st) = &p.stats {
+            kills += st.kills;
+            deaths += st.deaths;
+            assists += st.assists;
+        }
+        if m.teams.iter().flatten().any(|t| t.team_id == p.team_id && t.won) {
+            wins += 1;
+        } else {
+            losses += 1;
+        }
+    }
+    (matches.len(), wins, losses, kills, deaths, assists)
+}
+
 pub fn v_economy(m: &VMatch, team: &str) -> Vec<(i64, &'static str)> {
     let members: HashSet<&str> = m.players.iter().filter(|p| p.team_id == team).map(|p| p.subject.as_str()).collect();
     let half = half_of(&m.match_info.queue_id);
@@ -1469,5 +1522,15 @@ mod tests {
         let parsed: VMatch = serde_json::from_value(m).unwrap();
         let d = distinctions(&[&parsed], "me");
         assert_eq!([d[0].1, d[1].1, d[2].1, d[3].1, d[4].1, d[5].1], [1, 1, 1, 1, 1, 1]);
+        assert_eq!(session_recap(&[&parsed], "me"), (1, 1, 0, 22, 10, 4));
+        assert_eq!(kills_by_round(&parsed, "me"), vec![(1, 5, false)]);
+        let dm = json!({
+            "matchInfo": {"queueID": "competitive"},
+            "players": [{"subject": "a1", "teamId": "Blue", "characterId": "jett"}, {"subject": "e1", "teamId": "Red", "characterId": "omen"}],
+            "roundResults": [{"roundNum": 0, "winningTeam": "Blue", "playerStats": [{"subject": "a1", "kills": [{"killer": "a1", "victim": "e1"}, {"killer": "e1", "victim": "a1"}]}]}]
+        });
+        let p2: VMatch = serde_json::from_value(dm).unwrap();
+        let (allies, enemies, grid) = duel_matrix(&p2, "Blue");
+        assert_eq!((allies, enemies, grid), (vec!["jett".into()], vec!["omen".into()], vec![vec![(1, 1)]]));
     }
 }

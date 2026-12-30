@@ -31,6 +31,7 @@ const QUEUES: [&str; 10] = ["competitive", "unrated", "swiftplay", "spikerush", 
 const STEPS: [(i64, i64); 6] = [(0, 2000), (2000, 10500), (-1, -1), (-1, -1), (-1, 42300), (42300, 56100)];
 const GOAL: &str = "rw-vgoal";
 const NAMES: &str = "rw-vnoms";
+const FAV_PRESETS: &str = "rw-vfav-presets";
 const HONORS: [(&str, Tr); 12] = [
     ("745b27f0-4bc2-13a4-4ee7-77be323155c2", Tr("MVP", "MVP")),
     ("1c926cba-48cb-8aeb-c68d-a1ba2d012784", Tr("Meilleur tueur", "Top fragger")),
@@ -1359,7 +1360,12 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
     let renamed = renamed_names();
     if !renamed.is_empty() {
         let total = store::load::<serde_json::Map<String, Value>>(NAMES).map(|m| m.len()).unwrap_or(renamed.len());
-        heads.push(VcLine { name: ss(tr!("Pseudos renommés", "Renamed players")), sub: ss(tf!("{} joueurs mémorisés localement", "{} players saved locally", total)), value: ss(fr(renamed.len() as i64)), part: share(renamed.len() as i64, total.max(1) as i64), ..Default::default() });
+        let sample = renamed.iter().take(2).map(|(cur, prev)| format!("{} ← {}", prev.first().map(String::as_str).unwrap_or("?"), cur)).collect::<Vec<_>>().join(" · ");
+        heads.push(VcLine { name: ss(tr!("Pseudos renommés", "Renamed players")), sub: ss(if sample.is_empty() { tf!("{} joueurs mémorisés localement", "{} players saved locally", total) } else { sample }), value: ss(fr(renamed.len() as i64)), part: share(renamed.len() as i64, total.max(1) as i64), ..Default::default() });
+    }
+    if let Some((dvp, drp, dkc)) = wallet_deltas(&read(track_file()), &c.me) {
+        let fmt_d = |n: i64| if n >= 0 { format!("+{}", fr(n)) } else { fr(n) };
+        heads.push(VcLine { name: ss(tr!("Chronologie du solde", "Wallet timeline")), sub: ss(format!("VP {} · R {} · KC {}", fmt_d(dvp), fmt_d(drp), fmt_d(dkc))), value: ss(tr!("Local", "Local")), part: 1.0, ..Default::default() });
     }
     out.heads = ms(heads);
     let got = act.map(|x| &c.honors["tempS"][x.0.as_str()]["tempA"]).unwrap_or(&Value::Null);
@@ -1444,6 +1450,57 @@ fn agent(c: &CompteState, cat: &Cat, id: &str, out: &mut VcData) {
     out.extras = ms(PORTRAITS.iter().map(|(lv, pts)| VcItem { pic: ss(pic), name: ss(tf!("Niveau d'acte {lv}", "Act level {lv}")), sub: ss(format!("{} points", fr(*pts))), on: at >= *lv, ..Default::default() }).collect());
     out.lines = ms(rewards(int(&f["LongLevel"])));
     out.mastery = ms(vec![VcLine { act: ss(format!("go:v-agent/{id}")), ..line }]);
+}
+
+pub fn wallet_deltas(days: &Value, me: &str) -> Option<(i64, i64, i64)> {
+    let mut rows: Vec<&Value> = list(days).filter(|d| d["me"] == me && (d[VP].is_number() || d[RP].is_number() || d[KC].is_number())).collect();
+    if rows.len() < 2 {
+        return None;
+    }
+    rows.sort_by_key(|d| int(&d["day"]));
+    let (first, last) = (rows.first()?, rows.last()?);
+    Some((int(&last[VP]) - int(&first[VP]), int(&last[RP]) - int(&first[RP]), int(&last[KC]) - int(&first[KC])))
+}
+
+#[allow(dead_code)]
+pub fn xp_breakdown(xp: &Value) -> Vec<(String, i64, Vec<(String, i64)>)> {
+    list(&xp["History"])
+        .take(5)
+        .map(|h| {
+            let start = t(&h["MatchStart"]);
+            let total = int(&h["XPGranted"]);
+            let mut src = vec![];
+            for s in list(&h["XPSources"]) {
+                let raw = t(&s["ID"]);
+                let kind = match raw.as_str() {
+                    "time-played" => tr!("Temps de jeu", "Time played"),
+                    "match-win" => tr!("Match gagné", "Match won"),
+                    "first-win-of-the-day" => tr!("Première victoire", "First win"),
+                    other => other,
+                };
+                src.push((kind.to_string(), int(&s["Amount"])));
+            }
+            (start, total, src)
+        })
+        .collect()
+}
+
+#[allow(dead_code)]
+pub fn list_fav_presets() -> Vec<(String, Vec<String>)> {
+    store::load::<Vec<(String, Vec<String>)>>(FAV_PRESETS).unwrap_or_default()
+}
+
+#[allow(dead_code)]
+pub fn save_fav_preset(name: &str, ids: Vec<String>) {
+    let clean = name.trim();
+    if clean.is_empty() {
+        return;
+    }
+    let mut all = list_fav_presets();
+    all.retain(|(n, _)| n != clean);
+    all.insert(0, (clean.to_string(), ids));
+    all.truncate(30);
+    store::save(FAV_PRESETS, &all);
 }
 
 pub fn record_name_in(map: &mut serde_json::Map<String, Value>, puuid: &str, riot_id: &str) -> bool {
@@ -1969,5 +2026,20 @@ mod tests {
         let entry = &map["puuid-1"];
         assert_eq!(entry["current"], "New#EUW");
         assert_eq!(entry["previous"], json!(["Old#EUW"]));
+    }
+
+    #[test]
+    fn wallet_deltas_and_xp_breakdown_work() {
+        let days = json!([
+            {"me": "m1", "day": 1, VP: 1000, RP: 20, KC: 3000},
+            {"me": "m1", "day": 5, VP: 1775, RP: 40, KC: 2500}
+        ]);
+        assert_eq!(wallet_deltas(&days, "m1"), Some((775, 20, -500)));
+        assert_eq!(wallet_deltas(&days, "other"), None);
+        let xp = json!({"History": [{"MatchStart": "2026-12-30T10:00:00Z", "XPGranted": 1321, "XPSources": [{"ID": "time-played", "Amount": 271}, {"ID": "match-win", "Amount": 50}, {"ID": "first-win-of-the-day", "Amount": 1000}]}]});
+        let rows = xp_breakdown(&xp);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].1, 1321);
+        assert_eq!(rows[0].2.len(), 3);
     }
 }

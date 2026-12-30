@@ -1,3 +1,9 @@
+## 0.8.5, 30 décembre 2026
+
+### File League sur Discord, Chronologie du solde et helpers VALORANT
+<!-- v-profil -->
+Discord affiche maintenant la vraie file League of Legends en partie (Classé Solo/Duo, Classé Flex, ARAM, Arena, Normale, Partie rapide) au lieu du libellé générique. Mon compte → Objectifs affiche aussi la chronologie locale du solde (deltas VP, Radianite, KC) et le détail des pseudos renommés. Ajout des fonctions locales décomposition XP, préréglages de favoris, matrice des duels 5×5, tués par manche et récap de session.
+
 ## 0.8.4, 30 décembre 2026
 
 ### Suivi des pseudos renommés et Distinctions VALORANT
