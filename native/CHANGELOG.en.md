@@ -1,3 +1,9 @@
+## 0.8.4, December 30, 2026
+
+### Renamed Riot ID tracker and VALORANT Distinctions
+<!-- v-profil -->
+Kairo now stores seen Riot IDs locally to spot and count renamed players inside My account → Goals (100% local, zero extra network calls). Also adds local VALORANT Distinctions calculation (MVP, Top Frag, 20+ kills, Multi-kills, Aces, Wins). Discord Rich Presence is unified across all games (· separator, rank/score and hover labels, and official map artwork in the small bottom-right circle for VALORANT).
+
 ## 0.8.3, December 30, 2026
 
 ### Fortnite Stats V3 Beta

@@ -1169,6 +1169,51 @@ pub fn spike_timer(elapsed_s: f64) -> (&'static str, f64, bool) {
     (state, left, left >= 7.0)
 }
 
+#[allow(dead_code)]
+pub fn distinctions(matches: &[&VMatch], me: &str) -> Vec<(&'static str, usize, i64)> {
+    let (mut mvps, mut top_frags, mut high_kills, mut wins, mut aces, mut multi) = (0, 0, 0, 0, 0, 0);
+    let (mut best_acs, mut best_kills) = (0i64, 0i64);
+    for m in matches {
+        let Some(p) = m.players.iter().find(|p| p.subject == me) else { continue };
+        let Some(st) = &p.stats else { continue };
+        let played = m.round_results.as_ref().map(|r| r.len()).unwrap_or(0).max(1) as i64;
+        let acs = st.score / played;
+        best_acs = best_acs.max(acs);
+        best_kills = best_kills.max(st.kills);
+        if st.kills >= 20 {
+            high_kills += 1;
+        }
+        if m.players.iter().max_by_key(|x| x.stats.as_ref().map(|s| s.score).unwrap_or(0)).map(|x| x.subject.as_str()) == Some(me) {
+            mvps += 1;
+        }
+        if m.players.iter().max_by_key(|x| x.stats.as_ref().map(|s| s.kills).unwrap_or(0)).map(|x| x.subject.as_str()) == Some(me) {
+            top_frags += 1;
+        }
+        if m.teams.iter().flatten().any(|t| t.team_id == p.team_id && t.won) {
+            wins += 1;
+        }
+        for r in m.round_results.iter().flatten() {
+            if let Some(ps) = r.player_stats.iter().find(|x| x.subject == me) {
+                let k = ps.kills.as_ref().map(|v| v.len()).unwrap_or(0);
+                if k >= 3 {
+                    multi += 1;
+                }
+                if k >= 5 {
+                    aces += 1;
+                }
+            }
+        }
+    }
+    vec![
+        ("MVP", mvps, best_acs),
+        ("Top Frag", top_frags, best_kills),
+        (tr!("20+ élim.", "20+ kills"), high_kills, best_kills),
+        (tr!("Multi-kills", "Multi-kills"), multi, aces as i64),
+        ("Aces", aces, aces as i64),
+        (tr!("Victoires", "Wins"), wins, wins as i64),
+    ]
+}
+
 pub fn v_economy(m: &VMatch, team: &str) -> Vec<(i64, &'static str)> {
     let members: HashSet<&str> = m.players.iter().filter(|p| p.team_id == team).map(|p| p.subject.as_str()).collect();
     let half = half_of(&m.match_info.queue_id);
@@ -1408,5 +1453,21 @@ mod tests {
         let x = parse_rank(&r, "act");
         assert_eq!((x.tier, x.rr, x.wins, x.games, x.peak), (15, 40, 3, 6, 18));
         assert_eq!(title("GOLD 1"), "Gold 1");
+    }
+
+    #[test]
+    fn distinctions_counts_highlights() {
+        let m = json!({
+            "matchInfo": {"matchId": "m1", "mapId": "m", "queueID": "competitive"},
+            "players": [
+                {"subject": "me", "teamId": "Blue", "characterId": "a", "stats": {"score": 5000, "kills": 22, "deaths": 10, "assists": 4, "roundsPlayed": 10}},
+                {"subject": "other", "teamId": "Red", "characterId": "b", "stats": {"score": 3000, "kills": 12, "deaths": 15, "assists": 2, "roundsPlayed": 10}}
+            ],
+            "teams": [{"teamId": "Blue", "won": true, "roundsWon": 10, "roundsLost": 0}],
+            "roundResults": [{"roundNum": 0, "playerStats": [{"subject": "me", "kills": [{}, {}, {}, {}, {}]}]}]
+        });
+        let parsed: VMatch = serde_json::from_value(m).unwrap();
+        let d = distinctions(&[&parsed], "me");
+        assert_eq!([d[0].1, d[1].1, d[2].1, d[3].1, d[4].1, d[5].1], [1, 1, 1, 1, 1, 1]);
     }
 }

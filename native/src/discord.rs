@@ -45,6 +45,28 @@ fn connect() -> Option<File> {
     })
 }
 
+pub fn game_art(game: &str) -> &'static str {
+    match game {
+        "tft" => "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/4568.jpg",
+        "cs2" => "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_600x900.jpg",
+        "fortnite" => "https://fortnite-api.com/images/cosmetics/br/cid_349_athena_commando_m_banana/icon.png",
+        "apex" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_600x900.jpg",
+        "dota" => "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_600x900.jpg",
+        "pubg" => "https://cdn.cloudflare.steamstatic.com/steam/apps/578080/library_600x900.jpg",
+        "rivals" => "https://cdn.cloudflare.steamstatic.com/steam/apps/2767030/library_600x900.jpg",
+        "deadlock" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1422450/logo_2x.png",
+        "rocket" => "https://cdn.cloudflare.steamstatic.com/steam/apps/252950/library_600x900.jpg",
+        "cod" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1938090/library_600x900.jpg",
+        "spire" => "https://cdn.cloudflare.steamstatic.com/steam/apps/2868840/library_600x900.jpg",
+        "wot" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1407200/library_600x900.jpg",
+        "osu" => "https://assets.ppy.sh/beatmaps/1/covers/card.jpg",
+        "minecraft" => "https://www.minecraft.net/content/dam/games/minecraft/key-art/Vanilla-PMP_Collection-Carousel-0_Buzzy-Bees_1280x768.jpg",
+        "echecs" => "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/SamCopeland/phpmeXx6V.png",
+        "tetrio" => "https://tetr.io/res/logo.png",
+        _ => "",
+    }
+}
+
 pub fn activity_rich(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &str, map: &str, rank: &str, map_icon: &str, since: i64) -> Value {
     let mut a = activity(game, phase, champ, score, since);
     if !map.is_empty() {
@@ -62,6 +84,23 @@ pub fn activity_rich(game: &str, phase: &str, champ: Option<(&str, &str)>, score
         }
         if !rank.is_empty() {
             a["assets"]["large_text"] = json!(format!("{name} · {rank}"));
+        }
+    } else {
+        let art = game_art(game);
+        if !art.is_empty() {
+            a["assets"] = json!({"large_image": art, "large_text": a["details"].as_str().unwrap_or("Kairo")});
+            if !rank.is_empty() {
+                a["assets"]["large_text"] = json!(format!("{} · {rank}", a["details"].as_str().unwrap_or("Kairo")));
+            }
+        }
+        if !score.is_empty() {
+            let base = a["state"].as_str().unwrap_or_default().replace(", ", " · ");
+            a["state"] = json!(if base.contains(&score) { base } else { format!("{base} · {score}") });
+        } else if !rank.is_empty() {
+            let base = a["state"].as_str().unwrap_or_default().to_string();
+            if !base.contains(rank) {
+                a["state"] = json!(format!("{base} · {rank}"));
+            }
         }
     }
     if !map_icon.is_empty() {
@@ -135,15 +174,21 @@ fn wanted(a: &App) -> Wanted {
             let x = d.agents.get(&me.agent.to_lowercase())?;
             Some((x.name.clone(), x.icon.clone()))
         });
-        let map = live.zip(a.valo.d.as_ref()).and_then(|(l, d)| d.maps.get(&l.map).map(|m| m.0.clone())).unwrap_or_default();
+        let map_name = live.zip(a.valo.d.as_ref()).and_then(|(l, d)| d.maps.get(&l.map).map(|m| m.0.clone())).unwrap_or_default();
+        let mode_name = live.map(|l| crate::valo_api::queue_label(&l.queue).to_string()).filter(|q| !q.is_empty()).unwrap_or_default();
+        let map = match (mode_name.is_empty(), map_name.is_empty()) {
+            (false, false) => format!("{mode_name} · {map_name}"),
+            (false, true) => mode_name,
+            (true, false) => map_name,
+            (true, true) => String::new(),
+        };
         let map_icon = live
             .zip(a.valo.d.as_ref())
             .and_then(|(l, d)| {
                 d.places
                     .values()
-                    .find(|p| p.url == l.map && !p.mini.is_empty())
-                    .map(|p| p.mini.clone())
-                    .or_else(|| d.maps.get(&l.map).map(|m| m.1.clone()))
+                    .find(|p| p.url == l.map)
+                    .map(|p| if !p.splash.is_empty() { p.splash.clone() } else if !p.icon.is_empty() { p.icon.clone() } else { p.mini.clone() })
             })
             .unwrap_or_default();
         let rank = a.vself.as_ref().and_then(|p| a.valo.ranks.get(p)).filter(|r| r.tier > 2).zip(a.valo.d.as_ref()).and_then(|(r, d)| d.tiers.get(&r.tier).map(|t| t.name.clone())).unwrap_or_default();
@@ -156,7 +201,12 @@ fn wanted(a: &App) -> Wanted {
     let champ = id.filter(|_| busy).zip(a.d.as_ref()).and_then(|(id, d)| Some((d.champs.get(&id)?.name.clone(), crate::lol::img_champ(d, id))));
     let score = crate::overlay::now().filter(|_| champ.is_some()).map(|n| n.score).unwrap_or_default();
     let rank = a.profile.ranks.get("RANKED_SOLO_5x5").map(|q| format!("{} {}", q.tier, q.division).trim().to_string()).unwrap_or_default();
-    (game, phase, champ, score, String::new(), rank, String::new())
+    let map = if busy && game == "lol" { tr!("Faille de l'invocateur", "Summoner's Rift").to_string() } else { String::new() };
+    let map_icon = match game.as_str() {
+        "lol" | "tft" => a.self_.as_ref().zip(a.d.as_ref()).map(|(s, d)| crate::lol::img_icon(d, s.profile_icon_id)).unwrap_or_default(),
+        _ => String::new(),
+    };
+    (game, phase, champ, score, map, rank, map_icon)
 }
 
 fn may_ask(told: bool, hidden: bool, busy: bool) -> bool {
@@ -263,5 +313,14 @@ mod tests {
         assert_eq!(rich["assets"]["large_text"].as_str(), Some("Reyna · Diamant 2"));
         assert_eq!(rich["assets"]["small_image"].as_str(), Some("https://x/abyss.png"));
         assert_eq!(rich["assets"]["small_text"].as_str(), Some("Abyss"));
+        let lol_rich = activity_rich("lol", "InProgress", Some(("Ahri", "https://x/ahri.png")), "8/2/6", "Faille de l'invocateur", "Émeraude II", "https://x/icon.png", 9);
+        assert_eq!(lol_rich["details"].as_str(), Some("League of Legends · Faille de l'invocateur"));
+        assert_eq!(lol_rich["state"].as_str(), Some("Ahri · 8/2/6"));
+        assert_eq!(lol_rich["assets"]["large_text"].as_str(), Some("Ahri · Émeraude II"));
+        assert_eq!(lol_rich["assets"]["small_text"].as_str(), Some("Faille de l'invocateur"));
+        let idle = activity_rich("fortnite", "", None, "", "", "Niveau 42", "", 9);
+        assert_eq!(idle["state"].as_str(), Some("Regarde la boutique · Niveau 42"));
+        assert!(!idle["assets"]["large_image"].as_str().unwrap_or_default().is_empty());
+        assert!(!game_art("tft").is_empty() && !game_art("cs2").is_empty() && !game_art("osu").is_empty());
     }
 }

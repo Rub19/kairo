@@ -1,3 +1,8 @@
+## 0.8.4, 30 décembre 2026
+
+### Suivi des pseudos renommés et Distinctions VALORANT
+Kairo mémorise désormais localement les Riot ID vus pour détecter et compter les pseudos renommés dans Mon compte → Objectifs (100 % local, zéro appel réseau supplémentaire). Ajout également du calcul local des Distinctions VALORANT (MVP, Top Frag, 20+ élim., Multi-kills, Aces, Victoires). Discord Rich Presence harmonisé sur tous les jeux (séparateur ·, rang/score et badge au survol, et illustration officielle de la carte en petit rond pour VALORANT).
+
 ## 0.8.3, 30 décembre 2026
 
 ### Fortnite Stats V3 Beta

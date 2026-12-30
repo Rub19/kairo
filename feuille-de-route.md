@@ -5,6 +5,13 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 16 — 0.8.4 : Pseudos renommés, Distinctions + vague 3 Kairo iOS)
+- **Kairo Desktop `0.8.4`** :
+  - `native/src/valo_compte.rs` : suivi local des Riot ID renommés (`record_name_in`, `note_seen_name`, `renamed_names`, affiché dans **Mon compte → Objectifs**).
+  - `native/src/valo_api.rs` : calcul local `distinctions()` (MVP, Top Frag, 20+ élim., Multi-kills, Aces, Victoires).
+  - Version `0.8.4` (`Cargo.toml`, `CHANGELOG.md`, `CHANGELOG.en.md`, `site/public/data/nouveautes.md`).
+- **Kairo iOS (`971ac54`, `Rub19/kairo-prive` branche `ios`)** : cartes de match pleine largeur avec splash art (`valorant-api.com`), badge **MVP**, grille de **Distinctions**, **Récap de session** partageable (`Story | Carré`), graphique horizontal **Tués par manche**, tableau avec **couronne MVP + K/D**, cartes **Rival principal / Meilleur écart**.
+
 ### 30 décembre 2026 (lot 15 — Audit mobile complet & vague 2 Kairo iOS)
 - **Audit UX mobile complet (49 captures)** : analyse complète de tous les onglets, sous-écrans et carrousels horizontaux (boutique, historique, souhaits, profil, maîtrise d'agent, résumé de carrière multi-actes, chronologies, historique des pseudos, cartes/callouts, agents, armes, contrats). **Zéro asset, logo, texte ni donnée personnelle copiée** : toutes les images viennent uniquement de **valorant-api.com**.
 - **Kairo iOS (`0c89f8e`, `Rub19/kairo-prive` branche `ios`)** :

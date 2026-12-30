@@ -30,6 +30,7 @@ const TIMED: [&str; 3] = ["v-boutique", "v-missions", "v-passe"];
 const QUEUES: [&str; 10] = ["competitive", "unrated", "swiftplay", "spikerush", "deathmatch", "hurm", "ggteam", "onefa", "premier", "newmap"];
 const STEPS: [(i64, i64); 6] = [(0, 2000), (2000, 10500), (-1, -1), (-1, -1), (-1, 42300), (42300, 56100)];
 const GOAL: &str = "rw-vgoal";
+const NAMES: &str = "rw-vnoms";
 const HONORS: [(&str, Tr); 12] = [
     ("745b27f0-4bc2-13a4-4ee7-77be323155c2", Tr("MVP", "MVP")),
     ("1c926cba-48cb-8aeb-c68d-a1ba2d012784", Tr("Meilleur tueur", "Top fragger")),
@@ -1355,6 +1356,11 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
         let all = cat.agents.len() as i64;
         heads.push(VcLine { name: ss(tr!("Agents débloqués", "Agents unlocked")), sub: ss(if n == all { tr!("Tous à toi", "All yours").into() } else { tf!("{} à débloquer", "{} to unlock", all - n) }), value: ss(format!("{n} / {all}")), part: share(n, all), ..Default::default() });
     }
+    let renamed = renamed_names();
+    if !renamed.is_empty() {
+        let total = store::load::<serde_json::Map<String, Value>>(NAMES).map(|m| m.len()).unwrap_or(renamed.len());
+        heads.push(VcLine { name: ss(tr!("Pseudos renommés", "Renamed players")), sub: ss(tf!("{} joueurs mémorisés localement", "{} players saved locally", total)), value: ss(fr(renamed.len() as i64)), part: share(renamed.len() as i64, total.max(1) as i64), ..Default::default() });
+    }
     out.heads = ms(heads);
     let got = act.map(|x| &c.honors["tempS"][x.0.as_str()]["tempA"]).unwrap_or(&Value::Null);
     if got.is_object() {
@@ -1440,6 +1446,58 @@ fn agent(c: &CompteState, cat: &Cat, id: &str, out: &mut VcData) {
     out.mastery = ms(vec![VcLine { act: ss(format!("go:v-agent/{id}")), ..line }]);
 }
 
+pub fn record_name_in(map: &mut serde_json::Map<String, Value>, puuid: &str, riot_id: &str) -> bool {
+    let id = puuid.trim().to_lowercase();
+    let name = riot_id.trim();
+    if id.is_empty() || name.is_empty() {
+        return false;
+    }
+    let mut changed = false;
+    if let Some(entry) = map.get_mut(&id).and_then(Value::as_object_mut) {
+        let prev = entry.get("current").and_then(Value::as_str).unwrap_or_default().to_string();
+        if !prev.is_empty() && prev != name {
+            let arr = entry.entry("previous").or_insert_with(|| json!([]));
+            if let Some(list) = arr.as_array_mut() {
+                if !list.iter().any(|x| x.as_str() == Some(prev.as_str())) {
+                    list.insert(0, json!(prev));
+                }
+            }
+            entry.insert("current".into(), json!(name));
+            changed = true;
+        }
+        entry.insert("seen".into(), json!(now_ms()));
+    } else {
+        if map.len() >= 300 {
+            if let Some(oldest) = map.iter().min_by_key(|(_, v)| v["seen"].as_i64().unwrap_or(0)).map(|(k, _)| k.clone()) {
+                map.remove(&oldest);
+            }
+        }
+        map.insert(id, json!({"current": name, "previous": [], "seen": now_ms()}));
+        changed = true;
+    }
+    changed
+}
+
+pub fn note_seen_name(puuid: &str, riot_id: &str) {
+    let mut map = store::load::<serde_json::Map<String, Value>>(NAMES).unwrap_or_default();
+    if record_name_in(&mut map, puuid, riot_id) {
+        store::save(NAMES, &map);
+    }
+}
+
+pub fn renamed_names() -> Vec<(String, Vec<String>)> {
+    let map = store::load::<serde_json::Map<String, Value>>(NAMES).unwrap_or_default();
+    let mut rows: Vec<(i64, String, Vec<String>)> = map
+        .values()
+        .filter_map(|v| {
+            let prev: Vec<String> = v["previous"].as_array()?.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+            (!prev.is_empty()).then(|| (v["seen"].as_i64().unwrap_or(0), v["current"].as_str().unwrap_or_default().to_string(), prev))
+        })
+        .collect();
+    rows.sort_by(|a, b| b.0.cmp(&a.0));
+    rows.into_iter().map(|(_, cur, prev)| (cur, prev)).collect()
+}
+
 pub fn render(a: &mut App) {
     let page = a.page();
     if !a.compte.ready || !PAGES.contains(&page.as_str()) {
@@ -1448,6 +1506,9 @@ pub fn render(a: &mut App) {
     let card = low(&a.compte.loadout["Identity"]["PlayerCardID"]);
     if !card.is_empty() {
         crate::page_valo::keep_card(a, &card);
+    }
+    if !a.compte.me.is_empty() && !a.compte.who.is_empty() {
+        note_seen_name(&a.compte.me, &a.compte.who);
     }
     let c = &a.compte;
     let mut out = VcData { error: ss(&c.err), login: c.login, busy: c.busy, who: ss(&c.who), linked: crate::riot_web::account().is_some(), ..Default::default() };
@@ -1897,5 +1958,16 @@ mod tests {
         let l = json!([{"puuid": "a", "game_name": "Zed", "game_tag": "1"}, {"puuid": "b", "game_name": "Ana", "game_tag": "2"}]);
         let f = parse_friends(&l, &json!([{"puuid": "a", "product": "valorant", "private": ""}, {"puuid": "b", "product": "league_of_legends", "private": ""}]));
         assert_eq!(f.iter().map(|x| (x.name.as_str(), x.online)).collect::<Vec<_>>(), [("Zed", true), ("Ana", false)]);
+    }
+
+    #[test]
+    fn name_history_tracks_renames() {
+        let mut map = serde_json::Map::new();
+        assert!(record_name_in(&mut map, "PUUID-1", "Old#EUW"));
+        assert!(!record_name_in(&mut map, "puuid-1", "Old#EUW"));
+        assert!(record_name_in(&mut map, "puuid-1", "New#EUW"));
+        let entry = &map["puuid-1"];
+        assert_eq!(entry["current"], "New#EUW");
+        assert_eq!(entry["previous"], json!(["Old#EUW"]));
     }
 }
