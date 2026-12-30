@@ -1,5 +1,5 @@
 use crate::net::{net, open_url};
-use crate::{on_ui, spawn, ss, App, UpdateData};
+use crate::{ms, on_ui, spawn, ss, App, UpdateData};
 use base64::Engine;
 use serde_json::Value;
 use slint::winit_030::{winit, WinitWindowAccessor};
@@ -30,6 +30,10 @@ pub struct UpdateState {
     pub state: String,
     pub progress: f32,
     pub news: (String, String),
+    pub news_cat: String,
+    pub news_q: String,
+    pub news_all: bool,
+    pub news_limit: usize,
 }
 
 fn parts(v: &str) -> Vec<i64> {
@@ -217,36 +221,210 @@ fn columns(list: Vec<crate::NewsBlock>) -> [Vec<crate::NewsBlock>; 2] {
     out
 }
 
+fn classify_news(title: &str, text: &str) -> (&'static str, i32) {
+    let s = format!("{} {}", title.to_lowercase(), text.to_lowercase());
+    if ["correctif", "corrig", "ne reste plus", "n'apparaît plus", "ne sont plus", "ne changent plus", "fix", "fixed", "bug"].iter().any(|w| s.contains(w)) {
+        (tr!("Correctif", "Fix"), 3)
+    } else if ["nouveau", "nouvelle", "ajout", "rejoignent", "désormais", "passe au relais", "new", "added", "joins", "upgrades to", "now displays", "now shows"].iter().any(|w| s.contains(w)) {
+        (tr!("Nouveau", "New"), 1)
+    } else {
+        (tr!("Amélioration", "Improvement"), 2)
+    }
+}
+
+fn game_label(g: &str) -> &'static str {
+    if g.is_empty() {
+        return "Kairo";
+    }
+    crate::annee::GAMES.iter().find(|x| x.0 == g).map(|x| x.1).unwrap_or("Kairo")
+}
+
+fn short_date(d: &str) -> String {
+    let parts: Vec<&str> = d.split_whitespace().collect();
+    if parts.len() >= 3 {
+        let month = parts[1].to_lowercase();
+        let m = match month.as_str() {
+            "janvier" => "janv.",
+            "février" => "févr.",
+            "mars" => "mars",
+            "avril" => "avr.",
+            "mai" => "mai",
+            "juin" => "juin",
+            "juillet" => "juil.",
+            "août" => "août",
+            "septembre" => "sept.",
+            "octobre" => "oct.",
+            "novembre" => "nov.",
+            "décembre" => "déc.",
+            other if other.chars().count() > 4 => return format!("{} {} {}", parts[0], other.chars().take(3).collect::<String>() + ".", parts[2]),
+            other => other,
+        };
+        format!("{} {m} {}", parts[0], parts[2])
+    } else {
+        d.to_string()
+    }
+}
+
+fn news_count(n: usize) -> String {
+    if n > 1 { tf!("{n} nouveautés", "{n} updates") } else if n == 1 { tr!("1 nouveauté", "1 update").to_string() } else { tr!("Aucune note", "No notes").to_string() }
+}
+
 pub fn open_news(a: &mut App) {
     a.update.news = (VERSION.into(), String::new());
+    a.update.news_cat.clear();
+    a.update.news_q.clear();
+    a.update.news_all = true;
+    a.update.news_limit = 6;
     render_news(a);
 }
 
 fn render_news(a: &mut App) {
-    let (version, game) = a.update.news.clone();
+    let version = a.update.news.0.clone();
+    let game = a.update.news.1.clone();
+    let cat = a.update.news_cat.clone();
+    let query = a.update.news_q.trim().to_lowercase();
+    let all_mode = a.update.news_all || !query.is_empty();
+    let limit = if a.update.news_limit == 0 { 6 } else { a.update.news_limit };
     let pages = parse_news(crate::lang::pick(CHANGES, CHANGES_EN));
-    let versions = pages.iter().map(|p| crate::Opt { key: ss(format!("news:{}", p.0)), label: ss(&p.0), sub: ss(&p.1), on: p.0 == version, ..Default::default() }).collect();
-    let Some((_, date, blocks)) = pages.into_iter().find(|p| p.0 == version) else { return };
-    let french = parse_news(CHANGES).into_iter().find(|p| p.0 == version).map(|p| p.2).unwrap_or_default();
-    let mut blocks = blocks;
-    for (b, f) in blocks.iter_mut().zip(&french) {
-        b.game = ss(game_of_news(&f.title, &f.text, &f.route));
+    let french = parse_news(CHANGES);
+    let latest_ver = pages.first().map(|p| p.0.clone()).unwrap_or_default();
+    let total_versions = pages.len();
+    let versions: Vec<crate::Opt> = pages
+        .iter()
+        .map(|p| crate::Opt {
+            key: ss(format!("news:{}", p.0)),
+            label: ss(&p.0),
+            sub: ss(if p.0 == VERSION { tr!("Installée", "Installed").to_string() } else { short_date(&p.1) }),
+            icon: ss(joined(p.2.clone()).len().to_string()),
+            on: !all_mode && p.0 == version,
+        })
+        .collect();
+    let mut enriched: Vec<(String, String, Vec<crate::NewsBlock>)> = Vec::with_capacity(pages.len());
+    for (v, date, blocks) in pages {
+        let fr_blocks = french.iter().find(|p| p.0 == v).map(|p| &p.2);
+        let mut blocks = blocks;
+        for (i, b) in blocks.iter_mut().enumerate() {
+            let (ft, fx, fr) = fr_blocks.and_then(|fb| fb.get(i)).map(|x| (x.title.as_str(), x.text.as_str(), x.route.as_str())).unwrap_or((b.title.as_str(), b.text.as_str(), b.route.as_str()));
+            let g = game_of_news(ft, fx, fr);
+            let (tag, tone) = classify_news(ft, fx);
+            b.game = ss(g);
+            b.game_name = ss(game_label(g));
+            b.version = ss(&v);
+            b.tag = ss(tag);
+            b.tag_tone = tone;
+        }
+        enriched.push((v, date, joined(blocks)));
     }
-    let blocks = joined(blocks);
-    let count = blocks.len();
+    let scope_idx: Vec<usize> = if all_mode { (0..enriched.len()).collect() } else { enriched.iter().position(|p| p.0 == version).into_iter().collect() };
+    let mut n_all = 0usize;
+    let mut n_new = 0usize;
+    let mut n_imp = 0usize;
+    let mut n_fix = 0usize;
+    let mut games_seen: Vec<String> = vec![];
+    for &i in &scope_idx {
+        for b in &enriched[i].2 {
+            let g_str = b.game.to_string();
+            if !games_seen.contains(&g_str) {
+                games_seen.push(g_str);
+            }
+            if !query.is_empty() && !b.title.to_lowercase().contains(&query) && !b.text.to_lowercase().contains(&query) && !b.game_name.to_lowercase().contains(&query) && !enriched[i].0.to_lowercase().contains(&query) {
+                continue;
+            }
+            if !game.is_empty() && b.game != game {
+                continue;
+            }
+            n_all += 1;
+            match b.tag_tone {
+                1 => n_new += 1,
+                3 => n_fix += 1,
+                _ => n_imp += 1,
+            }
+        }
+    }
+    let cat_chip = |k: &str, label: &str, n: usize| crate::Opt { key: ss(format!("newscat:{k}")), label: ss(label), sub: ss(n.to_string()), on: cat == k, ..Default::default() };
+    let cats = vec![
+        cat_chip("", tr!("Tout", "All"), n_all),
+        cat_chip("1", tr!("Nouveau", "New"), n_new),
+        cat_chip("2", tr!("Amélioration", "Improvement"), n_imp),
+        cat_chip("3", tr!("Correctif", "Fix"), n_fix),
+    ];
     let chip = |g: &str, name: &str| crate::Opt { key: ss(format!("newsgame:{g}")), label: ss(name), icon: ss(g), on: game == g, ..Default::default() };
     let mut games = vec![chip("", tr!("Tous les jeux", "All games"))];
-    games.extend(crate::annee::GAMES.iter().filter(|g| blocks.iter().any(|b| b.game == g.0)).map(|g| chip(g.0, g.1)));
-    let [left, right] = columns(blocks.into_iter().filter(|b| game.is_empty() || b.game == game).collect());
+    games.extend(crate::annee::GAMES.iter().filter(|g| games_seen.iter().any(|x| x == g.0)).map(|g| chip(g.0, g.1)));
+    let match_item = |v: &str, b: &crate::NewsBlock| {
+        if !game.is_empty() && b.game != game {
+            return false;
+        }
+        if !cat.is_empty() && b.tag_tone.to_string() != cat {
+            return false;
+        }
+        if !query.is_empty() {
+            let hit = b.title.to_lowercase().contains(&query) || b.text.to_lowercase().contains(&query) || b.game_name.to_lowercase().contains(&query) || v.to_lowercase().contains(&query);
+            if !hit {
+                return false;
+            }
+        }
+        true
+    };
+    let mut releases: Vec<crate::NewsRelease> = vec![];
+    let mut matching_items = 0usize;
+    for &i in &scope_idx {
+        let (ref v, ref date, ref blocks) = enriched[i];
+        let items: Vec<crate::NewsBlock> = blocks.iter().filter(|b| match_item(v, b)).cloned().collect();
+        if items.is_empty() {
+            continue;
+        }
+        matching_items += items.len();
+        let single = items.len() <= 2;
+        releases.push(crate::NewsRelease {
+            version: ss(v),
+            date: ss(date),
+            count: ss(news_count(items.len())),
+            installed: v == VERSION,
+            latest: v == &latest_ver,
+            single,
+            items: ms(items),
+        });
+    }
+    let has_filter = !game.is_empty() || !cat.is_empty() || !query.is_empty();
+    let total_releases_found = releases.len();
+    let can_more = all_mode && query.is_empty() && total_releases_found > limit;
+    if can_more {
+        releases.truncate(limit);
+    }
+    let left_more = total_releases_found.saturating_sub(limit);
+    let pos = enriched.iter().position(|p| p.0 == version);
+    let (prev_key, prev_label) = pos.and_then(|i| enriched.get(i + 1)).map(|p| (format!("news:{}", p.0), tf!("← v{}", "← v{}", p.0))).unwrap_or_default();
+    let (next_key, next_label) = pos.and_then(|i| i.checked_sub(1).and_then(|j| enriched.get(j))).map(|p| (format!("news:{}", p.0), tf!("v{} →", "v{} →", p.0))).unwrap_or_default();
+    let active_rel = enriched.iter().find(|p| p.0 == version);
+    let total_text = if !query.is_empty() {
+        tf!("{matching_items} résultat(s) sur {total_versions} versions", "{matching_items} result(s) across {total_versions} versions")
+    } else if all_mode {
+        tf!("{total_versions} versions publiées · dernière v{latest_ver}", "{total_versions} releases · latest v{latest_ver}")
+    } else {
+        tf!("Version v{version} · {total_versions} versions au total", "Version v{version} · {total_versions} releases total")
+    };
     a.data().set_news(crate::NewsPage {
+        version: ss(if all_mode { "all".to_string() } else { version.clone() }),
+        date: ss(active_rel.map(|p| p.1.as_str()).unwrap_or_default()),
+        count: ss(news_count(matching_items)),
+        total: ss(total_text),
         installed: version == VERSION,
-        count: ss(if count > 1 { tf!("{count} nouveautés", "{count} new things") } else { tr!("1 nouveauté", "1 new thing").to_string() }),
-        version: ss(version),
-        date: ss(date),
+        latest: version == latest_ver,
+        all_mode,
+        query: ss(&a.update.news_q),
+        has_filter,
+        empty: releases.is_empty(),
+        prev_key: ss(prev_key),
+        prev_label: ss(prev_label),
+        next_key: ss(next_key),
+        next_label: ss(next_label),
+        can_more,
+        more_label: ss(tf!("Afficher {left_more} versions plus anciennes", "Show {left_more} older releases")),
         versions: crate::ms(versions),
+        cats: crate::ms(cats),
         games: crate::ms(games),
-        left: crate::ms(left),
-        right: crate::ms(right),
+        releases: crate::ms(releases),
     });
 }
 
@@ -375,6 +553,8 @@ fn install(a: &mut App) {
 pub fn action(a: &mut App, key: &str) -> bool {
     if let Some(v) = key.strip_prefix("news:") {
         a.update.news = (v.into(), String::new());
+        a.update.news_all = false;
+        a.update.news_cat.clear();
         render_news(a);
         return true;
     }
@@ -383,7 +563,32 @@ pub fn action(a: &mut App, key: &str) -> bool {
         render_news(a);
         return true;
     }
+    if let Some(c) = key.strip_prefix("newscat:") {
+        a.update.news_cat = c.into();
+        render_news(a);
+        return true;
+    }
+    if let Some(q) = key.strip_prefix("news-q:") {
+        a.update.news_q = q.into();
+        render_news(a);
+        return true;
+    }
     match key {
+        "news-all" => {
+            a.update.news_all = true;
+            a.update.news_limit = 6;
+            render_news(a);
+        }
+        "news-more" => {
+            a.update.news_limit = a.update.news_limit.max(6) + 6;
+            render_news(a);
+        }
+        "news-reset" => {
+            a.update.news.1.clear();
+            a.update.news_cat.clear();
+            a.update.news_q.clear();
+            render_news(a);
+        }
         "update-go" => install(a),
         "update-later" => {
             a.update.later = latest_info(a).map(|x| x.0).unwrap_or_default();
@@ -455,6 +660,10 @@ mod tests {
         assert_eq!(clean_notes("## Nouveautés\n- **Mieux** ici"), "Mieux ici");
         assert_eq!(clean_notes("<!-- t-trios -->\nIci"), "Ici");
         assert_eq!(clean_notes(""), "");
+        assert_eq!(classify_news("Correctif comptes", "bug").1, 3);
+        assert_eq!(classify_news("Quatre nouveaux jeux", "ajout").1, 1);
+        assert_eq!(classify_news("Des armes plus belles", "plus de contraste").1, 2);
+        assert_eq!(short_date("30 décembre 2026"), "30 déc. 2026");
     }
 
     #[test]

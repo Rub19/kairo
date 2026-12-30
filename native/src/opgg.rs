@@ -53,7 +53,11 @@ pub async fn call(tool: &str, args: Value) -> Result<Value, String> {
         }
     })
     .await?;
-    cache.lock().unwrap().insert(key, v.to_string());
+    let mut map = cache.lock().unwrap();
+    if map.len() >= 80 {
+        map.clear();
+    }
+    map.insert(key, v.to_string());
     Ok(v)
 }
 

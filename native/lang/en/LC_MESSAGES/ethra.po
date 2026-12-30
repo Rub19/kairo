@@ -2339,3 +2339,30 @@ msgstr "Tips for this class"
 
 msgid "Classes enregistrées"
 msgstr "Saved classes"
+
+msgid "Dernière version"
+msgstr "Latest release"
+
+msgid "Dernière"
+msgstr "Latest"
+
+msgid "Voir seule"
+msgstr "View only"
+
+msgid "Rechercher dans les notes…"
+msgstr "Search release notes…"
+
+msgid "Versions"
+msgstr "Versions"
+
+msgid "Toutes les versions"
+msgstr "All releases"
+
+msgid "Réinitialiser"
+msgstr "Reset"
+
+msgid "Aucune note trouvée"
+msgstr "No matching notes"
+
+msgid "Essaie un autre mot-clé ou réinitialise les filtres."
+msgstr "Try another keyword or reset the filters."

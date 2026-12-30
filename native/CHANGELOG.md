@@ -1,3 +1,21 @@
+## 0.8.6, 30 décembre 2026
+
+### Nouvelle page Nouveautés
+<!-- reglages/general -->
+La page Nouveautés fait peau neuve avec une timeline verticale de toutes les versions, une carte mise en avant pour la dernière mise à jour, une recherche instantanée, des filtres par catégorie (Nouveau, Amélioration, Correctif) et par jeu, des boutons Précédente / Suivante et une mise en page pleine largeur quand une version a peu de notes.
+
+### Correctif Matchs pro et cache serveur multi-jeux
+<!-- matchs -->
+Remplacement des 5 cartes vides par un vrai sélecteur de jeu cliquable (LoL, CS2, VALORANT, Dota 2, Rocket League) avec logo, filtre ligues adapté en menu déroulant au-delà de 6 ligues et bordure en direct. Correctif du cache relais serveur qui mélangeait les jeux esport et autres routes filtrées.
+
+### Amis et Défis disponibles client fermé
+<!-- amis -->
+Kairo sauvegarde désormais localement ta liste d'amis Riot (League, TFT et VALORANT) ainsi que tes défis League : ils restent visibles hors ligne même quand le jeu est fermé, et les statuts en direct reprennent dès l'ouverture.
+
+### Mémoire et cache disque allégés
+<!-- reglages/apparence -->
+Cache d'images mémoire divisé par deux (24 Mo, plafond dur 48 Mo), fonds larges limités à 1600 px, libération automatique à 8 Mo quand la fenêtre est minimisée ou en jeu, plafonds sur les caches internes League et OP.GG, et nettoyage automatique du cache disque au-delà de 200 Mo ou 30 jours.
+
 ## 0.8.5, 30 décembre 2026
 
 ### File League sur Discord, Chronologie du solde et helpers VALORANT

@@ -305,7 +305,11 @@ pub async fn game_details(id: i64) -> Result<Arc<Game>, String> {
     crate::public::note_players(&raw);
     let g: Game = serde_json::from_value(raw).map_err(|e| e.to_string())?;
     let g = Arc::new(g);
-    cache.lock().unwrap().insert(id, g.clone());
+    let mut map = cache.lock().unwrap();
+    if map.len() >= 60 {
+        map.clear();
+    }
+    map.insert(id, g.clone());
     Ok(g)
 }
 

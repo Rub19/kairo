@@ -11,9 +11,12 @@ use std::sync::OnceLock;
 use tokio::sync::{oneshot, Semaphore};
 
 const MAX_DIM: u32 = 1280;
-const MAX_WIDE: u32 = 2560;
+const MAX_WIDE: u32 = 1600;
 static WIDE: AtomicU32 = AtomicU32::new(1280);
-const MAX_BYTES: usize = 48 * 1024 * 1024;
+const MAX_BYTES: usize = 24 * 1024 * 1024;
+const HARD_BYTES: usize = 48 * 1024 * 1024;
+const AWAY_BYTES: usize = 8 * 1024 * 1024;
+const MAX_DISK_BYTES: u64 = 200 * 1024 * 1024;
 const MAX_AGE_DAYS: u64 = 30;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -452,9 +455,34 @@ pub fn take_dirty() -> bool {
     let dirty = DIRTY.with(|d| d.replace(false));
     if dirty {
         trim(MAX_BYTES);
+        trim_hard(HARD_BYTES);
         mark();
     }
     dirty
+}
+
+pub fn trim_away() {
+    trim(AWAY_BYTES);
+    trim_hard(AWAY_BYTES * 2);
+}
+
+fn trim_hard(max: usize) {
+    CACHE.with(|c| {
+        let mut c = c.borrow_mut();
+        let mut total: usize = c.values().map(|k| k.size).sum();
+        if total <= max {
+            return;
+        }
+        let mut all: Vec<(u64, usize, String)> = c.iter().map(|(u, k)| (k.used, k.size, u.clone())).collect();
+        all.sort_unstable();
+        for (_, size, url) in all {
+            if total <= max {
+                break;
+            }
+            total -= size;
+            c.remove(&url);
+        }
+    });
 }
 
 pub fn widen(width: u32) {
@@ -503,6 +531,40 @@ pub fn trim(max: usize) {
             c.remove(&u);
         }
     });
+}
+
+pub fn prune_disk_cache() {
+    let dir = data_dir().join("cache");
+    let Ok(entries) = std::fs::read_dir(&dir) else { return };
+    let mut kept: Vec<(std::time::SystemTime, u64, PathBuf)> = vec![];
+    let mut total: u64 = 0;
+    for e in entries.flatten() {
+        let p = e.path();
+        if !p.is_file() {
+            continue;
+        }
+        let Ok(m) = e.metadata() else { continue };
+        let mod_t = m.modified().unwrap_or(std::time::UNIX_EPOCH);
+        if mod_t.elapsed().is_ok_and(|el| el.as_secs() >= MAX_AGE_DAYS * 86400) {
+            let _ = std::fs::remove_file(&p);
+            continue;
+        }
+        let len = m.len();
+        total += len;
+        kept.push((mod_t, len, p));
+    }
+    if total <= MAX_DISK_BYTES {
+        return;
+    }
+    kept.sort_unstable_by_key(|x| x.0);
+    for (_, len, p) in kept {
+        if total <= MAX_DISK_BYTES {
+            break;
+        }
+        if std::fs::remove_file(&p).is_ok() {
+            total = total.saturating_sub(len);
+        }
+    }
 }
 
 pub fn clear_disk_cache() -> u64 {

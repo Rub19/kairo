@@ -1,4 +1,4 @@
-import { Theme, Act, Press, Pic, T, Small, Num, Primary, Ghost, Seg, Select, Bar, Card, Skeleton, Empty, Page } from "theme.slint";
+import { Theme, Act, Press, Pic, T, Small, Num, Primary, Ghost, Seg, Select, Bar, Card, Skeleton, Empty, Page, Opt } from "theme.slint";
 import { Data, GsLine, GsList, GsMode, GsGame } from "data.slint";
 import { ScoreBadge } from "score.slint";
 import { GameMark } from "mark.slint";
@@ -294,6 +294,8 @@ component DuelLine inherits VerticalLayout {
         height: 72px;
         border-radius: 12px;
         background: l.tone == 1 ? Theme.accent.with-alpha(0.14) : Theme.panel2;
+        border-width: l.tone == 1 ? 1px : 0px;
+        border-color: Theme.accent.with-alpha(0.45);
         HorizontalLayout {
             padding-left: 14px;
             padding-right: 14px;
@@ -386,6 +388,41 @@ component GameLine inherits Rectangle {
     }
 }
 
+component GameTab inherits Rectangle {
+    in property <Opt> o;
+    height: 36px;
+    min-width: row.preferred-width + 24px;
+    border-radius: 10px;
+    border-width: 1px;
+    border-color: root.o.on ? Theme.accent : p.hover ? Theme.line : transparent;
+    background: root.o.on ? Theme.accent.with-alpha(0.14) : p.hover ? Theme.panel2 : Theme.panel;
+    accessible-role: button;
+    accessible-label: root.o.label;
+    accessible-checkable: true;
+    accessible-checked: root.o.on;
+    accessible-action-default => { Act.act(root.o.key); }
+    animate border-color { duration: 140ms; }
+    animate background { duration: 140ms; }
+    p := Press { ring-radius: 10px; clicked => { Act.act(root.o.key); } }
+    row := HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 12px;
+        spacing: 8px;
+        alignment: center;
+        if root.o.icon != "": VerticalLayout {
+            alignment: center;
+            GameMark { game: root.o.icon; size: 20px; }
+        }
+        Text {
+            text: root.o.label;
+            font-size: 13.5px;
+            font-weight: root.o.on ? 700 : 500;
+            color: root.o.on ? Theme.text : p.hover ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+        }
+    }
+}
+
 export component GameStatsView inherits Rectangle {
     property <length> room: min(root.width - 58px, 1560px);
     property <length> main-w: Data.gs.right.length == 0 ? root.room : (root.room - 16px) * 0.58;
@@ -396,6 +433,11 @@ export component GameStatsView inherits Rectangle {
             spacing: 16px;
             Head { }
             if Data.wrap-year != "" && Data.view != "semaine" && Data.view != "defis" && Data.view != "matchs": WrapBanner { here: Data.wrap-here; game: Data.game; }
+            if Data.gs.tabs.length > 0: HorizontalLayout {
+                alignment: start;
+                spacing: 8px;
+                for t in Data.gs.tabs: GameTab { o: t; }
+            }
             if Data.gs.periods.length > 0 || Data.gs.can-edit || Data.gs.button != "": HorizontalLayout {
                 height: 36px;
                 spacing: 12px;

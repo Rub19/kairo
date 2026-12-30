@@ -501,7 +501,22 @@ fn take(c: &mut CompteState, mut got: Value, names: Names) {
     let mut f = Value::Null;
     set("friends", &mut f);
     if !f.is_null() {
-        c.friends = parse_friends(&f["list"], &f["seen"]);
+        if f["ok"].as_bool().unwrap_or(false) {
+            let parsed = parse_friends(&f["list"], &f["seen"]);
+            if !parsed.is_empty() {
+                let saved = f["list"].clone();
+                let key = format!("valo-amis:{}", c.me);
+                std::thread::spawn(move || crate::net::write_json(&crate::images::disk(&key), &saved));
+            }
+            c.friends = parsed;
+        } else if c.friends.is_empty() && !c.me.is_empty() {
+            if let Some(old) = crate::net::disk_json(&format!("valo-amis:{}", c.me)) {
+                c.friends = parse_friends(&old, &json!([]));
+                for fr in &mut c.friends {
+                    fr.state = tr!("Dernière liste connue", "Last known list").into();
+                }
+            }
+        }
     }
     c.names.extend(names.0);
     c.ranks.extend(names.1);
@@ -514,7 +529,8 @@ async fn party(me: &str) -> Value {
 
 async fn friends() -> Value {
     let (l, p) = tokio::join!(valo("local", "GET", "/chat/v4/friends", None), valo("local", "GET", "/chat/v4/presences", None));
-    json!({"list": l.map(|v| v["friends"].clone()).unwrap_or(json!([])), "seen": p.map(|v| v["presences"].clone()).unwrap_or(json!([]))})
+    let ok = l.is_ok();
+    json!({"ok": ok, "list": l.map(|v| v["friends"].clone()).unwrap_or(json!([])), "seen": p.map(|v| v["presences"].clone()).unwrap_or(json!([]))})
 }
 
 fn parse_friends(l: &Value, seen: &Value) -> Vec<Friend> {

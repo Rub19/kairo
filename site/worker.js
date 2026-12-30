@@ -90,7 +90,8 @@ class Up extends Error {
 }
 export async function relay(env, slot, url, query, header, accept) {
   if (!env[slot]) throw new Up(501);
-  const r = await fetch(url + (query ? "?" + new URLSearchParams(query) : ""), { headers: { [header]: env[slot], "user-agent": "Kairo", ...(accept && { accept }) }, redirect: "manual", signal: AbortSignal.timeout(20000) });
+  const qs = query ? new URLSearchParams(query).toString() : "";
+  const r = await fetch(url + (qs ? (url.includes("?") ? "&" : "?") + qs : ""), { headers: { [header]: env[slot], "user-agent": "Kairo", ...(accept && { accept }) }, redirect: "manual", signal: AbortSignal.timeout(20000) });
   if (!r.ok) console.log("source", slot, r.status);
   if (r.status === 401 || (r.status === 403 && slot === "APEX_KEY")) throw new Up(503);
   if (r.status === 400 && slot === "STEAM_KEY") throw new Up(403);

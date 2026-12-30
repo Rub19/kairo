@@ -162,7 +162,7 @@ pub async fn lcu(method: &str, path: &str, body: Option<Value>) -> Result<Value,
     }
 }
 
-const KEEP_LCU: [&str; 9] = ["/lol-inventory/v2/inventory/", "/lol-catalog/v1/items/", "/lol-summoner/v1/current-summoner", "/lol-summoner/v2/summoners/puuid/", "/lol-ranked/v1/ranked-stats/", "/lol-match-history/v1/", "/lol-champion-mastery/v1/", "/lol-game-queues/v1/queues", "/lol-champions/v1/inventories/"];
+const KEEP_LCU: [&str; 11] = ["/lol-inventory/v2/inventory/", "/lol-catalog/v1/items/", "/lol-summoner/v1/current-summoner", "/lol-summoner/v2/summoners/puuid/", "/lol-ranked/v1/ranked-stats/", "/lol-match-history/v1/", "/lol-champion-mastery/v1/", "/lol-game-queues/v1/queues", "/lol-champions/v1/inventories/", "/lol-chat/v1/friends", "/lol-challenges/v1/challenges/local-player"];
 const KEEP_VALO: [&str; 7] = ["pd:/store/v1/entitlements/", "session:", "pd:/match-history/", "pd:/mmr/", "pd:/match-details/", "pd:/name-service/", "shared:/content-service/"];
 
 pub async fn get(path: &str) -> Result<Value, String> {

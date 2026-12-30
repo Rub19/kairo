@@ -1,4 +1,4 @@
-const PARAMS = ["court", "id", "mode", "name", "part", "plat", "rank", "region", "role", "span", "tag", "with"];
+const PARAMS = ["court", "end", "game", "id", "ids", "mode", "name", "part", "plat", "rank", "realm", "region", "role", "span", "start", "tag", "with"];
 const KEPT = 1800;
 const SPARE = 86400;
 const STEP = 30;

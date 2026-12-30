@@ -114,16 +114,31 @@ pub fn open(a: &mut App) {
     let gen = a.gen;
     spawn(async move {
         let r = lcu("GET", PATH, None).await;
+        let (got, cached) = match r {
+            Ok(v) => {
+                let copy = v.clone();
+                let _ = tokio::task::spawn_blocking(move || crate::net::write_json(&crate::images::disk("defis:lol"), &copy)).await;
+                (Some(v), false)
+            }
+            Err(_) => {
+                let old = tokio::task::spawn_blocking(|| crate::net::disk_json("defis:lol").or_else(|| crate::net::disk_json(&format!("lcu:{PATH}")))).await.ok().flatten();
+                (old, true)
+            }
+        };
         on_ui(move |a| {
             if a.gen != gen {
                 return;
             }
-            a.data().set_gs(match r {
-                Ok(v) => STATE.with_borrow_mut(|s| {
+            a.data().set_gs(match got {
+                Some(v) => STATE.with_borrow_mut(|s| {
                     s.0 = read(&v, crate::text::now_ms());
-                    show(&s.0, &s.1)
+                    let mut d = show(&s.0, &s.1);
+                    if cached {
+                        d.note = ss(tr!("Client fermé : derniers défis enregistrés.", "Client closed: last saved challenges."));
+                    }
+                    d
                 }),
-                Err(_) => GsData { title: ss("League of Legends"), name: ss(tr!("Tes défis", "Your challenges")), error: ss(tr!("Ouvre le client League pour voir tes défis.", "Open the League client to see your challenges.")), ..Default::default() },
+                None => GsData { title: ss("League of Legends"), name: ss(tr!("Tes défis", "Your challenges")), error: ss(tr!("Ouvre League une première fois pour enregistrer tes défis : Kairo les garde ensuite, même client fermé.", "Open League once to save your challenges: Kairo keeps them afterwards, even with the client closed.")), ..Default::default() },
             });
         });
     });

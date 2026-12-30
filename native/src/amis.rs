@@ -28,6 +28,7 @@ struct State {
     q: String,
     list: Vec<Pal>,
     closed: bool,
+    cached: bool,
     loading: bool,
 }
 
@@ -203,6 +204,28 @@ fn menu(p: &Pal, game: &str, champ: &str, liked: bool) -> Vec<crate::Opt> {
     .collect()
 }
 
+fn league_cached(v: &Value, game: &str) -> Vec<Pal> {
+    let mut out = league(v, game);
+    for p in &mut out {
+        p.on = false;
+        p.free = false;
+        p.champ = 0;
+        p.state = tr!("Dernière liste connue", "Last known list").into();
+    }
+    out.sort_by_key(|p| (p.rank.is_empty(), fold(&p.name)));
+    out
+}
+
+fn save_friends(v: &Value) {
+    if v.as_array().is_some_and(|a| !a.is_empty()) {
+        crate::net::write_json(&crate::images::disk("amis:riot"), v);
+    }
+}
+
+fn load_friends() -> Option<Value> {
+    crate::net::disk_json("amis:riot").or_else(|| crate::net::disk_json("lcu:/lol-chat/v1/friends"))
+}
+
 pub fn open(a: &mut App, page: &str) {
     let game = if page == "amis" { "lol" } else if page == "t-amis" { "tft" } else { crate::page_jeux::game_of(page).unwrap_or_default() }.to_string();
     ST.with_borrow_mut(|s| {
@@ -219,17 +242,29 @@ pub fn open(a: &mut App, page: &str) {
             }
         }
         loop {
-            let (list, closed) = if riot(&game) {
+            let (list, closed, cached) = if riot(&game) {
                 let r = crate::net::lcu("GET", "/lol-chat/v1/friends", None).await;
-                (r.as_ref().map(|v| league(v, &game)).unwrap_or_default(), r.is_err())
+                match r {
+                    Ok(v) => {
+                        let copy = v.clone();
+                        let _ = tokio::task::spawn_blocking(move || save_friends(&copy)).await;
+                        (league(&v, &game), false, false)
+                    }
+                    Err(_) => {
+                        let old = tokio::task::spawn_blocking(load_friends).await.ok().flatten();
+                        let pals = old.as_ref().map(|v| league_cached(v, &game)).unwrap_or_default();
+                        let has = !pals.is_empty();
+                        (pals, true, has)
+                    }
+                }
             } else if STEAM.contains(&game.as_str()) {
                 let page = joueurs::page(&game).unwrap_or_default();
                 let all = tokio::task::spawn_blocking(steam_file).await.ok().flatten();
                 let closed = all.is_none();
                 let pals = all.unwrap_or_default().into_iter().map(|(id, name, face)| Pal { key: format!("go:{page}/j:{id}"), name, icon: if face.is_empty() || face.bytes().all(|b| b == b'0') { String::new() } else { format!("https://avatars.steamstatic.com/{face}_medium.jpg") }, steam: id, ..Default::default() });
-                (pals.collect(), closed)
+                (pals.collect(), closed, false)
             } else {
-                (vec![], false)
+                (vec![], false, false)
             };
             let g = game.clone();
             let (tx, rx) = tokio::sync::oneshot::channel();
@@ -237,8 +272,8 @@ pub fn open(a: &mut App, page: &str) {
                 let alive = a.gen == gen;
                 if alive {
                     let new = ST.with_borrow_mut(|s| {
-                        let new = s.loading || s.closed != closed || s.list != list;
-                        (s.game, s.list, s.closed, s.loading) = (g, list, closed, false);
+                        let new = s.loading || s.closed != closed || s.cached != cached || s.list != list;
+                        (s.game, s.list, s.closed, s.cached, s.loading) = (g, list, closed, cached, false);
                         new
                     });
                     if new {
@@ -293,10 +328,11 @@ pub fn render(a: &App) {
         let recent = known(game);
         push(tr!("En ligne", "Online"), true, on);
         push(tr!("Favoris", "Favorites"), false, likes.iter().collect());
-        push(if riot(game) { tr!("Pas dans League", "Not in League") } else { tr!("Amis Steam", "Steam friends") }, false, off);
+        push(if riot(game) && s.closed { tr!("Derniers amis connus", "Last known friends") } else if riot(game) { tr!("Pas dans League", "Not in League") } else { tr!("Amis Steam", "Steam friends") }, false, off);
         push(tr!("Joueurs récents", "Recent players"), false, recent.iter().filter(|r| s.list.iter().chain(&likes).all(|p| p.key != r.key)).collect());
         let note = match (riot(game), STEAM.contains(&game)) {
-            (true, _) if s.closed => tr!("Ouvre le client League pour voir tes amis en direct.", "Open the League client to see your friends live."),
+            (true, _) if s.closed && s.cached => tr!("Client fermé : voici ta dernière liste enregistrée. Les statuts en direct reviendront à l'ouverture de League.", "Client closed: here is your last saved list. Live statuses return when League opens."),
+            (true, _) if s.closed => tr!("Ouvre League une première fois pour enregistrer tes amis : Kairo les garde ensuite, même client fermé.", "Open League once to save your friends: Kairo keeps them afterwards, even with the client closed."),
             (_, true) if s.closed => tr!("Kairo n'a pas trouvé Steam sur ce PC.", "Kairo couldn't find Steam on this PC."),
             (_, true) => tr!("D'après Steam sur ce PC. Un ami qui ne joue pas à ce jeu n'a pas de stats.", "From Steam on this PC. A friend who doesn't play this game has no stats."),
             (true, _) => "",

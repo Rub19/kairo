@@ -1,5 +1,5 @@
 use crate::text::{day_title, hour, now_ms};
-use crate::{ms, on_ui, opt, spawn, ss, store, App, GsData, GsLine, GsList};
+use crate::{ms, on_ui, opt, spawn, ss, store, App, GsData, GsLine, GsList, Opt};
 use serde_json::Value;
 use std::cell::RefCell;
 
@@ -9,7 +9,7 @@ const DISK: &str = "matchs:lol";
 const PICK: &str = "rw-matchs-ligue";
 const GAME: &str = "rw-matchs-jeu";
 const LATE: i64 = 6 * 3_600_000;
-const GAMES: [(&str, &str); 5] = [("", "LoL"), ("csgo", "CS2"), ("valorant", "VALORANT"), ("dota2", "Dota 2"), ("rl", "Rocket League")];
+const GAMES: [(&str, &str, &str); 5] = [("", "LoL", "lol"), ("csgo", "CS2", "cs2"), ("valorant", "VALORANT", "valo"), ("dota2", "Dota 2", "dota"), ("rl", "Rocket League", "rocket")];
 
 #[derive(Clone, Debug, PartialEq)]
 struct Match {
@@ -112,7 +112,8 @@ fn line(m: &Match) -> GsLine {
 fn head() -> GsData {
     let g = store::get(GAME).unwrap_or_default();
     let title = GAMES.iter().find(|x| x.0 == g).map(|x| x.1).unwrap_or("League of Legends");
-    GsData { title: ss(if g.is_empty() { "League of Legends" } else { title }), name: ss(tr!("Matchs pro", "Pro matches")), sub: ss(tr!("À l'heure de ton PC", "In your PC's time")), ..Default::default() }
+    let tabs = GAMES.iter().map(|(k, label, icon)| Opt { key: ss(format!("matchs-jeu:{k}")), label: ss(*label), icon: ss(*icon), on: *k == g, ..Default::default() }).collect();
+    GsData { title: ss(if g.is_empty() { "League of Legends" } else { title }), name: ss(tr!("Matchs pro", "Pro matches")), sub: ss(tr!("À l'heure de ton PC", "In your PC's time")), tabs: ms(tabs), ..Default::default() }
 }
 
 fn show(l: &[Match], pick: &str, now: i64) -> GsData {
@@ -122,10 +123,14 @@ fn show(l: &[Match], pick: &str, now: i64) -> GsData {
     leagues.dedup();
     let pick = if leagues.contains(&pick) { pick } else { "" };
     if leagues.len() > 1 {
-        out.periods = ms(std::iter::once(opt("matchs:", tr!("Toutes", "All"), pick.is_empty())).chain(leagues.iter().map(|k| opt(format!("matchs:{k}"), k, *k == pick))).collect());
+        let opts: Vec<Opt> = std::iter::once(opt("matchs:", tr!("Toutes", "All"), pick.is_empty())).chain(leagues.iter().map(|k| opt(format!("matchs:{k}"), k, *k == pick))).collect();
+        if leagues.len() <= 6 {
+            out.periods = ms(opts);
+        } else {
+            out.ranks = ms(opts);
+            out.rank_label = ss(if pick.is_empty() { tr!("Toutes les ligues", "All leagues") } else { pick });
+        }
     }
-    let g = store::get(GAME).unwrap_or_default();
-    out.modes = ms(GAMES.iter().map(|(k, label)| crate::GsMode { title: ss(*label), tone: i32::from(*k == g), ..Default::default() }).collect());
     let kept = || l.iter().filter(|m| pick.is_empty() || m.league == pick);
     let mut next: Vec<&Match> = kept().filter(|m| m.live || !m.done && m.at > now - LATE).collect();
     next.sort_by_key(|m| (!m.live, m.at));
@@ -150,6 +155,7 @@ fn show(l: &[Match], pick: &str, now: i64) -> GsData {
         let l = ms(vec![list(tr!("Derniers résultats", "Latest results"), past)]);
         if out.tip_title.is_empty() { out.right = l } else { out.left = l }
     }
+    let g = store::get(GAME).unwrap_or_default();
     out.note = ss(if g.is_empty() { tr!("Données d'OP.GG Esports.", "Data from OP.GG Esports.") } else { tr!("Données de PandaScore via le relais Kairo.", "Data from PandaScore through the Kairo relay.") });
     out
 }
@@ -232,7 +238,7 @@ mod tests {
         let titles = |d: &GsData| d.left.row_data(0).unwrap().lines.iter().map(|x| format!("{} contre {}", x.title, x.away)).collect::<Vec<_>>();
         let all = show(&l, "", now);
         assert_eq!(titles(&all), ["Direct contre B", "Tôt contre B", "Tard contre B"]);
-        assert_eq!((all.periods.row_count(), all.right.row_count(), l[0].icons.0.as_str()), (4, 1, ""));
+        assert_eq!((all.periods.row_count(), all.right.row_count(), all.modes.row_count(), all.tabs.row_count(), l[0].icons.0.as_str()), (4, 1, 0, 5, ""));
         assert_eq!(titles(&show(&l, "LEC", now)), ["Direct contre B", "Tard contre B"]);
         let old = show(&l, "Worlds", now);
         assert!(!old.tip_title.is_empty() && old.right.row_count() == 0 && titles(&old) == ["Fini contre B"]);

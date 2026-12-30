@@ -1,3 +1,21 @@
+## 0.8.6, December 30, 2026
+
+### Redesigned What's new page
+<!-- reglages/general -->
+The What's new page gets a clean redesign with a vertical release timeline, a featured hero card for the latest release, instant search, category filters (New, Improvement, Fix) and game filters, Previous / Next navigation and full-width cards when a release has fewer notes.
+
+### Pro matches fix and multi-game relay cache
+<!-- matchs -->
+Replaced the 5 empty cards with a real clickable game switcher (LoL, CS2, VALORANT, Dota 2, Rocket League) with game marks, a league dropdown when there are more than 6 leagues and live match borders. Fixed the server relay cache that mixed up esports games and other filtered routes.
+
+### Friends and Challenges available offline
+<!-- amis -->
+Kairo now saves your Riot friends list (League, TFT and VALORANT) and League challenges locally: they stay visible offline even when the game client is closed, and live statuses return once the game opens.
+
+### Lower memory and disk cache usage
+<!-- reglages/apparence -->
+Decoded image cache halved (24 MB, 48 MB hard cap), wide backdrops capped at 1600 px, automatic trim down to 8 MB when minimized or playing, bounded internal League and OP.GG caches, and automatic disk cache pruning beyond 200 MB or 30 days.
+
 ## 0.8.5, December 30, 2026
 
 ### Live League queue on Discord, Wallet timeline and VALORANT helpers

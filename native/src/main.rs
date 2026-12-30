@@ -920,6 +920,7 @@ fn breathe(a: &App) {
     a.ui.global::<Motion>().set_awake(lively(focused, w.is_visible() && !w.is_minimized(), playing, TOUCHED.get().elapsed()));
     let away = !focused && (playing || w.is_minimized());
     if away && !AWAY.replace(away) {
+        images::trim_away();
         tray::rest();
     } else {
         AWAY.set(away);
@@ -1193,6 +1194,7 @@ fn main() {
             tokio::time::sleep(Duration::from_secs(1)).await;
             meta_tabs::warm().await;
             patch::remember().await;
+            let _ = tokio::task::spawn_blocking(images::prune_disk_cache).await;
             tray::free_heap();
         });
     }
