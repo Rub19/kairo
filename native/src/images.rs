@@ -511,6 +511,14 @@ pub fn trim(max: usize) {
     });
 }
 
+fn is_json_file(p: &std::path::Path) -> bool {
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(p) else { return false };
+    let mut buf = [0u8; 16];
+    let Ok(n) = f.read(&mut buf) else { return false };
+    buf[..n].iter().copied().find(|b| !b.is_ascii_whitespace()).is_some_and(|b| matches!(b, b'{' | b'[' | b'"'))
+}
+
 pub fn prune_disk_cache() {
     let dir = data_dir().join("cache");
     let Ok(entries) = std::fs::read_dir(&dir) else { return };
@@ -518,7 +526,7 @@ pub fn prune_disk_cache() {
     let mut total: u64 = 0;
     for e in entries.flatten() {
         let p = e.path();
-        if !p.is_file() {
+        if !p.is_file() || is_json_file(&p) {
             continue;
         }
         let Ok(m) = e.metadata() else { continue };
@@ -603,6 +611,20 @@ mod tests {
         assert_eq!(img("visible").size().width, 1);
         trim(0);
         CACHE.with(|c| assert!(c.borrow().len() == 1 && c.borrow().contains_key("visible")));
+    }
+
+    #[test]
+    fn json_cache_detection() {
+        let dir = std::env::temp_dir().join("kairo_json_detect_test");
+        let _ = std::fs::create_dir_all(&dir);
+        let j1 = dir.join("obj");
+        let j2 = dir.join("arr");
+        let im = dir.join("png");
+        std::fs::write(&j1, b"  {\"ok\":true}").unwrap();
+        std::fs::write(&j2, b"[1,2]").unwrap();
+        std::fs::write(&im, b"\x89PNG\r\n\x1a\n").unwrap();
+        assert!(is_json_file(&j1) && is_json_file(&j2) && !is_json_file(&im));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
