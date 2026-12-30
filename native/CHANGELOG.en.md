@@ -1,3 +1,9 @@
+## 0.8.8, December 30, 2026
+
+### New Kairo Esport logo
+<!-- reglages/apparence -->
+New symmetrical angular vector K logo (parallel 45° cuts, subtle rim highlight) rolled out across the Windows app, website, taskbar, system tray and all 6 alternate color variants (Orange, Light, Blue, Purple, Green, Black and white).
+
 ## 0.8.7, December 30, 2026
 
 ### Complete What's new page redesign

@@ -8,17 +8,11 @@ component Logo inherits Rectangle {
     width: root.size;
     height: root.size;
     if root.game != "": GameMark { game: root.game; size: root.size; }
-    if root.game == "": Rectangle {
-        border-radius: root.size * 0.26;
-        background: #0d111c;
-        border-width: 1px;
-        border-color: Theme.ink.with-alpha(0.1);
-        Image {
-            source: Data.logo;
-            width: root.size * 0.68;
-            height: root.size * 0.68;
-            image-fit: contain;
-        }
+    if root.game == "": Image {
+        source: Data.logo;
+        width: 100%;
+        height: 100%;
+        image-fit: contain;
     }
 }
 
