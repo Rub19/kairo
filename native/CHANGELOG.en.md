@@ -1,3 +1,9 @@
+## 0.8.2, December 30, 2026
+
+### Discord Rich Presence and VALORANT Shop / Missions summaries
+<!-- v-boutique -->
+Discord now shows the map icon as a small circle in the bottom-right corner of the agent portrait (e.g. Reyna + Abyss circle) with cleaner text (VALORANT · Abyss, Reyna · 9–11) and rank on hover. The VALORANT Shop summarizes wishlist count and history days, and Missions shows queued weekly missions with total XP.
+
 ## 0.8.1, December 30, 2026
 
 ### Target benchmarks, rich Discord, economy and VALORANT Spike timer

@@ -1,3 +1,8 @@
+## 0.8.2, 30 décembre 2026
+
+### Discord Rich Presence et résumés Boutique / Missions VALORANT
+Discord affiche maintenant le nom de la carte en petit rond en bas à droite de l'icône de l'agent (ex. Reyna + rond Abyss) avec un texte plus clair (VALORANT · Abyss, Reyna · 9–11) et le rang au survol. La Boutique VALORANT résume le nombre de souhaits et de jours d'historique, et Missions affiche les missions hebdomadaires en attente avec leur XP total.
+
 ## 0.8.1, 30 décembre 2026
 
 ### Comparateur cible, Discord enrichi, économie et Spike VALORANT

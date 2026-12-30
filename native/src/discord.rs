@@ -45,13 +45,32 @@ fn connect() -> Option<File> {
     })
 }
 
-pub fn activity_rich(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &str, map: &str, rank: &str, since: i64) -> Value {
+pub fn activity_rich(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &str, map: &str, rank: &str, map_icon: &str, since: i64) -> Value {
     let mut a = activity(game, phase, champ, score, since);
     if !map.is_empty() {
-        let cur = a["details"].as_str().unwrap_or_default().to_string();
-        a["details"] = json!(format!("{cur} — {map}"));
+        let base = a["details"].as_str().unwrap_or_default().to_string();
+        a["details"] = json!(format!("{base} · {map}"));
     }
-    if !rank.is_empty() {
+    if let Some((name, _)) = champ {
+        if !score.is_empty() {
+            let clean = score.replace(" à ", "–").replace(" to ", "–");
+            a["state"] = json!(format!("{name} · {clean}"));
+        } else if matches!((game, phase), ("valo", "INGAME") | ("lol" | "tft", "InProgress" | "GameStart" | "Reconnect")) {
+            a["state"] = json!(format!("{} · {name}", tr!("En partie", "In game")));
+        } else if matches!((game, phase), ("valo", "PREGAME") | ("lol" | "tft", "ChampSelect")) {
+            a["state"] = json!(format!("{} · {name}", tr!("Sélection", "Select")));
+        }
+        if !rank.is_empty() {
+            a["assets"]["large_text"] = json!(format!("{name} · {rank}"));
+        }
+    }
+    if !map_icon.is_empty() {
+        if !a["assets"].is_object() {
+            a["assets"] = json!({});
+        }
+        a["assets"]["small_image"] = json!(map_icon);
+        a["assets"]["small_text"] = json!(if !map.is_empty() { map } else if !rank.is_empty() { rank } else { "Kairo" });
+    } else if !rank.is_empty() && a["assets"].is_object() {
         a["assets"]["small_text"] = json!(rank);
     }
     a
@@ -96,7 +115,7 @@ pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &st
     a
 }
 
-type Wanted = (String, String, Option<(String, String)>, String, String, String);
+type Wanted = (String, String, Option<(String, String)>, String, String, String, String);
 
 fn wanted(a: &App) -> Wanted {
     let lol = a.phase.clone().unwrap_or_default();
@@ -117,9 +136,19 @@ fn wanted(a: &App) -> Wanted {
             Some((x.name.clone(), x.icon.clone()))
         });
         let map = live.zip(a.valo.d.as_ref()).and_then(|(l, d)| d.maps.get(&l.map).map(|m| m.0.clone())).unwrap_or_default();
+        let map_icon = live
+            .zip(a.valo.d.as_ref())
+            .and_then(|(l, d)| {
+                d.places
+                    .values()
+                    .find(|p| p.url == l.map && !p.mini.is_empty())
+                    .map(|p| p.mini.clone())
+                    .or_else(|| d.maps.get(&l.map).map(|m| m.1.clone()))
+            })
+            .unwrap_or_default();
         let rank = a.vself.as_ref().and_then(|p| a.valo.ranks.get(p)).filter(|r| r.tier > 2).zip(a.valo.d.as_ref()).and_then(|(r, d)| d.tiers.get(&r.tier).map(|t| t.name.clone())).unwrap_or_default();
-        let score = live.and_then(|l| l.score).filter(|_| valo == "INGAME").map(|(x, y)| tf!("{x} à {y}", "{x} to {y}")).unwrap_or_default();
-        return (game, valo, agent, score, map, rank);
+        let score = live.and_then(|l| l.score).filter(|_| valo == "INGAME").map(|(x, y)| format!("{x}–{y}")).unwrap_or_default();
+        return (game, valo, agent, score, map, rank, map_icon);
     }
     let phase = lol;
     let busy = ["ChampSelect", "InProgress", "GameStart"].contains(&phase.as_str());
@@ -127,7 +156,7 @@ fn wanted(a: &App) -> Wanted {
     let champ = id.filter(|_| busy).zip(a.d.as_ref()).and_then(|(id, d)| Some((d.champs.get(&id)?.name.clone(), crate::lol::img_champ(d, id))));
     let score = crate::overlay::now().filter(|_| champ.is_some()).map(|n| n.score).unwrap_or_default();
     let rank = a.profile.ranks.get("RANKED_SOLO_5x5").map(|q| format!("{} {}", q.tier, q.division).trim().to_string()).unwrap_or_default();
-    (game, phase, champ, score, String::new(), rank)
+    (game, phase, champ, score, String::new(), rank, String::new())
 }
 
 fn may_ask(told: bool, hidden: bool, busy: bool) -> bool {
@@ -197,7 +226,7 @@ pub fn start() {
             STATE.store(if pipe.is_some() { 1 } else { 2 }, Ordering::SeqCst);
             let Some(p) = pipe.as_mut().filter(|_| last.as_ref() != Some(&now) || spoken != crate::lang::en()) else { continue };
             since = if last.is_none() || last.as_ref().is_some_and(|l: &Wanted| l.1 != now.1) { chrono::Local::now().timestamp() } else { since };
-            let act = activity_rich(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, &now.4, &now.5, since);
+            let act = activity_rich(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, &now.4, &now.5, &now.6, since);
             let msg = json!({"cmd": "SET_ACTIVITY", "nonce": since.to_string(), "args": {"pid": std::process::id(), "activity": act}});
             if p.write_all(&frame(1, &msg)).is_ok() && reply(p).is_some() {
                 last = Some(now);
@@ -227,8 +256,12 @@ mod tests {
         assert_eq!((a["state"].as_str(), a["assets"]["large_image"].as_str()), (Some("En partie, Ahri, 3/1/7"), Some("https://x/a.png")));
         assert_eq!(activity("valo", "PREGAME", None, "", 1)["state"], "Sélection des agents");
         assert_eq!(activity("deadlock", "", None, "", 1)["details"], "Deadlock");
-        let rich = activity_rich("valo", "INGAME", Some(("Jett", "https://x/j.png")), "10 à 7", "Ascent", "Diamant 2", 9);
-        assert_eq!(rich["details"].as_str(), Some("VALORANT — Ascent"));
-        assert_eq!(rich["assets"]["small_text"].as_str(), Some("Diamant 2"));
+        let rich = activity_rich("valo", "INGAME", Some(("Reyna", "https://x/r.png")), "9 à 11", "Abyss", "Diamant 2", "https://x/abyss.png", 9);
+        assert_eq!(rich["details"].as_str(), Some("VALORANT · Abyss"));
+        assert_eq!(rich["state"].as_str(), Some("Reyna · 9–11"));
+        assert_eq!(rich["assets"]["large_image"].as_str(), Some("https://x/r.png"));
+        assert_eq!(rich["assets"]["large_text"].as_str(), Some("Reyna · Diamant 2"));
+        assert_eq!(rich["assets"]["small_image"].as_str(), Some("https://x/abyss.png"));
+        assert_eq!(rich["assets"]["small_text"].as_str(), Some("Abyss"));
     }
 }

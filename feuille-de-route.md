@@ -5,6 +5,12 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 13 — 0.8.2 : Discord Rich Presence avec rond map + résumés Boutique/Missions + refonte iOS)
+- **Discord Rich Presence** (`native/src/discord.rs`) : affichage épuré `VALORANT · Abyss` / `Reyna · 9–11`, rang dans `large_text`, et icône ronde de la carte (`small_image` = `map_info.mini`, fallback `listViewIcon`).
+- **VALORANT Boutique / Missions** (`native/src/valo_compte.rs`) : résumé du nombre de souhaits et de jours d'historique dans Boutique, et compteur/XP des missions hebdomadaires en attente (`QueuedWeeklyMissions`).
+- **Kairo iOS (`Rub19/kairo-prive`, branche `ios`)** : refonte inspirée des captures fournies (style original Kairo sombre, zéro asset/logo copié) + nouveaux outils Kairo (Spike 45 s, calculateur d'économie, chances boutique TFT).
+- **Version `0.8.2`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
+
 ### 30 décembre 2026 (lot 12 — 0.8.1 : branchement UI des 4 helpers, zéro warning)
 - **Discord Rich Presence** (`native/src/discord.rs`) : `wanted()` remonte aussi la carte VALORANT et le rang (VALORANT / LoL), et `start()` appelle `activity_rich()`.
 - **Analyses League — Toi vs repères cible** (`native/src/analyses.rs`) : `progression()` affiche le bloc `bilan::benchmark_rows` (Winrate, CS/min, Morts, Vision/min).

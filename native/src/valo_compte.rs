@@ -839,7 +839,14 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
     let sold: HashSet<String> = list(&f["AccessoryStore"]["AccessoryStoreOffers"]).map(|o| low(&o["Offer"]["Rewards"][0]["ItemID"])).collect();
     let today: HashSet<usize> = offers.iter().filter_map(|x| cat.at.get(x).copied()).collect();
     out.note = ss(match wish.iter().filter_map(|w| cat.at.get(w)).filter(|n| today.contains(n)).map(|n| cat.skins[*n].name.clone()).chain(wish.iter().filter(|w| sold.contains(*w)).filter_map(|w| cat.things.get(w)).map(|x| x.name.clone())).collect::<Vec<_>>() {
-        l if l.is_empty() => String::new(),
+        l if l.is_empty() => {
+            let kept = list(&read(days_file())).filter(|d| d["me"] == c.me.as_str()).count();
+            if wish.is_empty() && kept == 0 {
+                String::new()
+            } else {
+                tf!("Souhaits : {} · Historique : {} jour{}", "Wishlist: {} · History: {} day{}", wish.len(), kept, crate::lang::s(kept))
+            }
+        }
         l => tf!("Dans ta boutique aujourd'hui : {}.", "In your shop today: {}.", l.join(", ")),
     });
     let days = read(days_file());
@@ -1154,6 +1161,24 @@ fn quest_sum(l: &[&Quest]) -> String {
     }
 }
 
+fn queued_weekly_summary(contracts: &Value, cat: &Cat) -> String {
+    let q = list(&contracts["MissionMetadata"]["QueuedWeeklyMissions"]).collect::<Vec<_>>();
+    if q.is_empty() {
+        return String::new();
+    }
+    let xp: i64 = q
+        .iter()
+        .map(|v| low(v))
+        .filter(|id| !id.is_empty())
+        .filter_map(|id| cat.missions.get(&id).map(|m| m.1.max(0)))
+        .sum();
+    if xp > 0 {
+        tf!("{} en attente (+{} XP)", "{} queued (+{} XP)", q.len(), fr(xp))
+    } else {
+        tf!("{} en attente", "{} queued", q.len())
+    }
+}
+
 fn todo(c: &CompteState, cat: &Cat, out: &mut VcData) {
     let now = now_ms();
     let all = quests(&c.contracts, cat);
@@ -1163,7 +1188,8 @@ fn todo(c: &CompteState, cat: &Cat, out: &mut VcData) {
     out.day_sum = ss(quest_sum(&day));
     let next = when(&c.contracts["MissionMetadata"]["WeeklyRefillTime"]);
     let more = if next > now { tf!("nouvelles missions {}", "new missions {}", left((next - now) / 1000).replacen("encore", "dans", 1)) } else { String::new() };
-    out.week_sum = ss([quest_sum(&week), more].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", "));
+    let queued = queued_weekly_summary(&c.contracts, cat);
+    out.week_sum = ss([quest_sum(&week), queued, more].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", "));
     let d = &c.daily["DailyRewards"];
     if d.is_object() {
         out.marks = ms(list(&d["Milestones"])
