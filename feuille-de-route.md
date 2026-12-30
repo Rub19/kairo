@@ -5,6 +5,23 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 15 — Audit mobile complet & vague 2 Kairo iOS)
+- **Audit UX mobile complet (49 captures)** : analyse complète de tous les onglets, sous-écrans et carrousels horizontaux (boutique, historique, souhaits, profil, maîtrise d'agent, résumé de carrière multi-actes, chronologies, historique des pseudos, cartes/callouts, agents, armes, contrats). **Zéro asset, logo, texte ni donnée personnelle copiée** : toutes les images viennent uniquement de **valorant-api.com**.
+- **Kairo iOS (`0c89f8e`, `Rub19/kairo-prive` branche `ios`)** :
+  - **Profils d'apparences** (`c5d0b1d`) : sauvegarde locale, épinglage, dé aléatoire.
+  - **Chronologies** : suivi quotidien local du niveau de compte, VP, Radianite et Kingdom Credits (graphiques SwiftUI Charts `30 jours | Tout`).
+  - **Historique des pseudos** : suivi local des Riot ID renommés (`PUUID`).
+  - **Boutique & Souhaits enrichis** : recherche dans l'historique, compteur d'apparitions des souhaits (`Vu Xx · date` / `Jamais dans ta boutique`), section épinglée *Dans ta boutique en ce moment*.
+- **Idées retenues pour la suite (desktop + iOS, design 100 % Kairo)** :
+  - Historique local des Riot ID renommés (`PUUID`) côté Windows.
+  - Courbes quotidiennes niveau / VP / Radianite / KC côté Windows.
+  - Grille de **Distinctions 3×4** sur la fiche joueur (MVP, Top Frag, Headshots, Premiers Sangs, Aces, Clutches, Trades, etc.).
+  - Bannière joueur avec **niveau chevauchant**, rang acte / meilleur rang côte à côte, et frise de rangs multi-actes.
+  - Cartes de match pleine largeur avec **splash art de carte (`valorant-api.com`)**.
+  - **Équipement d'arme** affichant le porte-bonheur équipé à gauche du skin.
+  - **Préréglages des Favoris** et **Décomposition XP des derniers matchs** (temps de jeu, victoire, première victoire du jour).
+- **Release `v0.8.3`** publiée sur GitHub (`https://github.com/Rub19/kairo/releases/tag/v0.8.3`), `Cargo.lock` poussé (`11ba707`).
+
 ### 30 décembre 2026 (lot 14 — 0.8.3 : Fortnite Stats V3 Beta)
 - **Relais Cloudflare** (`site/worker.js`, `site/tools/test.mjs`) : ajout de `/api/stats-fortnite-v3` (`lifetime`, `season`, `custom` avec `start`/`end`), vérifié en direct sur la vraie structure JSON V3 (`b63b3552-7b18-4a8f-ab07-3b2cf981f6df`).
 - **Kairo Desktop** (`native/src/jeux_stats.rs`) : parseur `fortnite_v3()` complet avec repli V2 automatique, onglets `Depuis tes débuts` / `Cette saison` / `30 jours` / `7 jours`, cartes de modes (Solo, Duo, Trio, Section, Zéro const., Reload), répartition par périphérique, historique du Passe de combat multi-saisons, Top 12 playlists détaillées, et bloc séparé Arène & Tournois. Test unitaire `fortnite_v3_and_v2_compatibility`.
