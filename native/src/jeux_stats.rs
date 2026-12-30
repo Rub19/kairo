@@ -408,6 +408,13 @@ fn sources(st: &StatsState) -> Vec<Source> {
         if let Some(url) = address(&format!("{RELAY}faceit"), &[("id", (id + BASE_ID).to_string().as_str())]) {
             out.push(Source { key: "faceit", disk: format!("stats:faceit:{id}"), job: Job::Json(url, None), must: false });
         }
+        let seen = crate::cs2::seen_steam();
+        if !seen.is_empty() {
+            let joined = seen.join(",");
+            if let Some(url) = address("https://kairo.ethone.dev/api/steam-bans", &[("ids", joined.as_str())]) {
+                out.push(Source { key: "bans", disk: format!("stats:cs2bans:{id}"), job: Job::Json(url, None), must: false });
+            }
+        }
     }
     if let Some(id) = me.filter(|_| ["cs2", "apex", "rivals"].contains(&game)) {
         out.push(Source { key: "steam", disk: format!("stats:steam:{id}"), job: Job::Profile(id), must: false });
@@ -1571,6 +1578,10 @@ pub fn render(a: &mut App) {
         if a.gs.game == "cs2" {
             let cs_games = crate::cs2::games();
             let mut extra = vec![];
+            if let Some(b) = a.gs.data.get("bans").and_then(|v| crate::cs2::vac_summary(v)) {
+                extra.push(b);
+            }
+            extra.extend(crate::cs2::coaching(&cs_games));
             extra.extend(crate::cs2::premier_maps(&cs_games));
             extra.extend(crate::cs2::economy(&cs_games));
             if !extra.is_empty() {

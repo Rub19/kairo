@@ -1,3 +1,17 @@
+## 0.8.0, December 30, 2026
+
+### CS2 ban alerts and improvement summary
+<!-- c-stats -->
+Kairo keeps SteamIDs met in your CS2 games and adds the /api/steam-bans relay (zero user key) to flag VAC and game bans. A new CS2 improvement summary card shows average deaths, headshot rate and most reliable weapon.
+
+### Pinned sheets and VALORANT helpers
+<!-- v-fiches -->
+You can now pin a lineup/grenade sheet on VALORANT or CS2 for quick reminder. Added round economy planning and Spike timer helpers (45 s, 7 s and 3.5 s thresholds).
+
+### TFT Team Planner export, target benchmark and rich Discord
+<!-- t-plateau -->
+On TFT My comps, a new Riot Team Planner button copies the official hex code accepted by the client. Added a target-rank benchmark helper and richer Discord status (map and rank).
+
 ## 0.7.10, December 30, 2026
 
 ### Accounts, Party tab and auto-update fixes

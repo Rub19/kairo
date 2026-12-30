@@ -1143,6 +1143,32 @@ pub fn v_arms(m: &VMatch, who: &str) -> Vec<(String, bool, VArm)> {
     out
 }
 
+pub fn economy_plan(credits: i64, loss_bonus: i64, won: bool) -> (i64, &'static str) {
+    let next = (credits + if won { 3000 } else { loss_bonus.clamp(1900, 2900) }).min(9000);
+    let rec = if next >= 3900 {
+        tr!("Achat complet", "Full buy")
+    } else if next >= 2600 {
+        tr!("Demi-achat", "Half buy")
+    } else {
+        tr!("Éco", "Eco")
+    };
+    (next, rec)
+}
+
+pub fn spike_timer(elapsed_s: f64) -> (&'static str, f64, bool) {
+    let left = (45.0 - elapsed_s.max(0.0)).max(0.0);
+    let state = if left <= 0.0 {
+        tr!("Explosé", "Detonated")
+    } else if left < 3.5 {
+        tr!("Trop tard", "Too late")
+    } else if left < 7.0 {
+        tr!("Moitié seulement", "Half defuse only")
+    } else {
+        tr!("Désamorçable", "Defusable")
+    };
+    (state, left, left >= 7.0)
+}
+
 pub fn v_economy(m: &VMatch, team: &str) -> Vec<(i64, &'static str)> {
     let members: HashSet<&str> = m.players.iter().filter(|p| p.team_id == team).map(|p| p.subject.as_str()).collect();
     let half = half_of(&m.match_info.queue_id);
@@ -1323,6 +1349,11 @@ mod tests {
 
     #[test]
     fn economy_weapons() {
+        assert_eq!(economy_plan(1500, 1900, true), (4500, "Achat complet"));
+        assert_eq!(economy_plan(500, 1900, false), (2400, "Éco"));
+        assert_eq!(spike_timer(30.0), ("Désamorçable", 15.0, true));
+        assert_eq!(spike_timer(40.0), ("Moitié seulement", 5.0, false));
+        assert_eq!(spike_timer(43.0), ("Trop tard", 2.0, false));
         let m = sample();
         let e = v_economy(&m, "Blue");
         assert_eq!(e, vec![(800, "Pistolet"), (25000, "Full")]);

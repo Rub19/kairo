@@ -18,6 +18,9 @@ assert.equal((await call("stats-cs2?id=12", { STEAM_KEY: "secret" })).status, 40
 assert.equal(seen.length, 0);
 assert.equal((await call("stats-cs2?" + id, { STEAM_KEY: "secret" })).status, 200);
 assert.ok(!seen[0][0].includes("secret") && seen[0][1].headers["x-webapi-key"] === "secret");
+assert.equal((await call("steam-bans?ids=bad", { STEAM_KEY: "secret" })).status, 400);
+assert.equal((await call("steam-bans?ids=76561198000000001", { STEAM_KEY: "secret" })).status, 200);
+seen.length = 1;
 reply = () => Response.json([{ aid: "12", name: "Autre" }]);
 assert.equal((await call("stats-rivals?name=" + encodeURIComponent("a/../b"))).status, 404);
 assert.ok(seen.length === 2 && seen[1][0].endsWith("/find-player"));

@@ -5,6 +5,15 @@ use std::path::{Path, PathBuf};
 const KEY: &str = "rw-fiches";
 const MAX: usize = 300;
 
+fn pin_key(game: &str) -> String {
+    format!("rw-fiche-pin-{game}")
+}
+
+pub fn pinned(game: &str) -> Option<Sheet> {
+    let id: i64 = store::get(&pin_key(game))?.parse().ok()?;
+    all().into_iter().find(|s| s.id == id && s.game == game)
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Sheet {
@@ -46,7 +55,8 @@ pub fn page(view: &str, id: i64, q: &str, armed: bool) -> JeuxData {
         out.title = ss(&s.name);
         out.rename = true;
         out.picture = ss(format!("fiche:{id}"));
-        out.actions = ms(vec![opt("fiche-export", tr!("Copier le code", "Copy code"), false), opt("fiche-sup", if armed { tr!("Confirmer : supprimer la fiche", "Confirm: delete this sheet") } else { tr!("Supprimer", "Delete") }, armed)]);
+        let is_pin = store::get(&pin_key(&s.game)).as_deref() == Some(&id.to_string());
+        out.actions = ms(vec![opt("fiche-pin", if is_pin { tr!("Épinglée (rappel)", "Pinned (reminder)") } else { tr!("Épingler", "Pin") }, is_pin), opt("fiche-export", tr!("Copier le code", "Copy code"), false), opt("fiche-sup", if armed { tr!("Confirmer : supprimer la fiche", "Confirm: delete this sheet") } else { tr!("Supprimer", "Delete") }, armed)]);
         return out;
     }
     let mine = game(view);
@@ -57,7 +67,10 @@ pub fn page(view: &str, id: i64, q: &str, armed: bool) -> JeuxData {
         out.key = ss("fiche-plus");
         return out;
     }
-    out.text = ss(tr!("Tes lineups et tes grenades. Écris la carte dans le titre pour les retrouver.", "Your lineups and grenades. Put the map in the title to find them again."));
+    out.text = ss(match pinned(mine) {
+        Some(p) => tf!("Épinglée : {} — tes lineups et tes grenades. Écris la carte dans le titre pour les retrouver.", "Pinned: {} — your lineups and grenades. Put the map in the title to find them again.", p.name),
+        None => tr!("Tes lineups et tes grenades. Écris la carte dans le titre pour les retrouver.", "Your lineups and grenades. Put the map in the title to find them again.").into(),
+    });
     out.search = true;
     out.actions = ms(vec![opt("fiche-plus", tr!("Ajouter une capture", "Add a screenshot"), false)]);
     out.cards = ms(found(&list, mine, q).into_iter().map(|s| JeuxCard { image: ss(format!("fiche:{}", s.id)), title: ss(&s.name), color: slint::Color::from_argb_encoded(0xff262d44), route: ss(format!("go:{view}-fiche/{}", s.id)), ..Default::default() }).collect());
@@ -117,6 +130,19 @@ pub fn action(a: &mut App, key: &str) -> bool {
         }
         return true;
     }
+    if key == "fiche-pin" {
+        let g = game(&view);
+        let pk = pin_key(g);
+        if store::get(&pk).as_deref() == Some(&id.to_string()) {
+            store::remove(&[pk]);
+            a.toast(tr!("Fiche désépinglée", "Sheet unpinned"));
+        } else {
+            store::set(&pk, id.to_string());
+            a.toast(tr!("Fiche épinglée pour rappel rapide", "Sheet pinned for quick reminder"));
+        }
+        crate::page_jeux::render(a);
+        return true;
+    }
     if key == "fiche-export" {
         use base64::Engine;
         let list = all();
@@ -170,5 +196,11 @@ mod tests {
         assert!(keep(&from, &to).is_err());
         assert!(file("../x").is_none());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn pin_key_stays_scoped_by_game() {
+        assert_eq!(pin_key("valo"), "rw-fiche-pin-valo");
+        assert_eq!(pin_key("cs2"), "rw-fiche-pin-cs2");
     }
 }

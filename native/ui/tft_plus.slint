@@ -297,6 +297,7 @@ export component BoardView inherits Rectangle {
                 Rectangle { horizontal-stretch: 1; }
                 Ghost { label: @tr("Nouvelle compo"); clicked => { Act.act("tb-nouvelle"); } }
                 Ghost { label: @tr("Copier le code"); enabled: Tp.board.some; clicked => { Act.act("tb-copier"); } }
+                Ghost { label: @tr("Planificateur Riot"); enabled: Tp.board.some; clicked => { Act.act("tb-riot"); } }
                 Ghost { label: @tr("Coller un code"); clicked => { Act.act("tb-coller"); } }
                 Ghost { label: Tp.board.armed ? @tr("Confirmer") : @tr("Supprimer"); armed: Tp.board.armed; clicked => { Act.act("tb-supprimer"); } }
             }

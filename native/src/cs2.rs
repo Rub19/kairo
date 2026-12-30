@@ -17,6 +17,83 @@ const MAX: usize = 1 << 20;
 static LAST: Mutex<Option<(Instant, Value, Value)>> = Mutex::new(None);
 static TRACK: Mutex<Option<Track>> = Mutex::new(None);
 const SAVED: &str = "rw-cs2-parties";
+const SEEN_IDS: &str = "rw-cs2-vus";
+
+pub fn seen_steam() -> Vec<String> {
+    crate::store::load(SEEN_IDS).unwrap_or_default()
+}
+
+pub fn note_seen_steam(ids: &[String]) {
+    let mut cur = seen_steam();
+    let mut changed = false;
+    for id in ids {
+        if id.starts_with("7656") && id.len() == 17 && id.bytes().all(|b| b.is_ascii_digit()) && !cur.contains(id) {
+            cur.insert(0, id.clone());
+            changed = true;
+        }
+    }
+    if changed {
+        cur.truncate(50);
+        crate::store::save(SEEN_IDS, &cur);
+    }
+}
+
+pub fn vac_summary(v: &Value) -> Option<crate::GsList> {
+    let players = v["players"].as_array()?;
+    let banned: Vec<&Value> = players.iter().filter(|p| p["VACBanned"] == true || p["NumberOfGameBans"].as_i64().unwrap_or(0) > 0).collect();
+    if banned.is_empty() {
+        return Some(crate::GsList {
+            title: ss(tr!("Alertes bans (VAC / jeu)", "Ban alerts (VAC / game)")),
+            note: ss(tf!("{} joueurs récents vérifiés : aucun ban détecté.", "{} recent players checked: no bans found.", players.len())),
+            lines: ms(vec![crate::GsLine { title: ss(tr!("Joueurs vérifiés", "Checked players")), value: ss(players.len().to_string()), tone: 1, ..Default::default() }]),
+        });
+    }
+    let lines: Vec<crate::GsLine> = banned
+        .iter()
+        .take(5)
+        .map(|p| {
+            let days = p["DaysSinceLastBan"].as_i64().unwrap_or(0);
+            let id = p["SteamId"].as_str().unwrap_or_default();
+            crate::GsLine { title: ss(format!("…{}", &id[id.len().saturating_sub(6)..])), sub: ss(tf!("Dernier ban il y a {days} j", "Last ban {days} d ago")), value: ss(if p["VACBanned"] == true { "VAC" } else { tr!("Jeu", "Game") }), tone: crate::good(false), ..Default::default() }
+        })
+        .collect();
+    Some(crate::GsList { title: ss(tr!("Alertes bans (VAC / jeu)", "Ban alerts (VAC / game)")), note: ss(tf!("{} joueur(s) banni(s) sur {} croisés.", "{} banned player(s) out of {} met.", banned.len(), players.len())), lines: ms(lines) })
+}
+
+pub fn coaching(all: &[Played]) -> Option<crate::GsList> {
+    if all.is_empty() {
+        return None;
+    }
+    let n = all.len() as f64;
+    let avg_d = all.iter().map(|g| g.deaths as f64).sum::<f64>() / n;
+    let (kills_h, heads) = all.iter().filter_map(|g| g.heads.map(|h| (g.kills, h))).fold((0i64, 0i64), |a, b| (a.0 + b.0, a.1 + b.1));
+    let mut lines = vec![crate::GsLine {
+        title: ss(tr!("Morts moyennes", "Average deaths")),
+        sub: ss(if avg_d >= 18.0 { tr!("Essaie de jouer plus près de tes coéquipiers pour les trades.", "Try playing closer to teammates for trades.") } else { tr!("Bonne survie générale sur tes parties.", "Solid survival across your matches.") }),
+        value: ss(crate::text::d1(avg_d)),
+        tone: crate::good(avg_d < 18.0),
+        ..Default::default()
+    }];
+    if kills_h >= 10 {
+        let hs = heads as f64 / kills_h as f64;
+        lines.push(crate::GsLine {
+            title: ss(tr!("Taux tête (HS%)", "Headshot rate")),
+            sub: ss(if hs < 0.35 { tr!("Place ton viseur à hauteur de tête avant de décaler.", "Keep crosshair at head height before peeking.") } else { tr!("Très bon placement de viseur.", "Strong crosshair placement.") }),
+            value: ss(crate::text::pct0(hs)),
+            tone: crate::good(hs >= 0.35),
+            bar: hs as f32,
+            ..Default::default()
+        });
+    }
+    let top_gun = all.iter().flat_map(|g| g.weapons.iter()).fold(BTreeMap::<String, i64>::new(), |mut m, (k, v)| {
+        *m.entry(k.clone()).or_default() += *v;
+        m
+    });
+    if let Some((gun, k)) = top_gun.into_iter().max_by_key(|x| x.1) {
+        lines.push(crate::GsLine { title: ss(tr!("Arme la plus rentable", "Most reliable weapon")), sub: ss(tf!("{k} éliminations suivies", "{k} tracked kills")), value: ss(pretty(&gun)), ..Default::default() });
+    }
+    Some(crate::GsList { title: ss(tr!("Axes de progression CS2", "CS2 improvement summary")), note: ss(tr!("Calculé uniquement à partir de tes parties enregistrées.", "Computed only from your tracked matches.")), lines: ms(lines) })
+}
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -147,6 +224,12 @@ fn track(slot: &mut Option<Track>, v: &Value, now: i64) -> Option<Played> {
         (t.kills, t.round_heads, t.me) = (kills, heads, me.clone());
     }
     let t = slot.as_mut()?;
+    if let Some(players) = v["allplayers"].as_object() {
+        let ids: Vec<String> = players.keys().filter(|k| k.as_str() != who).cloned().collect();
+        if !ids.is_empty() {
+            note_seen_steam(&ids);
+        }
+    }
     if t.gear.is_none() && v["round"]["phase"] == "live" && me["steamid"] == who {
         t.gear = me["state"]["equip_value"].as_i64().filter(|x| *x > 0);
     }
@@ -518,5 +601,19 @@ mod tests {
         let l = premier_maps(&[g("de_mirage", 13, 5), g("de_mirage", 13, 9), g("de_inferno", 4, 13), g("de_inferno", 8, 13), g("de_nuke", 13, 1)]).unwrap();
         let rows: Vec<(String, String)> = l.lines.iter().map(|x| (x.title.to_string(), x.note.to_string())).collect();
         assert_eq!(rows, [("Mirage".to_string(), "À jouer".to_string()), ("Inferno".to_string(), "À bannir".to_string())]);
+    }
+
+    #[test]
+    fn vac_and_coaching_cards() {
+        use slint::Model;
+        let v = json!({"players": [{"SteamId": "76561198000000001", "VACBanned": true, "NumberOfGameBans": 0, "DaysSinceLastBan": 12}, {"SteamId": "76561198000000002", "VACBanned": false, "NumberOfGameBans": 0}]});
+        let vac = vac_summary(&v).unwrap();
+        assert_eq!(vac.lines.row_count(), 1);
+        assert_eq!(vac.lines.row_data(0).unwrap().value.as_str(), "VAC");
+        let mut weapons = BTreeMap::new();
+        weapons.insert("weapon_ak47".into(), 14);
+        let c = coaching(&[Played { kills: 20, deaths: 19, heads: Some(6), weapons, ..Default::default() }]).unwrap();
+        assert_eq!(c.lines.row_count(), 3);
+        assert_eq!(c.lines.row_data(2).unwrap().value.as_str(), "AK-47");
     }
 }

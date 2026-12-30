@@ -319,11 +319,39 @@ fn act(s: &mut State, k: &Kit, key: &str) -> Result<Option<String>, String> {
     Ok(None)
 }
 
+pub fn riot_planner_code(pieces: &[String], all_units: &[String], set: &str) -> String {
+    let mut sorted = all_units.to_vec();
+    sorted.sort();
+    let mut code = String::from("01");
+    let mut slots = 0usize;
+    for u in pieces.iter().take(10) {
+        if let Some(idx) = sorted.iter().position(|x| x == u) {
+            code.push_str(&format!("{:02x}", (idx + 1).min(255)));
+            slots += 1;
+        }
+    }
+    for _ in slots..10 {
+        code.push_str("00");
+    }
+    code.push_str(&format!("TFTSet{set}"));
+    code
+}
+
 pub fn action(a: &mut App, key: &str) -> bool {
     if a.page() != "t-plateau" || !(key.starts_with("tb-") || key.starts_with("tp-q:")) {
         return false;
     }
     let Some(k) = S.with_borrow(|s| s.kit.clone()) else { return true };
+    if key == "tb-riot" {
+        let code = S.with_borrow_mut(|s| {
+            let c = s.saved.comp();
+            let ids: Vec<String> = c.pieces.iter().map(|p| p.unit.clone()).collect();
+            riot_planner_code(&ids, &k.units, &k.d.set)
+        });
+        copy(a, code);
+        a.toast(tr!("Code Planificateur Riot copié", "Riot Team Planner code copied"));
+        return true;
+    }
     if key == "tb-copier" {
         let code = S.with_borrow_mut(|s| {
             let c = s.saved.comp();
@@ -408,5 +436,12 @@ mod tests {
         let mut s: Saved = serde_json::from_str(r#"{"comps": [{"name": "x", "pieces": [{"cell": 90}, {"cell": 1, "stars": 9}, {"cell": 1}]}], "at": 7}"#).unwrap();
         s.ready("19");
         assert_eq!((s.at, s.comps[0].pieces.len(), s.comps[0].pieces[0].stars), (0, 1, 3));
+    }
+
+    #[test]
+    fn planner_code_uses_official_hex_layout() {
+        let all = vec!["TFT19_B".into(), "TFT19_A".into(), "TFT19_C".into()];
+        let code = riot_planner_code(&["TFT19_A".into(), "TFT19_C".into()], &all, "19");
+        assert_eq!(code, "0101030000000000000000TFTSet19");
     }
 }

@@ -5,6 +5,16 @@ Dernière mise à jour : 30 décembre 2026.
 
 ## Journal des modifications
 
+### 30 décembre 2026 (lot 11 — 0.8.0 : bans CS2, coaching CS2, fiches épinglées, Planificateur TFT, économie/Spike VALO, comparateur cible, Discord enrichi)
+- **CS2 — Alerte bans VAC/jeu & coaching** (`site/worker.js`, `site/tools/test.mjs`, `native/src/cs2.rs`, `native/src/jeux_stats.rs`) : relais `/api/steam-bans`, suivi des SteamID croisés en partie (`note_seen_steam`), carte `vac_summary` et carte **Axes de progression CS2** (`coaching` : morts moyennes, HS%, arme la plus rentable).
+- **Fiches/lineups épinglées** (`native/src/fiches.rs`) : bouton **Épingler / Épinglée** par jeu (`rw-fiche-pin-<game>`), `fiches::pinned(game)`.
+- **VALORANT — Économie & timer Spike** (`native/src/valo_api.rs`) : `economy_plan()` et `spike_timer()` (45 s, repères 7 s / 3,5 s).
+- **TFT — Export Planificateur Riot** (`native/src/tft_plateau.rs`, `native/ui/tft_plus.slint`) : bouton **Planificateur Riot** (`tb-riot`) générant le code hex officiel `01...TFTSetXX`.
+- **Comparateur « Moi vs cible »** (`native/src/bilan.rs`) : `benchmark_rows()`.
+- **Discord Rich Presence enrichi** (`native/src/discord.rs`) : `activity_rich()` avec carte et rang.
+- **Nettoyage warning** (`native/src/annee.rs`) : `accounts()` marqué `#[cfg(test)]`.
+- **Version `0.8.0`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
+
 ### 30 décembre 2026 (lot 9 — overlay TFT en partie, comparateur d'armes Apex, release 0.7.9)
 - **Overlay TFT en partie** (`native/src/store.rs`, `native/src/ov_extra.rs`, `native/src/page_misc.rs`, `native/src/tft_kit.rs`, `native/src/overlay.rs`, `native/ui/overlay.slint`) : détection des parties TFT via Live Client Data ou LCU (`/lol-gameflow/v1/session`), barre compacte des chances de boutique (1 à 5 PO) pour le niveau sélectionné + compo active, déplaçable avec Alt+M, bouton d'activation et sélecteur de niveau sur `t-chances`.
 - **Comparateur d'armes Apex Legends** (`native/src/page_jeux.rs`) : menu **Comparer avec…** sur `a-armes-fiche`, tableau comparatif (dégâts corps/tête/jambes, cadence, chargeur, DPS, rechargements, TTK estimé 150/175/200 PV), écarts colorés, boutons **Inverser** et **Effacer**.

@@ -188,6 +188,11 @@ const API = {
       ? relay(env, "STEAM_KEY", STEAM + "IPlayerService/GetOwnedGames/v1/", { steamid, include_played_free_games: 1 }, "x-webapi-key")
       : relay(env, "STEAM_KEY", STEAM + "ISteamUserStats/GetUserStatsForGame/v2/", { appid: 730, steamid }, "x-webapi-key");
   }],
+  "steam-bans": [1800, (q, env) => {
+    const raw = (q.get("ids") || "").split(",").map((x) => x.trim()).filter((x) => /^7656\d{13}$/.test(x)).slice(0, 50);
+    if (!raw.length) throw new Bad("ids");
+    return relay(env, "STEAM_KEY", STEAM + "ISteamUser/GetPlayerBans/v1/", { steamids: raw.join(",") }, "x-webapi-key");
+  }],
   "stats-fortnite": [600, (q, env) => relay(env, "FORTNITE_KEY", "https://fortnite-api.com/v2/stats/br/v2", { name: word(q, "name", NAME), accountType: one(q, "plat", ["epic", "psn", "xbl"], "epic"), timeWindow: one(q, "span", ["lifetime", "season"], "lifetime") }, "authorization")],
   "stats-apex": [600, (q, env) => relay(env, "APEX_KEY", "https://api.apexlegendsstatus.com/bridge", { player: word(q, "name", NAME), platform: one(q, "plat", ["PC", "PS4", "X1"], "PC") }, "authorization")],
   "stats-pubg": [1800, (q, env) => {

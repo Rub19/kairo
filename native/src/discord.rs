@@ -45,6 +45,18 @@ fn connect() -> Option<File> {
     })
 }
 
+pub fn activity_rich(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &str, map: &str, rank: &str, since: i64) -> Value {
+    let mut a = activity(game, phase, champ, score, since);
+    if !map.is_empty() {
+        let cur = a["details"].as_str().unwrap_or_default().to_string();
+        a["details"] = json!(format!("{cur} — {map}"));
+    }
+    if !rank.is_empty() {
+        a["assets"]["small_text"] = json!(rank);
+    }
+    a
+}
+
 pub fn activity(game: &str, phase: &str, champ: Option<(&str, &str)>, score: &str, since: i64) -> Value {
     let (title, state) = match (game, phase) {
         ("valo", "PREGAME") => ("VALORANT", tr!("Sélection des agents", "Agent select")),
@@ -212,5 +224,8 @@ mod tests {
         assert_eq!((a["state"].as_str(), a["assets"]["large_image"].as_str()), (Some("En partie, Ahri, 3/1/7"), Some("https://x/a.png")));
         assert_eq!(activity("valo", "PREGAME", None, "", 1)["state"], "Sélection des agents");
         assert_eq!(activity("deadlock", "", None, "", 1)["details"], "Deadlock");
+        let rich = activity_rich("valo", "INGAME", Some(("Jett", "https://x/j.png")), "10 à 7", "Ascent", "Diamant 2", 9);
+        assert_eq!(rich["details"].as_str(), Some("VALORANT — Ascent"));
+        assert_eq!(rich["assets"]["small_text"].as_str(), Some("Diamant 2"));
     }
 }

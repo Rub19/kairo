@@ -471,6 +471,25 @@ pub fn goals(f: &[Fact]) -> Vec<Goal> {
     ]
 }
 
+pub fn benchmark_rows(stats: &[(String, f64, f64, bool)]) -> Vec<crate::GsLine> {
+    stats
+        .iter()
+        .filter(|(_, _, target, _)| *target > 0.0)
+        .map(|(label, mine, target, more_better)| {
+            let pct = ((mine - target) / target * 100.0).round() as i64;
+            let ok = if *more_better { *mine >= *target } else { *mine <= *target };
+            crate::GsLine {
+                title: crate::ss(label),
+                sub: crate::ss(tf!("Toi : {} · Cible : {}", "You: {} · Target: {}", crate::text::d1(*mine), crate::text::d1(*target))),
+                value: crate::ss(if pct == 0 { "=".into() } else { format!("{}{pct}%", if pct > 0 { "+" } else { "" }) }),
+                tone: crate::good(ok),
+                bar: (*mine / *target).clamp(0.0, 1.0) as f32,
+                ..Default::default()
+            }
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -527,5 +546,13 @@ mod tests {
         assert_eq!(profile(&[Some(50.0), Some(50.0), Some(50.0), Some(80.0), Some(50.0), Some(50.0)]).0.name.get(), "Le Survivant");
         assert_eq!(profile(&[Some(80.0), Some(50.0), Some(40.0), Some(20.0), Some(50.0), Some(60.0)]).0.name.get(), "Le Casse-cou");
         assert_eq!((letter(80), letter(66), letter(46), letter(30), letter(0)), ("S", "A", "B", "C", "D"));
+    }
+
+    #[test]
+    fn benchmarks_compare_against_target() {
+        let rows = benchmark_rows(&[("CS/min".into(), 7.5, 6.0, true), ("Morts".into(), 6.0, 5.0, false)]);
+        assert_eq!(rows.len(), 2);
+        assert_eq!((rows[0].tone, rows[0].value.as_str()), (1, "+25%"));
+        assert_eq!(rows[1].tone, crate::good(false));
     }
 }

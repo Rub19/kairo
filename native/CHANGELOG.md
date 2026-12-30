@@ -1,3 +1,17 @@
+## 0.8.0, 30 décembre 2026
+
+### Alerte bans et coaching CS2
+<!-- c-stats -->
+Kairo garde les SteamID croisés dans tes parties CS2 et ajoute le relais serveur /api/steam-bans (sans clé utilisateur) pour repérer les bans VAC et jeu. Une nouvelle carte Axes de progression résume morts moyennes, taux de tirs tête et arme la plus rentable.
+
+### Fiches épinglées et outils VALORANT
+<!-- v-fiches -->
+Tu peux désormais épingler une fiche/lineup sur VALORANT ou CS2 pour la garder en rappel rapide. Ajout des fonctions de calcul d'économie de manche et de timer Spike (45 s, repères 7 s et 3,5 s).
+
+### Planificateur TFT, comparateur cible et Discord enrichi
+<!-- t-plateau -->
+Sur Mes compos TFT, un nouveau bouton Planificateur Riot copie le code hex officiel compatible avec le client. Ajout du comparateur de métriques contre un rang cible et d'un statut Discord enrichi (carte et rang).
+
 ## 0.7.10, 30 décembre 2026
 
 ### Correctifs comptes, Groupe et mises à jour auto

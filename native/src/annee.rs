@@ -132,11 +132,6 @@ pub fn known(year: i32, game: &str) -> bool {
     game == "lol" || !store::keys_with(&key(year, game, "")).is_empty() || crate::temps::year(year).contains_key(game)
 }
 
-pub fn accounts(game: &str) -> bool {
-    let now = year_of(now_ms());
-    (now - 1..=now).any(|y| !store::keys_with(&key(y, game, "")).is_empty())
-}
-
 pub fn of(a: &App, year: i32, game: &str) -> Year {
     if game == "lol" {
         return league(a, year);
