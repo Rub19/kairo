@@ -320,7 +320,11 @@ pub fn open(a: &mut App) {
     c.shown = STEP;
     a.data().set_vc_q(ss(""));
     a.data().set_vc(VcData { loading: true, ..Default::default() });
-    a.data().set_vc_pages(ms([("v-boutique", tr!("Boutique", "Shop")), ("v-equipement", tr!("Équipement", "Loadout")), ("v-missions", "Missions"), ("v-passe", tr!("Passe", "Battle pass")), ("v-objectifs", tr!("Objectifs", "Objectives"))].iter().map(|(k, l)| opt(format!("go:{k}"), l, page == *k)).collect()));
+    let mut pages = vec![("v-boutique", tr!("Boutique", "Shop")), ("v-equipement", tr!("Équipement", "Loadout")), ("v-missions", "Missions"), ("v-passe", tr!("Passe", "Battle pass")), ("v-objectifs", tr!("Objectifs", "Objectives"))];
+    if !a.vopen {
+        pages.push(("v-groupe", tr!("Groupe", "Party")));
+    }
+    a.data().set_vc_pages(ms(pages.into_iter().map(|(k, l)| opt(format!("go:{k}"), l, page == k)).collect()));
     load(a, page);
     crate::page_valo::vdata_ready(a, render);
 }
@@ -1569,7 +1573,10 @@ pub fn action(a: &mut App, key: &str) -> bool {
             a.toast(if r.is_ok() { tr!("Compte Riot déconnecté", "Riot account signed out") } else { tr!("Compte déconnecté, mais des fichiers restent. Réessaie.", "Account signed out, but some files remain. Try again.") });
             a.reload();
         }
-        "vc-refresh" => a.reload(),
+        "vc-refresh" => {
+            crate::public::forget();
+            a.reload();
+        }
         "vc-nuit" => turn(a, &v),
         "vc-pack" => {
             a.compte.pick = v;

@@ -385,7 +385,7 @@ component Shell inherits Page {
     in property <string> sub;
     HorizontalLayout {
         spacing: 10px;
-        PageHead { title: Data.view == "v-groupe" ? root.title : @tr("Mon compte"); sub: root.sub; horizontal-stretch: 1; }
+        PageHead { title: Data.view == "v-groupe" && Data.vc-pages.length <= 5 ? root.title : @tr("Mon compte"); sub: root.sub; horizontal-stretch: 1; }
         if !Data.vc.loading && !Data.vc.login: VerticalLayout {
             alignment: start;
             HorizontalLayout {
@@ -395,7 +395,7 @@ component Shell inherits Page {
             }
         }
     }
-    if Data.view != "v-groupe": HorizontalLayout { alignment: start; padding-bottom: 14px; Seg { options: Data.vc-pages; } }
+    if Data.view != "v-groupe" || Data.vc-pages.length > 5: HorizontalLayout { alignment: start; padding-bottom: 14px; Seg { options: Data.vc-pages; } }
     if Data.vc.error != "": Empty { title: root.title + @tr(" indisponible"); text: Data.vc.error; button: @tr("Réessayer"); key: "vc-refresh"; }
     if Data.vc.loading && Data.vc.error == "": Skeleton { rows: 4; row-height: 150px; }
     if Data.vc.login && !Data.vc.loading && Data.vc.error == "": Relier { }

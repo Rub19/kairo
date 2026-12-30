@@ -10,6 +10,10 @@ Dernière mise à jour : 30 décembre 2026.
 - **Comparateur d'armes Apex Legends** (`native/src/page_jeux.rs`) : menu **Comparer avec…** sur `a-armes-fiche`, tableau comparatif (dégâts corps/tête/jambes, cadence, chargeur, DPS, rechargements, TTK estimé 150/175/200 PV), écarts colorés, boutons **Inverser** et **Effacer**.
 - **Diagnostic démarrage** : confirmé que `kairo.exe` démarre sans crash (`demarrage.txt` est supprimé après 8 s) ; le message de secours vu venait d'arrêts répétés avant les 8 secondes.
 - **Version `0.7.9`** : `native/Cargo.toml`, `native/CHANGELOG.md`, `native/CHANGELOG.en.md`, `site/public/data/nouveautes.md`.
+- **Correctif doublon de compte VALORANT** (`native/src/comptes.rs`) : évite d'afficher deux fois le même compte (ex. `Rub19 #Boss`) pendant l'initialisation quand `a.vself` n'est pas encore chargé ; réutilise et coche la ligne existante (`valo_rows`).
+- **Mise à jour automatique élargie** (`native/src/jeux_stats.rs`) : `TRACKED` et `daily()` couvrent désormais les 13 jeux à API (`deadlock`, `dota`, `rivals`, `echecs`, `tetrio`, `fortnite`, `pubg`, `cs2`, `apex`, `wot`, `osu`, `wow`, `minecraft`) hors partie.
+- **VALORANT — `Groupe` selon l'état du jeu** (`native/src/main.rs`, `native/src/valo_compte.rs`, `native/ui/valo_compte.slint`) : jeu ouvert (`vopen`), `Groupe` apparaît en onglet à part dans la barre latérale ; jeu fermé, il reste accessible en 6e onglet dans **Mon compte**.
+- **Actualisation forcée & auto-fetch OP.GG (LoL/TFT/VALORANT)** (`native/src/main.rs`, `native/src/valo_compte.rs`, `native/src/jeux_stats.rs`) : `F5` / `retry` et `vc-refresh` vident le cache OP.GG (`public::forget()`) avant de recharger ; `daily()` et `after()` rafraîchissent aussi LoL et VALORANT hors partie sans relancer le jeu.
 
 ### 29 décembre 2026 (lot 8 — Hearthstone, comparaison CoD, release 0.7.8)
 - **Hearthstone sur Battle.net** (`site/bnet.js`, `site/worker.js`, `native/src/wow.rs`, `native/src/jeux_stats.rs`) : recherche de cartes officielles via `hs:<carte>`.

@@ -731,9 +731,22 @@ pub async fn dota_year(year: i32) {
     crate::annee::learn("dota", &id, past("dota", &|k| if k == "heros" { names.clone() } else { all.clone() }));
 }
 
-const TRACKED: [&str; 7] = ["deadlock", "dota", "rivals", "echecs", "tetrio", "fortnite", "pubg"];
+const TRACKED: [&str; 13] = ["deadlock", "dota", "rivals", "echecs", "tetrio", "fortnite", "pubg", "cs2", "apex", "wot", "osu", "wow", "minecraft"];
 
 pub fn after(game: &str) {
+    if game == "lol" || game == "valo" {
+        let g = game.to_string();
+        spawn(async move {
+            tokio::time::sleep(std::time::Duration::from_secs(120)).await;
+            crate::public::forget();
+            if g == "lol" && crate::public::saved("lol").is_some() {
+                let _ = crate::public::lol("/lol-summoner/v1/current-summoner").await;
+            } else if g == "valo" && crate::public::saved("valo").is_some() {
+                let _ = crate::public::valo("pd", "/account-xp/v1/players/me", None).await;
+            }
+        });
+        return;
+    }
     let Some(game) = TRACKED.into_iter().find(|g| *g == game && ready(g)) else { return };
     spawn(async move {
         tokio::time::sleep(std::time::Duration::from_secs(120)).await;
@@ -749,8 +762,17 @@ pub fn daily() {
         tokio::time::sleep(std::time::Duration::from_secs(90)).await;
         loop {
             crate::annee::sweep();
-            for game in ["deadlock", "dota", "rivals", "echecs", "tetrio", "fortnite"] {
-                if ready(game) && crate::annee::accounts(game) {
+            if !crate::jeu_lance::PLAYING.load(std::sync::atomic::Ordering::SeqCst) {
+                if crate::public::saved("lol").is_some() {
+                    crate::public::forget();
+                    let _ = crate::public::lol("/lol-summoner/v1/current-summoner").await;
+                }
+                if crate::public::saved("valo").is_some() {
+                    let _ = crate::public::valo("pd", "/account-xp/v1/players/me", None).await;
+                }
+            }
+            for game in TRACKED {
+                if !crate::jeu_lance::PLAYING.load(std::sync::atomic::Ordering::SeqCst) && ready(game) {
                     fetch(game).await;
                     tokio::time::sleep(std::time::Duration::from_secs(5)).await;
                 }

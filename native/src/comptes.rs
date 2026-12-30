@@ -30,21 +30,27 @@ fn row(key: String, name: &str, sub: &str, on: bool) -> Opt {
     Opt { sub: ss(sub), ..opt(key, name, on) }
 }
 
+pub fn valo_rows(all: &[riot_web::Account], now: &str, saved: Option<(String, String)>, pinned: bool) -> Vec<Opt> {
+    let mut out: Vec<Opt> = all.iter().map(|x| row(format!("compte:{}", x.puuid), &x.name, &format!("#{}", x.tag), !now.is_empty() && x.puuid == now)).collect();
+    if let Some((n, t)) = saved.filter(|_| !all.is_empty() && !out.iter().any(|x| x.on)) {
+        let tag = format!("#{t}");
+        if let Some(hit) = out.iter_mut().find(|x| x.label.eq_ignore_ascii_case(&n) && x.sub.eq_ignore_ascii_case(&tag)) {
+            hit.on = true;
+        } else {
+            out.insert(0, row(String::new(), &n, &tag, true));
+        }
+    }
+    if pinned {
+        out.push(row("compte:auto".into(), tr!("Suivre le jeu", "Follow the game"), "", false));
+    }
+    out.push(row("vc-login".into(), tr!("Ajouter un compte Riot", "Add a Riot account"), "", false));
+    out
+}
+
 pub fn rows(a: &App) -> Vec<Opt> {
     let game = a.game.as_str();
     if game == "valo" {
-        let all = riot_web::everyone();
-        let now = a.vself.clone().unwrap_or_default();
-        let pinned = riot_web::chosen().is_some();
-        let mut out: Vec<Opt> = all.iter().map(|x| row(format!("compte:{}", x.puuid), &x.name, &format!("#{}", x.tag), x.puuid == now)).collect();
-        if let Some((n, t)) = public::saved("valo").filter(|_| !all.is_empty() && !out.iter().any(|x| x.on)) {
-            out.insert(0, row(String::new(), &n, &format!("#{t}"), true));
-        }
-        if pinned {
-            out.push(row("compte:auto".into(), tr!("Suivre le jeu", "Follow the game"), "", false));
-        }
-        out.push(row("vc-login".into(), tr!("Ajouter un compte Riot", "Add a Riot account"), "", false));
-        return out;
+        return valo_rows(&riot_web::everyone(), a.vself.as_deref().unwrap_or_default(), public::saved("valo"), riot_web::chosen().is_some());
     }
     let riot = ["lol", "tft"].contains(&game);
     let now = if riot { a.self_.as_ref().map(|s| format!("{}#{}", s.game_name, s.tag_line)) } else { jeux_stats::current(game) };
@@ -121,5 +127,17 @@ mod tests {
         let l = put(put(put(vec![], "Ami#EUW"), "ami#euw"), "Autre#1");
         assert_eq!(l, ["Autre#1", "Ami#EUW"]);
         assert_eq!((0..9).fold(vec![], |l, n| put(l, &n.to_string())).len(), MOST);
+    }
+
+    #[test]
+    fn valo_rows_never_duplicate_active_account() {
+        let all = vec![riot_web::Account { puuid: "p1".into(), name: "Rub19".into(), tag: "Boss".into(), region: "eu".into(), dir: String::new() }];
+        let rows = valo_rows(&all, "", Some(("rub19".into(), "boss".into())), false);
+        assert_eq!(rows.iter().filter(|r| r.label == "Rub19").count(), 1);
+        assert!(rows[0].on);
+        assert_eq!(rows[0].key.as_str(), "compte:p1");
+        let other = valo_rows(&all, "", Some(("Autre".into(), "EUW".into())), false);
+        assert_eq!(other.iter().filter(|r| r.on).count(), 1);
+        assert_eq!(other[0].label.as_str(), "Autre");
     }
 }

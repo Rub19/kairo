@@ -479,7 +479,7 @@ impl App {
             "e-stats".to_string()
         } else if page == "v-maitrise" {
             "v-profil".to_string()
-        } else if ["v-equipement", "v-missions", "v-passe", "v-objectifs"].contains(&page.as_str()) {
+        } else if ["v-equipement", "v-missions", "v-passe", "v-objectifs"].contains(&page.as_str()) || (page == "v-groupe" && !self.vopen) {
             "v-boutique".to_string()
         } else if let Some(p) = page.strip_suffix("-fiche") {
             p.to_string()
@@ -495,7 +495,7 @@ impl App {
         let in_game = self.in_game();
         let list = tabs
             .iter()
-            .filter(|t| t.0 != "v-groupe" || self.vopen || active == "v-groupe")
+            .filter(|t| t.0 != "v-groupe" || self.vopen)
             .map(|(k, l, icon)| {
                 if k.is_empty() {
                     return opt("sep", "", false);
@@ -866,7 +866,10 @@ fn dispatch(a: &mut App, key: &str) {
                 a.toast(tf!("Impossible d'ouvrir {name} : {e}", "Can't open {name}: {e}"));
             }
         }
-        "retry" => a.reload(),
+        "retry" => {
+            public::forget();
+            a.reload();
+        }
         "lang" => switch_lang(a, if lang::en() { "fr" } else { "en" }),
         "setlang:fr" | "setlang:en" => switch_lang(a, &key[8..]),
         _ => {

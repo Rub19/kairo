@@ -1,3 +1,9 @@
+## 0.7.10, December 30, 2026
+
+### Accounts, Party tab and auto-update fixes
+<!-- v-boutique -->
+The active VALORANT account no longer appears twice at startup. The Party tab shows separately in the sidebar only while VALORANT is open, and stays inside My account when the game is closed. Automatic out-of-game profile refreshes now cover all 13 API-backed games (including PUBG, CS2, Apex, WoT, osu!, Battle.net and Minecraft), plus LoL and VALORANT via OP.GG (F5 / Refresh clears the cache).
+
 ## 0.7.9, December 30, 2026
 
 ### In-game TFT overlay

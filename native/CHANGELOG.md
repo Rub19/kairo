@@ -1,3 +1,9 @@
+## 0.7.10, 30 décembre 2026
+
+### Correctifs comptes, Groupe et mises à jour auto
+<!-- v-boutique -->
+Le compte VALORANT actif n'apparaît plus en double au démarrage. L'onglet Groupe apparaît à part dans la barre latérale uniquement quand VALORANT est ouvert, et reste dans Mon compte quand le jeu est fermé. Les mises à jour automatiques de profil hors partie couvrent maintenant les 13 jeux à API (PUBG, CS2, Apex, WoT, osu!, Battle.net et Minecraft inclus), ainsi que LoL et VALORANT via OP.GG (F5 / Actualiser vide le cache).
+
 ## 0.7.9, 30 décembre 2026
 
 ### Overlay TFT en partie
