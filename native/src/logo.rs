@@ -61,6 +61,27 @@ pub fn label() -> &'static str {
     LOGOS.iter().find(|l| l.0 == key).unwrap_or(&LOGOS[0]).1.get()
 }
 
+fn to_slint(im: &image::RgbaImage) -> slint::Image {
+    let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(im.as_raw(), im.width(), im.height());
+    slint::Image::from_rgba8(pixels)
+}
+
+pub fn tiles() -> Vec<crate::LogoTile> {
+    let now = store::settings().logo;
+    LOGOS
+        .iter()
+        .map(|l| {
+            let im = image::imageops::resize(&read(l.0), 96, 96, image::imageops::FilterType::Lanczos3);
+            let short = if l.0 == "mono" { tr!("Mono", "Mono") } else { l.1.get() };
+            crate::LogoTile { key: crate::ss(format!("setlogo:{}", l.0)), label: crate::ss(short), img: to_slint(&im), on: now == l.0 }
+        })
+        .collect()
+}
+
+pub fn is_own() -> bool {
+    store::settings().logo == OWN
+}
+
 pub fn options() -> Vec<Opt> {
     let now = store::settings().logo;
     let mut out: Vec<Opt> = LOGOS.iter().map(|l| opt(format!("setlogo:{}", l.0), l.1, now == l.0)).collect();

@@ -1,3 +1,9 @@
+## 0.8.10, December 31, 2026
+
+### Visual logo picker, accent swatches and protected offline data
+<!-- reglages/apparence -->
+In Settings → Appearance, the Kairo logo dropdown is replaced with a visual grid of all 7 C · Esport icons (plus a Choose a picture button), and the accent color becomes a row of 8 clickable swatches. In Data, added an Open button for the local data folder. Image cache pruning, size display and clearing now safely skip offline JSON caches (friends, challenges, collection, match history and hidden names).
+
 ## 0.8.9, December 31, 2026
 
 ### Fix map banner and avatar flickering

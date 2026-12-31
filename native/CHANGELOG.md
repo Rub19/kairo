@@ -1,3 +1,9 @@
+## 0.8.10, 31 décembre 2026
+
+### Prévisualisation des logos, pastilles de couleur et données protégées
+<!-- reglages/apparence -->
+Dans Paramètres → Apparence, le menu déroulant Logo de Kairo est remplacé par une grille visuelle des 7 logos C · Esport (plus un bouton Choisir une image), et la couleur principale devient une rangée de 8 pastilles cliquables. Dans Données, ajout d'un bouton Ouvrir pour le dossier de données local. Le nettoyage et la taille du cache d'images ignorent désormais les fichiers JSON hors ligne (amis, défis, collection, historique, pseudos cachés).
+
 ## 0.8.9, 31 décembre 2026
 
 ### Correctif clignotement bannière et photo de profil

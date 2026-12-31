@@ -1,7 +1,101 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Opt, Motion, Act, Stars, PerfRow, Press, Pic, T, Small, Num, Card, CardTitle, Ghost, Primary, LinkBtn, Select, Seg, SearchBox, Toggle, Bar, StatBox, RankView, Skeleton, Empty, Notice, PageHead, Page, Reveal } from "theme.slint";
 import { ScoreBadge } from "score.slint";
-import { Data, SetRow, TftDeckV, TftUnitV, TftTraitV, TftRow } from "data.slint";
+import { Data, SetRow, LogoTile, Swatch, TftDeckV, TftUnitV, TftTraitV, TftRow } from "data.slint";
+
+component LogoPick inherits Rectangle {
+    in property <LogoTile> t;
+    width: 72px;
+    height: 82px;
+    border-radius: 12px;
+    background: root.t.on ? Theme.accent.with-alpha(0.12) : p.hover ? Theme.panel2 : transparent;
+    border-width: root.t.on ? 1.5px : 1px;
+    border-color: root.t.on ? Theme.accent : p.hover ? Theme.line : Theme.line-soft;
+    accessible-role: button;
+    accessible-label: root.t.label;
+    accessible-checkable: true;
+    accessible-checked: root.t.on;
+    accessible-action-default => { Act.act(root.t.key); }
+    animate border-color { duration: Motion.fast; }
+    animate background { duration: Motion.fast; }
+    p := Press { ring-radius: 12px; clicked => { Act.act(root.t.key); } }
+    VerticalLayout {
+        padding-top: 8px;
+        padding-bottom: 6px;
+        spacing: 5px;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Image {
+                source: root.t.img;
+                width: 44px;
+                height: 44px;
+                image-fit: contain;
+            }
+        }
+        Text {
+            text: root.t.label;
+            font-size: 11px;
+            font-weight: root.t.on ? 700 : 500;
+            color: root.t.on ? Theme.text : p.hover ? Theme.text : Theme.muted;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+component SwatchDot inherits Rectangle {
+    in property <Swatch> s;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    border-width: root.s.on ? 2px : p.hover ? 1.5px : 1px;
+    border-color: root.s.on ? Theme.text : p.hover ? Theme.line : transparent;
+    accessible-role: button;
+    accessible-label: root.s.label;
+    accessible-checkable: true;
+    accessible-checked: root.s.on;
+    accessible-action-default => { Act.act(root.s.key); }
+    animate border-color { duration: Motion.fast; }
+    p := Press { ring-radius: 15px; clicked => { Act.act(root.s.key); } }
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: 22px;
+        height: 22px;
+        border-radius: 11px;
+        background: root.s.auto ? Theme.panel2 : root.s.color;
+        border-width: root.s.auto ? 1px : 0px;
+        border-color: Theme.line;
+        if root.s.auto: Path {
+            x: 5px;
+            y: 5px;
+            width: 12px;
+            height: 12px;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: "M2 14L14 2";
+            stroke: Theme.muted;
+            stroke-width: 1.8px;
+            stroke-line-cap: round;
+            fill: transparent;
+        }
+        if root.s.on && !root.s.auto: Path {
+            x: 5px;
+            y: 5px;
+            width: 12px;
+            height: 12px;
+            viewbox-width: 16;
+            viewbox-height: 16;
+            commands: "M3 8.5l3 3 7-7";
+            stroke: #ffffff;
+            stroke-width: 2px;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            fill: transparent;
+        }
+    }
+}
 
 component ThemeCard inherits Rectangle {
     in property <Opt> o;
@@ -285,15 +379,26 @@ export component SettingsView inherits Rectangle {
                 Field {
                     title: @tr("Couleur principale");
                     help: @tr("Remplace la couleur des boutons, dans tous les jeux.");
-                    Select { label: Data.settings.accent-label; options: Data.settings.accent-opts; }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        alignment: end;
+                        for sw in Data.settings.swatches: SwatchDot { s: sw; }
+                    }
                 }
                 Field {
                     title: @tr("Logo de Kairo");
                     help: @tr("Change la fenêtre, la barre des tâches et l'icône près de l'heure. Le raccourci et l'icône épinglée gardent le logo d'origine.");
-                    HorizontalLayout {
-                        spacing: 12px;
-                        VerticalLayout { alignment: center; Image { width: 36px; height: 36px; source: Data.logo; } }
-                        Select { label: Data.settings.logo-label; options: Data.settings.logo-opts; }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    for t in Data.settings.logo-tiles: LogoPick { t: t; }
+                    VerticalLayout {
+                        alignment: center;
+                        Ghost {
+                            label: Data.settings.logo-own ? @tr("Ton image") : @tr("Choisir une image");
+                            clicked => { Act.act("setlogo:perso"); }
+                        }
                     }
                 }
                 Field {

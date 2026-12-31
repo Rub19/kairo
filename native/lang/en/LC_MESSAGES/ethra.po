@@ -2366,3 +2366,9 @@ msgstr "No matching notes"
 
 msgid "Essaie un autre mot-clé ou réinitialise les filtres."
 msgstr "Try another keyword or reset the filters."
+
+msgid "Choisir une image"
+msgstr "Choose a picture"
+
+msgid "Ton image"
+msgstr "Your picture"

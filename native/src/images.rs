@@ -555,13 +555,31 @@ pub fn prune_disk_cache() {
 
 pub fn clear_disk_cache() -> u64 {
     let dir = data_dir().join("cache");
-    let total = std::fs::read_dir(&dir).map(|l| l.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0);
-    let _ = std::fs::remove_dir_all(&dir);
+    let Ok(entries) = std::fs::read_dir(&dir) else { return 0 };
+    let mut total = 0u64;
+    for e in entries.flatten() {
+        let p = e.path();
+        if !p.is_file() || is_json_file(&p) {
+            continue;
+        }
+        let len = e.metadata().map(|m| m.len()).unwrap_or(0);
+        if std::fs::remove_file(&p).is_ok() {
+            total += len;
+        }
+    }
     total
 }
 
 pub fn disk_cache_size() -> u64 {
-    std::fs::read_dir(data_dir().join("cache")).map(|l| l.flatten().filter_map(|e| e.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0)
+    let Ok(entries) = std::fs::read_dir(data_dir().join("cache")) else { return 0 };
+    let mut total = 0u64;
+    for e in entries.flatten() {
+        let p = e.path();
+        if p.is_file() && !is_json_file(&p) {
+            total += e.metadata().map(|m| m.len()).unwrap_or(0);
+        }
+    }
+    total
 }
 
 #[cfg(test)]

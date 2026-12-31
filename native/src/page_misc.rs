@@ -862,8 +862,20 @@ pub fn render_settings(a: &mut App) {
         ]),
         logo_label: ss(crate::logo::label()),
         logo_opts: ms(crate::logo::options()),
+        logo_tiles: ms(crate::logo::tiles()),
+        logo_own: crate::logo::is_own(),
         accent_label: ss(crate::ACCENTS.iter().find(|x| x.0 == s.accent).unwrap_or(&crate::ACCENTS[0]).1),
         accent_opts: ms(crate::ACCENTS.iter().map(|(k, l)| opt(format!("setaccent:{k}"), l, s.accent == *k)).collect()),
+        swatches: ms(crate::ACCENTS
+            .iter()
+            .map(|(k, l)| crate::Swatch {
+                key: ss(format!("setaccent:{k}")),
+                label: ss(l),
+                color: if k.is_empty() { slint::Color::from_rgb_u8(157, 149, 163) } else { slint::Color::from_argb_encoded(0xff000000 | u32::from_str_radix(k, 16).unwrap_or(0)) },
+                auto: k.is_empty(),
+                on: s.accent == *k,
+            })
+            .collect()),
         lang_opts: ms([("fr", "Français"), ("en", "English")].iter().map(|(k, l)| opt(format!("setlang:{k}"), l, crate::lang::code() == *k)).collect()),
         scale_opts: ms(SCALES.iter().map(|k| opt(format!("setscale:{k}"), tf!("{k} %", "{k}%"), s.ui_scale == *k)).collect()),
         look: ms(vec![
@@ -906,6 +918,7 @@ pub fn render_settings(a: &mut App) {
             setrow(tr!("Tout marche ?", "Is everything working?").into(), crate::etat::text(), tr!("Vérifier", "Check"), "etat-check", true),
             setrow(tr!("Mémoire utilisée", "Memory used").into(), tf!("Kairo utilise {} de mémoire. Pendant une partie, il s'allège tout seul dès que tu passes sur le jeu.", "Kairo is using {} of memory. During a game, it slims down by itself as soon as you switch to the game.", human(crate::tray::memory())), tr!("Alléger", "Slim down"), "memoire", true),
             setrow(tr!("Un souci avec Kairo ?", "Trouble with Kairo?").into(), tr!("Copie la version, celle de Windows et la dernière erreur, à coller dans ta demande d'aide. Ni pseudo, ni clé.", "Copies the version, the Windows version and the last error, to paste in your help request. No names, no keys.").into(), tr!("Copier", "Copy"), "secours-copie", true),
+            setrow(tr!("Dossier de données", "Data folder").into(), tr!("Ouvre le dossier local où Kairo garde tes réglages, caches et sauvegardes.", "Opens the local folder where Kairo keeps your settings, caches and backups.").into(), tr!("Ouvrir", "Open"), "open-data", true),
             setrow(tr!("Restaurer une sauvegarde", "Restore a backup").into(), tr!("Remplace les données de ce PC par celles du fichier. Kairo garde une copie des anciennes.", "Replaces the data on this PC with the file's. Kairo keeps a copy of the old data.").into(), tr!("Restaurer", "Restore"), "clear:restore", true),
             setrow(tr!("Cache TFT", "TFT cache").into(), tr!("Noms et icônes du set en cours, rechargés une fois par jour.", "Names and icons of the current set, reloaded once a day.").into(), tr!("Vider", "Clear"), "clear:tft", true),
             setrow("Images".into(), tf!("{} d'images gardées sur ce PC pour aller plus vite.", "{} of images kept on this PC to go faster.", human(crate::images::disk_cache_size())), tr!("Vider", "Clear"), "clear:images", true),
@@ -1430,6 +1443,10 @@ pub fn action(a: &mut App, key: &str) -> bool {
         crate::page_profile::copy_text(a, &crate::secours::report(), tr!("Diagnostic", "Report"));
     } else if key == "open-code" {
         let _ = crate::net::open_url("https://github.com/Rub19/kairo");
+    } else if key == "open-data" {
+        let dir = store::data_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::process::Command::new("explorer").arg(dir).spawn();
     } else if key == "memoire" {
         crate::images::trim(0);
         crate::tray::rest();

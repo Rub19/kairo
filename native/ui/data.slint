@@ -112,10 +112,12 @@ export struct OvPlayer { party: string, party-color: color, name: string, named:
 export struct OverlaysData { full: string, items: [OvItem], sel: string, title: string, help: string, key: string, on: bool, locked: bool, moved: bool, undo: bool, back: string, rows: [OvRow] }
 export struct KeyLine { key: string, text: string }
 export struct SetRow { title: string, help: string, btn: string, key: string, enabled: bool, armed: bool }
+export struct LogoTile { key: string, label: string, img: image, on: bool }
+export struct Swatch { key: string, label: string, color: color, auto: bool, on: bool }
 export struct SettingsData {
     general: [Opt], lol: [Opt], source-label: string, source-opts: [Opt], rank-label: string, rank-opts: [Opt],
     seen: SetRow, keys: [KeyLine], data-rows: [SetRow], version: string, update-note: string, update-tone: int, update-url: string, update-label: string, migrated: string,
-    sub: string, onboard: SetRow, home: [Opt], accent-label: string, accent-opts: [Opt], logo-label: string, logo-opts: [Opt], theme-opts: [Opt], lang-opts: [Opt], scale-opts: [Opt], look: [Opt],
+    sub: string, onboard: SetRow, home: [Opt], accent-label: string, accent-opts: [Opt], swatches: [Swatch], logo-label: string, logo-opts: [Opt], logo-tiles: [LogoTile], logo-own: bool, theme-opts: [Opt], lang-opts: [Opt], scale-opts: [Opt], look: [Opt],
     acc-on: bool, acc-name: string, acc-tag: string, acc-sub: string, acc-avatar: string, riot: string, riot-ok: bool, riot-saved: string,
     ai: SetRow, discord: [Opt],
 }
