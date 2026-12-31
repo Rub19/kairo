@@ -1,3 +1,9 @@
+## 0.10.1, December 31, 2026
+
+### Active VALORANT in-game player card avatar
+<!-- v-profil -->
+The bottom-left VALORANT account avatar now automatically uses the active account's equipped in-game player card (saved per account from profile history, live matches, and Account → Loadout), even when the game is closed or when switching accounts.
+
 ## 0.10.0, December 31, 2026
 
 ### Major update: tools, multi-game stats, PNG sharing and compact mode

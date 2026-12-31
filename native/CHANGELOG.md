@@ -1,3 +1,9 @@
+## 0.10.1, 31 décembre 2026
+
+### Bannière VALORANT du compte en bas à gauche
+<!-- v-profil -->
+L'avatar du compte VALORANT en bas à gauche affiche maintenant automatiquement la bannière in-game équipée du compte actif (mémorisée par compte via le profil, la partie en direct et Mon compte → Équipement), même lorsque le jeu est fermé ou après changement de compte.
+
 ## 0.10.0, 31 décembre 2026
 
 ### Grande mise à jour outils, multi-jeux, partage PNG et mode compact

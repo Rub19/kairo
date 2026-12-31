@@ -548,7 +548,8 @@ impl App {
         let icon = kept.as_ref().map(|k| k[2].clone()).filter(|x| !x.is_empty()).unwrap_or_else(|| format!("cover:{game}"));
         if game == "valo" {
             let (name, tag) = public::saved(game)?;
-            return Some((name, format!("#{tag}"), icon, vec![("go:v-profil".into(), tr!("Mon profil", "My profile")), ("go:v-equipement".into(), tr!("Ma tenue", "My loadout")), ("go:v-groupe".into(), tr!("Mes amis", "My friends")), ("go:v-overlays".into(), "Overlays"), settings]));
+            let vicon = self.vself.as_deref().and_then(page_valo::card_of).unwrap_or(icon);
+            return Some((name, format!("#{tag}"), vicon, vec![("go:v-profil".into(), tr!("Mon profil", "My profile")), ("go:v-equipement".into(), tr!("Ma tenue", "My loadout")), ("go:v-groupe".into(), tr!("Mes amis", "My friends")), ("go:v-overlays".into(), "Overlays"), settings]));
         }
         if let Some(page) = joueurs::page(game).filter(|_| page_jeux::home(game).is_some()) {
             let stats = (format!("go:{page}"), tr!("Mes stats", "My stats"));

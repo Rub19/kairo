@@ -1630,7 +1630,7 @@ pub fn render(a: &mut App) {
     }
     let card = low(&a.compte.loadout["Identity"]["PlayerCardID"]);
     if !card.is_empty() {
-        crate::page_valo::keep_card(a, &card);
+        crate::page_valo::keep_card_for(a, &a.compte.me, &card);
     }
     if !a.compte.me.is_empty() && !a.compte.who.is_empty() {
         note_seen_name(&a.compte.me, &a.compte.who);

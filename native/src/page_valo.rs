@@ -1081,6 +1081,11 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     let st = &a.valo;
     let who = st.who.clone();
     let mut mine = mine_of(a, &who);
+    if a.vself.as_deref() == Some(who.as_str()) {
+        if let Some(card) = mine.iter().filter(|x| !x.1.player_card.is_empty()).max_by_key(|x| x.0.match_info.game_start_millis).map(|x| x.1.player_card.to_lowercase()) {
+            keep_card_for(a, &who, &card);
+        }
+    }
     mine.retain(|x| in_act(st, x.0));
     refresh_heads(a, &d);
     let agg = tally(&mine, &who);
@@ -1950,8 +1955,28 @@ struct Worn {
     at: i64,
 }
 
-pub fn keep_card(a: &App, card: &str) {
-    crate::jeux_stats::keep_account(a, "valo", "VALORANT", "", &format!("https://media.valorant-api.com/playercards/{card}/smallart.png"));
+pub fn card_of(puuid: &str) -> Option<String> {
+    if puuid.is_empty() {
+        return None;
+    }
+    crate::store::get(&format!("rw-card-{}", puuid.to_lowercase())).filter(|s| !s.is_empty())
+}
+
+pub fn keep_card_for(a: &App, puuid: &str, card: &str) {
+    let cid = card.trim().to_lowercase();
+    if cid.is_empty() {
+        return;
+    }
+    let url = format!("https://media.valorant-api.com/playercards/{cid}/smallart.png");
+    if !puuid.is_empty() {
+        let key = format!("rw-card-{}", puuid.to_lowercase());
+        if crate::store::get(&key).as_deref() != Some(url.as_str()) {
+            crate::store::set(&key, url.clone());
+        }
+    }
+    if puuid.is_empty() || a.vself.as_deref() == Some(puuid) {
+        crate::jeux_stats::keep_account(a, "valo", "VALORANT", "", &url);
+    }
 }
 
 fn worn_slot(id: &str) -> String {
@@ -2256,7 +2281,7 @@ pub fn load_live(a: &mut App) {
                 a.valo.last = id;
             }
             if let Some(card) = game.players.iter().find(|p| p.puuid == me).map(|p| p.card.clone()).filter(|c| !c.is_empty()) {
-                keep_card(a, &card);
+                keep_card_for(a, &me, &card);
             }
             a.valo.parties = parties;
             a.valo.live = Some(game);

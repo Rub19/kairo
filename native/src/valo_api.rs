@@ -394,6 +394,8 @@ pub struct VPlayer {
     pub character_id: String,
     pub competitive_tier: i64,
     pub account_level: i64,
+    #[serde(default, alias = "playerCard")]
+    pub player_card: String,
     pub stats: Option<VStatsRaw>,
     pub scores: Value,
 }
