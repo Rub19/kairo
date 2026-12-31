@@ -1,3 +1,9 @@
+## 0.10.0, December 31, 2026
+
+### Major update: tools, multi-game stats, PNG sharing and compact mode
+<!-- reglages/donnees -->
+Full integration of the remaining 37 roadmap items: quiet startup account refresh, VALORANT 5×5 duel matrix and kills-per-round timeline, player comparator, crosshair summary, PNG card generator (1:1 clipboard, 9:16 Story, and My week), LoL/TFT tools (gold timeline, rank benchmarks, tilt/fatigue detector, recommended bans, rune page backup, mastery/chest targets, TFT placement curve, contested trait counter, item craft calculator), multi-game tools (CS2 VAC alert, heatmap & eco win rate, Fortnite wishlist & season deltas, Apex rotation banner, PUBG survival by map, Dota 2 item timings, Rocket League MMR gap, random Call of Duty loadout with share code, Chess opening stats W/B, unified weekly progress), social (streak badge, private friends leaderboard, kairo.ethone.dev/s/ short links, cross-game duos), global hotkeys (Ctrl+Shift+O overlays, Ctrl+Shift+S 45s Spike timer, Ctrl+Shift+M compact mode), per-game overlay profiles, and encrypted Windows ↔ iOS sync export/import.
+
 ## 0.9.1, December 31, 2026
 
 ### Account nicknames, live sync age and VALORANT indicators

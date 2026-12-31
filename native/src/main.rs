@@ -37,6 +37,11 @@ mod cod;
 mod cod_pc;
 mod collection;
 mod comptes;
+mod share_card;
+mod lol_tft_tools;
+mod jeux_tools;
+mod social_tools;
+mod sync_bundle;
 mod annee;
 mod wrapped;
 mod onboard;
@@ -1308,6 +1313,7 @@ fn main() {
         tray::start();
     }
     slint::Timer::single_shot(Duration::from_secs(8), secours::started);
+    slint::Timer::single_shot(Duration::from_secs(3), comptes::sync_all_quiet);
     slint::run_event_loop_until_quit().unwrap();
     secours::started();
     tray::close();

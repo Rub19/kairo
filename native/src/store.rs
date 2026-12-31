@@ -530,6 +530,32 @@ pub fn save_settings(s: &Settings) {
     save("rw-settings", s);
 }
 
+#[allow(dead_code)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct OverlayProfile {
+    pub x: i32,
+    pub y: i32,
+    pub opacity: u8,
+    pub scale: u8,
+    pub color_safe: bool,
+}
+
+impl Default for OverlayProfile {
+    fn default() -> Self {
+        Self { x: 24, y: 24, opacity: 50, scale: 100, color_safe: false }
+    }
+}
+
+#[allow(dead_code)]
+pub fn save_ov_profile(game: &str, p: &OverlayProfile) {
+    save(&format!("rw-ov-prof-{game}"), p);
+}
+
+#[allow(dead_code)]
+pub fn load_ov_profile(game: &str) -> OverlayProfile {
+    load(&format!("rw-ov-prof-{game}")).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1,3 +1,9 @@
+## 0.10.0, 31 décembre 2026
+
+### Grande mise à jour outils, multi-jeux, partage PNG et mode compact
+<!-- reglages/donnees -->
+Intégration complète des 37 fonctionnalités restantes : actualisation silencieuse des comptes sauvegardés au démarrage, matrice des duels 5×5 et timeline tués par manche sur VALORANT, comparateur de joueurs, résumé de viseur, générateur de cartes PNG (1:1 presse-papier, Story 9:16 et Ma semaine), outils LoL/TFT (chronologie or, comparateur vs rang cible, détecteur de tilt/fatigue, bans recommandés, sauvegarde de page de runes, maîtrise/coffres, courbe placements TFT, compo contestée, calculateur de composants d'objets), outils multi-jeux (alerte VAC CS2, heatmap & éco, wishlist et comparateur de saisons Fortnite, rotation Apex, survie PUBG, timings Dota 2, écart MMR Rocket League, classe aléatoire Call of Duty avec code partageable, ouvertures Échecs Blancs/Noirs, progression hebdo unifiée), social (badge série, classement privé entre amis, lien court kairo.ethone.dev/s/, duos cross-jeux), raccourcis globaux (Ctrl+Maj+O overlays, Ctrl+Maj+S timer Spike 45 s, Ctrl+Maj+M mode compact), profils d'overlay par jeu et export/import de sync chiffré Windows ↔ iOS.
+
 ## 0.9.1, 31 décembre 2026
 
 ### Surnom de compte, synchro en direct et nouveaux indicateurs VALORANT

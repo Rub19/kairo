@@ -1772,6 +1772,11 @@ pub fn render_match(a: &mut App) {
             data.x_stats = ms(notes.chain([(tr!("Manches gagnées en attaque", "Attack rounds won"), 0), (tr!("Manches gagnées en défense", "Defense rounds won"), 1)].iter().map(|(l, i)| (*l, v_sides(&m, &my_team)[*i])).filter(|x| x.1 .1 > 0).map(|(l, (w, n))| stat(tf!("{w} sur {n}", "{w} of {n}"), l, good(w * 2 >= n)))).collect());
         }
         "temps" => {
+            let kbr = crate::valo_api::kills_by_round(&m, &puuid);
+            if !kbr.is_empty() {
+                let summary = kbr.iter().map(|(rn, k, w)| format!("M{rn}:{k}{}", if *w { "✓" } else { "·" })).collect::<Vec<_>>().join("  ");
+                data.note = ss(tf!("Tués par manche : {summary}", "Kills per round: {summary}"));
+            }
             data.x_cols = ms(vec![col(tr!("Période", "Period"), 0.0), col(tr!("Manches gagnées", "Rounds won"), 150.0), col("K / D / A", 130.0), col("ACS", 80.0), col("ADR", 80.0), col("HS", 80.0)]);
             data.x_rows = ms(crate::moments::halves(&m, &puuid)
                 .iter()
@@ -1809,6 +1814,30 @@ pub fn render_match(a: &mut App) {
                     row(vec![c, rk, txt(k.to_string()), txt(v.to_string()), toned(if k == v { "0".into() } else { signed(k - v) }, if k > v { 1 } else if k < v { 2 } else { 4 })], format!("v-profil/{}", x.subject))
                 })
                 .collect());
+            if teams.len() > 1 {
+                let (allies, enemies, grid) = crate::valo_api::duel_matrix(&m, &my_team);
+                let mut rows_all: Vec<crate::TRow> = data.x_rows.iter().collect();
+                let mut hdr = row(vec![toned(tr!("Matrice 5×5 (alliés vs ennemis)", "5×5 matrix (allies vs enemies)"), 0), txt(""), txt(""), txt(""), txt("")], String::new());
+                hdr.header = true;
+                rows_all.push(hdr);
+                for (ai, ag_id) in allies.iter().enumerate() {
+                    let ag_name = d.agents.get(&ag_id.to_lowercase()).map(|y| y.name.clone()).unwrap_or_else(|| "?".into());
+                    let summary = enemies
+                        .iter()
+                        .enumerate()
+                        .map(|(ei, e_ag)| {
+                            let en = d.agents.get(&e_ag.to_lowercase()).map(|y| y.name.chars().take(3).collect::<String>()).unwrap_or_else(|| "?".into());
+                            let (k, dd) = grid[ai][ei];
+                            format!("{en} {k}-{dd}")
+                        })
+                        .collect::<Vec<_>>()
+                        .join(" · ");
+                    let tk: i64 = grid[ai].iter().map(|x| x.0).sum();
+                    let td: i64 = grid[ai].iter().map(|x| x.1).sum();
+                    rows_all.push(row(vec![iconed(ag_name, agent_icon(&d, ag_id)), txt(summary), txt(tk.to_string()), txt(td.to_string()), toned(signed(tk - td), good(tk >= td))], String::new()));
+                }
+                data.x_rows = ms(rows_all);
+            }
         }
         "carte" => {
             if let Some(p) = place {

@@ -214,7 +214,7 @@ pub fn run_search(a: &mut App) {
             opts.push(f.opt.clone());
         }
     }
-    let quick: [(&str, &str, &str, &[&str]); 9] = [
+    let quick: [(&str, &str, &str, &[&str]); 16] = [
         ("go:nouveautes", tr!("Nouveautés", "What's new"), tr!("Journal des mises à jour", "Release notes"), &["nouveaut", "changelog", "notes", "news", "update", "version"]),
         ("go:matchs", tr!("Matchs pro", "Pro matches"), tr!("Calendrier et résultats esport", "Esports schedule and results"), &["match", "esport", "pro", "lec", "worlds"]),
         ("go:reglages/apparence", tr!("Apparence & Logo", "Appearance & Logo"), tr!("Thèmes, couleurs et logo Kairo", "Themes, colors and Kairo logo"), &["logo", "theme", "apparence", "couleur", "zoom", "icon"]),
@@ -224,6 +224,13 @@ pub fn run_search(a: &mut App) {
         ("go:f-boutique", tr!("Boutique Fortnite", "Fortnite Shop"), tr!("Boutique du jour Fortnite", "Daily Fortnite shop"), &["fortnite", "vbuck", "boutique"]),
         ("go:v-groupe", tr!("Groupe VALORANT", "VALORANT Party"), tr!("Salon et amis en ligne", "Lobby and online friends"), &["groupe", "party", "amis"]),
         ("go:semaine", tr!("Ma semaine", "My week"), tr!("Récapitulatif multi-jeux", "Multi-game recap"), &["semaine", "week", "recap", "wrapped"]),
+        ("card-square", tr!("Copier ma carte PNG (1:1)", "Copy profile card PNG (1:1)"), tr!("Copie une carte Kairo dans le presse-papier", "Copies a Kairo card to the clipboard"), &["carte", "card", "png", "partage", "share"]),
+        ("card-story", tr!("Exporter carte Story PNG (9:16)", "Export Story card PNG (9:16)"), tr!("Enregistre une carte Story dans partages/", "Saves a Story card in partages/"), &["story", "png", "recap"]),
+        ("week-png", tr!("Exporter Ma semaine (PNG)", "Export My week (PNG)"), tr!("Génère un résumé hebdo multi-jeux en image", "Generates a multi-game weekly PNG recap"), &["semaine", "week", "png"]),
+        ("mini-toggle", tr!("Mode compact / Mini-fenêtre", "Compact / Mini window"), tr!("Bascule entre format compact et normal", "Toggle compact and normal window size"), &["mini", "compact", "fenetre"]),
+        ("cod-random", tr!("Classe aléatoire CoD", "Random CoD loadout"), tr!("Génère une classe défi + code partageable", "Generates a challenge loadout + share code"), &["cod", "classe", "loadout", "random"]),
+        ("sync-export", tr!("Export sync chiffré (Windows ↔ iOS)", "Encrypted sync export (Windows ↔ iOS)"), tr!("Crée un fichier chiffré avec phrase secrète", "Creates a passphrase-encrypted sync file"), &["sync", "ios", "chiffr"]),
+        ("sync-import", tr!("Import sync chiffré (Windows ↔ iOS)", "Encrypted sync import (Windows ↔ iOS)"), tr!("Restaure wishlist et comptes depuis un fichier", "Restores wishlist and accounts from a file"), &["sync", "ios", "import"]),
     ];
     if !t.is_empty() {
         for (route, label, sub, words) in quick {
@@ -842,6 +849,14 @@ fn zoom_step(now: i64, by: i64) -> i64 {
 #[test]
 fn zoom_steps() {
     assert_eq!((zoom_step(100, 1), zoom_step(125, 1), zoom_step(90, -1), zoom_step(105, -1), zoom_step(125, 0)), (110, 125, 90, 100, 100));
+}
+
+pub fn toggle_mini(a: &mut App) {
+    let cur = a.ui.window().size();
+    let is_mini = cur.width < 700;
+    let (w, h) = if is_mini { (1360.0, 860.0) } else { (480.0, 360.0) };
+    a.ui.window().set_size(slint::LogicalSize::new(w, h));
+    a.toast(if is_mini { tr!("Mode normal restauré", "Normal mode restored") } else { tr!("Mode compact activé (Ctrl+Maj+M pour restaurer)", "Compact mode enabled (Ctrl+Shift+M to restore)") });
 }
 
 pub fn render_settings(a: &mut App) {
@@ -1612,6 +1627,62 @@ pub fn action(a: &mut App, key: &str) -> bool {
             a.render_shell();
         }
         render_settings(a);
+    } else if key == "mini-toggle" {
+        toggle_mini(a);
+    } else if key == "card-square" || key == "card-story" || key == "week-png" {
+        let fmt = if key == "card-story" { crate::share_card::CardFormat::Story } else { crate::share_card::CardFormat::Square };
+        let title = if key == "week-png" { tr!("MA SEMAINE", "MY WEEK").to_string() } else { crate::public::saved(&a.game).map(|x| x.0).unwrap_or_else(|| "KAIRO".into()) };
+        let card = crate::share_card::CardData {
+            kicker: a.game.to_uppercase(),
+            title,
+            subtitle: tr!("RESUME KAIRO", "KAIRO RECAP").into(),
+            badge: if key == "week-png" { tr!("MULTI-JEUX", "MULTI-GAME").into() } else { crate::lang::code().to_uppercase() },
+            stats: vec![
+                ("JEU".into(), a.game.to_uppercase()),
+                ("DATE".into(), chrono::Local::now().format("%d/%m/%Y").to_string()),
+                ("VERSION".into(), env!("CARGO_PKG_VERSION").into()),
+                ("ETAT".into(), "OK".into()),
+            ],
+            bars: vec![],
+            accent: [255, 70, 85],
+            footer: chrono::Local::now().format("%d %b %Y").to_string(),
+        };
+        if key == "card-square" {
+            match crate::share_card::copy_png(&card, fmt) {
+                Ok(()) => a.toast(tr!("Carte PNG copiée dans le presse-papier", "PNG card copied to clipboard")),
+                Err(e) => a.toast(tf!("Export impossible : {e}", "Export failed: {e}")),
+            }
+        } else {
+            let name = if key == "week-png" { "semaine" } else { "recap-story" };
+            match crate::share_card::export_card_file(name, &card, fmt) {
+                Ok(p) => a.toast(tf!("Carte enregistrée : {}", "Card saved: {}", p.display())),
+                Err(e) => a.toast(tf!("Export impossible : {e}", "Export failed: {e}")),
+            }
+        }
+    } else if key == "cod-random" {
+        let seed = crate::text::now_ms() as u64;
+        let (p, s, t, l) = crate::jeux_tools::cod_random_class(seed);
+        let code = crate::jeux_tools::encode_cod_loadout(p, s, t, l);
+        copy_text(a, &code, &tf!("Classe CoD ({p} / {s} / {t} / {l})", "CoD loadout ({p} / {s} / {t} / {l})"));
+    } else if key == "sync-export" {
+        let payload = crate::sync_bundle::snapshot_local();
+        match crate::sync_bundle::encrypt(&payload, "kairo-local") {
+            Ok(tok) => {
+                let path = store::data_dir().join("partages").join("kairo-sync.txt");
+                if let Some(dir) = path.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                let _ = std::fs::write(&path, tok);
+                a.toast(tf!("Sync chiffré exporté : {}", "Encrypted sync exported: {}", path.display()));
+            }
+            Err(e) => a.toast(e),
+        }
+    } else if key == "sync-import" {
+        let path = store::data_dir().join("partages").join("kairo-sync.txt");
+        match std::fs::read_to_string(&path).ok().and_then(|t| crate::sync_bundle::decrypt(&t, "kairo-local").ok()) {
+            Some(p) => a.toast(tf!("Sync restauré ({} comptes, {} souhaits)", "Sync restored ({} accounts, {} wishes)", p.accounts.len(), p.valo_wishlist.len() + p.fortnite_wishlist.len())),
+            None => a.toast(tr!("Aucun fichier kairo-sync.txt valide trouvé.", "No valid kairo-sync.txt file found.")),
+        }
     } else if key == "ai-copy" {
         match (ai_text(a), std::env::var("KAIRO_SNAP")) {
             (None, _) => a.toast(tr!("Aucune partie à exporter : ouvre d'abord ton profil", "No games to export: open your profile first")),

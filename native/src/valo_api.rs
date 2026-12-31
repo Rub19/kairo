@@ -1214,7 +1214,6 @@ pub fn distinctions(matches: &[&VMatch], me: &str) -> Vec<(&'static str, usize, 
     ]
 }
 
-#[allow(dead_code)]
 pub fn duel_matrix(m: &VMatch, team: &str) -> (Vec<String>, Vec<String>, Vec<Vec<(i64, i64)>>) {
     let allies: Vec<(&str, String)> = m.players.iter().filter(|p| p.team_id == team).map(|p| (p.subject.as_str(), p.character_id.clone())).collect();
     let enemies: Vec<(&str, String)> = m.players.iter().filter(|p| p.team_id != team).map(|p| (p.subject.as_str(), p.character_id.clone())).collect();
@@ -1235,7 +1234,6 @@ pub fn duel_matrix(m: &VMatch, team: &str) -> (Vec<String>, Vec<String>, Vec<Vec
     (allies.into_iter().map(|x| x.1).collect(), enemies.into_iter().map(|x| x.1).collect(), grid)
 }
 
-#[allow(dead_code)]
 pub fn kills_by_round(m: &VMatch, me: &str) -> Vec<(i64, usize, bool)> {
     let team = m.players.iter().find(|p| p.subject == me).map(|p| p.team_id.as_str()).unwrap_or_default();
     m.round_results
@@ -1246,6 +1244,32 @@ pub fn kills_by_round(m: &VMatch, me: &str) -> Vec<(i64, usize, bool)> {
             (r.round_num + 1, k, r.winning_team == team)
         })
         .collect()
+}
+
+#[allow(dead_code)]
+pub struct CompareSnapshot {
+    pub name: String,
+    pub rank: String,
+    pub wr: f64,
+    pub kd: f64,
+    pub acs: f64,
+    pub adr: f64,
+    pub hs: f64,
+    pub top_agent: String,
+}
+
+#[allow(dead_code)]
+pub fn compare_players(a: &CompareSnapshot, b: &CompareSnapshot) -> Vec<(&'static str, String, String, i32)> {
+    let cmp = |x: f64, y: f64| if (x - y).abs() < 0.005 { 0 } else if x > y { 1 } else { 2 };
+    vec![
+        ("Rang", a.rank.clone(), b.rank.clone(), 0),
+        ("Winrate", format!("{:.0}%", a.wr * 100.0), format!("{:.0}%", b.wr * 100.0), cmp(a.wr, b.wr)),
+        ("K/D", format!("{:.2}", a.kd), format!("{:.2}", b.kd), cmp(a.kd, b.kd)),
+        ("ACS", format!("{:.0}", a.acs), format!("{:.0}", b.acs), cmp(a.acs, b.acs)),
+        ("ADR", format!("{:.0}", a.adr), format!("{:.0}", b.adr), cmp(a.adr, b.adr)),
+        ("HS%", format!("{:.0}%", a.hs * 100.0), format!("{:.0}%", b.hs * 100.0), cmp(a.hs, b.hs)),
+        ("Agent favori", a.top_agent.clone(), b.top_agent.clone(), 0),
+    ]
 }
 
 pub fn entry_duels(matches: &[&VMatch], me: &str) -> (usize, usize, usize, usize) {

@@ -168,6 +168,23 @@ pub fn rows(a: &App) -> Vec<Opt> {
         .collect()
 }
 
+pub fn sync_all_quiet() {
+    if crate::offscreen() || std::env::var("KAIRO_READONLY").is_ok() {
+        return;
+    }
+    let valos = riot_web::everyone();
+    if valos.is_empty() {
+        return;
+    }
+    std::thread::spawn(move || {
+        for acc in valos.into_iter().take(MOST) {
+            if !acc.puuid.is_empty() {
+                note_sync(&acc.puuid);
+            }
+        }
+    });
+}
+
 pub fn action(a: &mut App, key: &str) -> bool {
     if let Some(id) = key.strip_prefix("compte-rm:") {
         let game = a.game.clone();
