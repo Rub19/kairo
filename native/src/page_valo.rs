@@ -327,7 +327,34 @@ impl App {
 
 fn name_of(a: &App, subject: &str, p_name: &str, p_tag: &str) -> (String, String) {
     let n = a.valo.names.get(subject);
-    (if p_name.is_empty() { n.map(|x| x.game_name.clone()).unwrap_or_default() } else { p_name.to_string() }, if p_tag.is_empty() { n.map(|x| x.tag_line.clone()).unwrap_or_default() } else { p_tag.to_string() })
+    let cached = || crate::public::valo_cached_name(subject);
+    let name = if !p_name.is_empty() {
+        p_name.to_string()
+    } else if let Some(x) = n.filter(|x| !x.game_name.is_empty()) {
+        x.game_name.clone()
+    } else if let Some((cn, _)) = cached() {
+        cn
+    } else {
+        String::new()
+    };
+    let tag = if !p_tag.is_empty() {
+        p_tag.to_string()
+    } else if let Some(x) = n.filter(|x| !x.tag_line.is_empty()) {
+        x.tag_line.clone()
+    } else if let Some((_, ct)) = cached() {
+        ct
+    } else {
+        String::new()
+    };
+    (name, tag)
+}
+
+fn hidden_label(agent: &str) -> String {
+    if agent.is_empty() {
+        tr!("Joueur caché", "Hidden player").into()
+    } else {
+        tf!("{agent} (joueur caché)", "{agent} (hidden player)")
+    }
 }
 
 fn use_real_id(a: &mut App) {
@@ -353,6 +380,9 @@ fn ask_names(a: &mut App, list: Vec<String>) {
         if let Ok(names) = v_names(&wanted).await {
             on_ui(move |a| {
                 for n in names {
+                    if !n.game_name.is_empty() {
+                        crate::public::note_valo(&n.subject, &n.game_name, &n.tag_line);
+                    }
                     a.valo.names.insert(n.subject.clone(), n);
                 }
                 match a.page().as_str() {
@@ -668,9 +698,10 @@ fn v_row(a: &App, id: &str, d: &VD) -> VRowV {
         let (name, _) = name_of(a, &x.subject, &x.game_name, &x.tag_line);
         if name.is_empty() && (m.lite.is_some() || st.names.contains_key(&x.subject)) {
             let agent = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.clone()).unwrap_or_default();
-            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(agent), me: &x.subject == who, mate: false, route: ss("") };
+            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(hidden_label(&agent)), me: &x.subject == who, mate: false, route: ss("") };
         }
-        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if name.is_empty() { "…".to_string() } else { name }), me: &x.subject == who, mate: teamed(x, p), route: ss(format!("v-profil/{}", x.subject)) }
+        let ag = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.as_str()).unwrap_or_default();
+        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if name.is_empty() { hidden_label(ag) } else { name }), me: &x.subject == who, mate: teamed(x, p), route: ss(format!("v-profil/{}", x.subject)) }
     };
     let team1: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id == p.team_id).take(5).map(chip).collect();
     let team2: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id != p.team_id).take(5).map(chip).collect();
@@ -955,7 +986,8 @@ fn mates(a: &App, d: &VD, mine: &Mine) -> Vec<crate::TRow> {
         .take(40)
         .map(|(id, (n, w, acs, kd, p, even))| {
             let (name, tag) = name_of(a, id, &p.game_name, &p.tag_line);
-            let mut c = iconed(if name.is_empty() { "…".to_string() } else { name }, agent_icon(d, &p.character_id));
+            let ag = d.agents.get(&p.character_id.to_lowercase()).map(|y| y.name.as_str()).unwrap_or_default();
+            let mut c = iconed(if name.is_empty() { hidden_label(ag) } else { name }, agent_icon(d, &p.character_id));
             c.sub = ss(if tag.is_empty() { String::new() } else { format!("#{tag}") });
             let wr = *w as f64 / (n - even).max(1) as f64;
             row(vec![c, txt(n.to_string()), toned(pct(wr), good(wr >= 0.5)), txt(((acs / *n as f64).round() as i64).to_string()), txt(d2(kd / *n as f64))], format!("v-profil/{id}"))
@@ -1600,15 +1632,13 @@ pub fn render_match(a: &mut App) {
         }
         for x in list {
             let s = &st[&x.subject];
-            let (mut name, tag) = name_of(a, &x.subject, &x.game_name, &x.tag_line);
+            let (name, tag) = name_of(a, &x.subject, &x.game_name, &x.tag_line);
             let blind = m.lite.as_ref().is_some_and(|l| l.who != x.subject);
-            if name.is_empty() && blind {
-                name = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.clone()).unwrap_or_default();
-            }
+            let ag_name = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.as_str()).unwrap_or_default();
             let ps = x.stats.clone().unwrap_or_default();
             let diff = ps.kills - ps.deaths;
             let tier = d.tiers.get(&x.competitive_tier).filter(|_| x.competitive_tier > 2);
-            let mut c0 = iconed(if name.is_empty() { "…".to_string() } else { name }, agent_icon(&d, &x.character_id));
+            let mut c0 = iconed(if name.is_empty() { hidden_label(ag_name) } else { name }, agent_icon(&d, &x.character_id));
             let group = groups.get(&x.subject);
             c0.sub = ss(if tag.is_empty() { String::new() } else { format!("#{tag}") });
             c0.mark = crate::history::mark_color(group);
@@ -2078,39 +2108,66 @@ pub fn parse_live(m: &Value, pre: bool) -> LiveGame {
 
 pub fn load_live(a: &mut App) {
     let phase = a.vph.clone().unwrap_or_default();
-    if phase != "PREGAME" && phase != "INGAME" {
+    let local_live = phase == "PREGAME" || phase == "INGAME";
+    let remote_me = if !local_live { a.vself.clone().filter(|p| !p.is_empty() && crate::riot_web::accounts().iter().any(|x| &x.puuid == p)) } else { None };
+    if !local_live && remote_me.is_none() {
         if a.valo.live.take().is_some() {
             close_gear(a);
             render_live(a);
         }
         return;
     }
-    let Some(me) = crate::riot_web::here().map(|x| x.puuid).or_else(|| a.vself.clone()) else { return };
+    let Some(me) = remote_me.clone().or_else(|| crate::riot_web::here().map(|x| x.puuid)).or_else(|| a.vself.clone()) else { return };
     spawn(async move {
-        let pre = phase == "PREGAME";
-        let base = if pre { "pregame" } else { "core-game" };
-        let (r, seen, gear, mates) = crate::riot_web::as_account(me.clone(), async {
-            let r: Result<Value, String> = async {
-                let p = valo("glz", "GET", &format!("/{base}/v1/players/{me}"), None).await?;
-                valo("glz", "GET", &format!("/{base}/v1/matches/{}", p["MatchID"].as_str().unwrap_or_default()), None).await
+        let (phase_found, r, seen, gear, mates) = crate::riot_web::as_account(me.clone(), async {
+            let candidates: Vec<(bool, &str)> = if local_live {
+                vec![(phase == "PREGAME", if phase == "PREGAME" { "pregame" } else { "core-game" })]
+            } else {
+                vec![(false, "core-game"), (true, "pregame")]
+            };
+            let mut picked: Option<(bool, &str, Value)> = None;
+            for (pre, base) in candidates {
+                if let Ok(p) = valo("glz", "GET", &format!("/{base}/v1/players/{me}"), None).await {
+                    let mid = p["MatchID"].as_str().unwrap_or_default();
+                    if !mid.is_empty() {
+                        if let Ok(m) = valo("glz", "GET", &format!("/{base}/v1/matches/{mid}"), None).await {
+                            picked = Some((pre, base, m));
+                            break;
+                        }
+                    }
+                }
             }
-            .await;
-            let Ok(m) = r else { return (Err(String::new()), Value::Null, Err(String::new()), Ok(Value::Null)) };
+            let Some((pre, base, m)) = picked else { return (String::new(), Err(String::new()), Value::Null, Err(String::new()), Ok(Value::Null)) };
             let game = parse_live(&m, pre);
             let gear = format!("/{base}/v1/matches/{}/loadouts", game.id);
-            let (seen, gear, mates) = tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None), valo("local", "GET", "/chat/v4/friends", None));
-            (Ok(game), seen.unwrap_or(Value::Null), gear, mates)
+            let (seen, gear, mates) = if local_live {
+                tokio::join!(valo("local", "GET", "/chat/v4/presences", None), valo("glz", "GET", &gear, None), valo("local", "GET", "/chat/v4/friends", None))
+            } else {
+                (Ok(Value::Null), valo("glz", "GET", &gear, None).await, Ok(Value::Null))
+            };
+            (if pre { "PREGAME" } else { "INGAME" }.to_string(), Ok(game), seen.unwrap_or(Value::Null), gear, mates)
         })
         .await;
-        let Ok(mut game) = r else { return };
+        let Ok(mut game) = r else {
+            if remote_me.is_some() {
+                on_ui(|a| {
+                    if a.vph.is_none() && a.valo.live.take().is_some() {
+                        close_gear(a);
+                        render_live(a);
+                    }
+                });
+            }
+            return;
+        };
+        let pre = phase_found == "PREGAME";
         let id = game.id.clone();
-        game.score = if pre { None } else { round_score(&seen, &me) };
+        game.score = if pre || !local_live { None } else { round_score(&seen, &me) };
         game.gear = gear.map(|g| parse_gear(&g, &game.players)).unwrap_or_default();
         keep_worn(&game, &mates.unwrap_or(Value::Null));
         let ids: Vec<String> = game.players.iter().map(|p| p.puuid.clone()).collect();
         let parties = crate::riot_web::as_account(me.clone(), v_parties(&seen, &ids, &me)).await;
         on_ui(move |a| {
-            if a.vph.as_deref() != Some(phase.as_str()) {
+            if local_live && a.vph.as_deref() != Some(phase.as_str()) {
                 return;
             }
             a.valo.pre = pre;

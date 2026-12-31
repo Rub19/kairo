@@ -393,6 +393,16 @@ pub struct Settings {
     pub voice: bool,
     pub play_limit: i64,
     pub discord_rpc: bool,
+    #[serde(default = "yes")]
+    pub discord_show_rank: bool,
+    #[serde(default = "yes")]
+    pub discord_show_score: bool,
+    #[serde(default = "yes")]
+    pub discord_show_map: bool,
+    #[serde(default = "yes")]
+    pub discord_show_time: bool,
+    #[serde(default)]
+    pub low_power: bool,
 }
 
 impl Default for Settings {
@@ -487,12 +497,21 @@ impl Default for Settings {
             voice: false,
             play_limit: 0,
             discord_rpc: false,
+            discord_show_rank: true,
+            discord_show_score: true,
+            discord_show_map: true,
+            discord_show_time: true,
+            low_power: false,
         }
     }
 }
 
 pub fn settings() -> Settings {
     load("rw-settings").unwrap_or_default()
+}
+
+fn yes() -> bool {
+    true
 }
 
 pub fn lean(s: Settings) -> Settings {

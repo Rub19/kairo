@@ -103,6 +103,19 @@ pub fn ask_text(game: &str) -> String {
     }
 }
 
+pub fn valo_cached_name(puuid: &str) -> Option<(String, String)> {
+    if puuid.is_empty() || crate::net::faked() {
+        return None;
+    }
+    disk_json(&format!("public:valo:{puuid}"))
+        .and_then(|v| {
+            let n = v["gameName"].as_str()?;
+            let t = v["tagLine"].as_str()?;
+            (!n.is_empty()).then(|| (n.to_string(), t.to_string()))
+        })
+        .or_else(|| seen_players().into_iter().find(|s| s.puuid == puuid && !s.name.is_empty()).map(|s| (s.name, s.tag)))
+}
+
 pub fn remember_valo(puuid: &str, name: &str, tag: &str) {
     remember("valo", name, tag);
     write_json(&crate::images::disk(&format!("public:valo:{puuid}")), &json!({"gameName": name, "tagLine": tag}));

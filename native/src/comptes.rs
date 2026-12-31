@@ -1,6 +1,64 @@
 use crate::{jeux_stats, joueurs, opt, public, riot_web, ss, store, App, Opt};
 
-const MOST: usize = 6;
+const MOST: usize = 12;
+const LABELS: &str = "rw-comptes-labels";
+const SYNCS: &str = "rw-comptes-sync";
+
+pub fn set_label(id: &str, label: &str) {
+    let mut map: std::collections::HashMap<String, String> = store::load(LABELS).unwrap_or_default();
+    let clean = label.trim().to_string();
+    if clean.is_empty() {
+        map.remove(&id.to_lowercase());
+    } else {
+        map.insert(id.to_lowercase(), clean);
+    }
+    store::save(LABELS, &map);
+}
+
+pub fn label_of(id: &str) -> String {
+    let map: std::collections::HashMap<String, String> = store::load(LABELS).unwrap_or_default();
+    map.get(&id.to_lowercase()).cloned().unwrap_or_default()
+}
+
+#[allow(dead_code)]
+pub fn note_sync(id: &str) {
+    if id.is_empty() {
+        return;
+    }
+    let mut map: std::collections::HashMap<String, i64> = store::load(SYNCS).unwrap_or_default();
+    map.insert(id.to_lowercase(), crate::text::now_ms());
+    store::save(SYNCS, &map);
+}
+
+pub fn sync_age(id: &str, now_ms: i64) -> String {
+    let map: std::collections::HashMap<String, i64> = store::load(SYNCS).unwrap_or_default();
+    let Some(ts) = map.get(&id.to_lowercase()).copied() else { return String::new() };
+    let mins = ((now_ms - ts).max(0)) / 60_000;
+    if mins < 1 {
+        tr!("à l'instant", "just now").into()
+    } else if mins < 60 {
+        tf!("il y a {mins} min", "{mins}m ago")
+    } else if mins < 1440 {
+        let h = mins / 60;
+        tf!("il y a {h} h", "{h}h ago")
+    } else {
+        let d = mins / 1440;
+        tf!("il y a {d} j", "{d}d ago")
+    }
+}
+
+pub fn remove(game: &str, id: &str) -> bool {
+    if game == "valo" {
+        return riot_web::forget(id);
+    }
+    let old = list(game);
+    let new: Vec<String> = old.iter().filter(|x| !x.eq_ignore_ascii_case(id)).cloned().collect();
+    if new.len() < old.len() {
+        store::save(&slot(game), &new);
+        return true;
+    }
+    false
+}
 
 fn slot(game: &str) -> String {
     format!("rw-comptes-{}", if game == "tft" { "lol" } else { game })
@@ -30,12 +88,38 @@ fn row(key: String, name: &str, sub: &str, on: bool) -> Opt {
     Opt { sub: ss(sub), ..opt(key, name, on) }
 }
 
+fn row_rm(key: String, name: &str, sub: &str, on: bool, rm: String) -> Opt {
+    Opt { sub: ss(sub), icon: ss(rm), ..opt(key, name, on) }
+}
+
+fn sub_with_meta(base: String, id: &str) -> String {
+    let lbl = label_of(id);
+    let age = sync_age(id, crate::text::now_ms());
+    let mut parts = vec![base];
+    if !lbl.is_empty() {
+        parts.push(lbl);
+    }
+    if !age.is_empty() {
+        parts.push(age);
+    }
+    parts.join(" · ")
+}
+
 pub fn valo_rows(all: &[riot_web::Account], now: &str, saved: Option<(String, String)>, pinned: bool) -> Vec<Opt> {
-    let mut out: Vec<Opt> = all.iter().map(|x| row(format!("compte:{}", x.puuid), &x.name, &format!("#{}", x.tag), !now.is_empty() && x.puuid == now)).collect();
+    let mut out: Vec<Opt> = all
+        .iter()
+        .map(|x| {
+            let on = !now.is_empty() && x.puuid == now;
+            let sub = sub_with_meta(format!("#{}", x.tag), &x.puuid);
+            let rm = if on { String::new() } else { format!("compte-rm:{}", x.puuid) };
+            row_rm(format!("compte:{}", x.puuid), &x.name, &sub, on, rm)
+        })
+        .collect();
     if let Some((n, t)) = saved.filter(|_| !all.is_empty() && !out.iter().any(|x| x.on)) {
         let tag = format!("#{t}");
-        if let Some(hit) = out.iter_mut().find(|x| x.label.eq_ignore_ascii_case(&n) && x.sub.eq_ignore_ascii_case(&tag)) {
+        if let Some(hit) = out.iter_mut().find(|x| x.label.eq_ignore_ascii_case(&n) && x.sub.to_lowercase().starts_with(&tag.to_lowercase())) {
             hit.on = true;
+            hit.icon = ss("");
         } else {
             out.insert(0, row(String::new(), &n, &tag, true));
         }
@@ -64,12 +148,25 @@ pub fn rows(a: &App) -> Vec<Opt> {
             let (x, y) = id.split_once(cut)?;
             let on = now.as_ref().is_some_and(|n| n.eq_ignore_ascii_case(id));
             let plat = || jeux_stats::platforms(game).iter().find(|p| p.0 == x).map_or("", |p| p.1);
-            Some(if riot { row(format!("compte:{id}"), x, &format!("#{y}"), on) } else { row(format!("compte:{id}"), y, plat(), on) })
+            let rm = if on { String::new() } else { format!("compte-rm:{id}") };
+            Some(if riot {
+                row_rm(format!("compte:{id}"), x, &sub_with_meta(format!("#{y}"), id), on, rm)
+            } else {
+                row_rm(format!("compte:{id}"), y, &sub_with_meta(plat().to_string(), id), on, rm)
+            })
         })
         .collect()
 }
 
 pub fn action(a: &mut App, key: &str) -> bool {
+    if let Some(id) = key.strip_prefix("compte-rm:") {
+        let game = a.game.clone();
+        if remove(&game, id) {
+            a.toast(tr!("Compte retiré de la liste", "Account removed from list"));
+            a.render_shell();
+        }
+        return true;
+    }
     let Some(id) = key.strip_prefix("compte:") else { return false };
     let game = a.game.clone();
     match game.as_str() {
@@ -126,7 +223,7 @@ mod tests {
     fn accounts_are_listed_once() {
         let l = put(put(put(vec![], "Ami#EUW"), "ami#euw"), "Autre#1");
         assert_eq!(l, ["Autre#1", "Ami#EUW"]);
-        assert_eq!((0..9).fold(vec![], |l, n| put(l, &n.to_string())).len(), MOST);
+        assert_eq!((0..15).fold(vec![], |l, n| put(l, &n.to_string())).len(), MOST);
     }
 
     #[test]
@@ -139,5 +236,19 @@ mod tests {
         let other = valo_rows(&all, "", Some(("Autre".into(), "EUW".into())), false);
         assert_eq!(other.iter().filter(|r| r.on).count(), 1);
         assert_eq!(other[0].label.as_str(), "Autre");
+    }
+
+    #[test]
+    fn sync_age_formats_cleanly() {
+        let now = 10_000_000i64;
+        store::save(SYNCS, &std::collections::HashMap::from([("p1".to_string(), now - 30_000), ("p2".to_string(), now - 12 * 60_000), ("p3".to_string(), now - 3 * 3_600_000), ("p4".to_string(), now - 2 * 86_400_000)]));
+        assert_eq!(sync_age("p1", now), "à l'instant");
+        assert_eq!(sync_age("p2", now), "il y a 12 min");
+        assert_eq!(sync_age("p3", now), "il y a 3 h");
+        assert_eq!(sync_age("p4", now), "il y a 2 j");
+        set_label("p1", "Smurf");
+        assert_eq!(label_of("P1"), "Smurf");
+        set_label("p1", "");
+        assert_eq!(label_of("p1"), "");
     }
 }

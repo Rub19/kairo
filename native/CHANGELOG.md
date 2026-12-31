@@ -1,3 +1,13 @@
+## 0.9.0, 31 décembre 2026
+
+### Multi-comptes, parties en direct à distance et pseudos cachés
+<!-- v-partie -->
+Chaque compte sauvegardé non actif affiche désormais un bouton × pour le retirer du menu en bas à gauche (LoL, TFT, VALORANT et autres jeux), la limite passe de 6 à 12 comptes, et chaque ligne peut afficher son surnom et l'âge de sa dernière synchro. Sur VALORANT, l'équipement est aussi mis en cache par puuid, les comptes connectés via Riot Web détectent la partie en direct même jeu fermé, et les joueurs cachés dans l'historique récupèrent leur pseudo en cache ou affichent Agent (joueur caché) au lieu de « … ».
+
+### Discord personnalisable, Ctrl+K rapide et mode économie batterie
+<!-- reglages/discord -->
+Paramètres → Discord permet maintenant d'afficher ou masquer séparément le rang, le score, la carte/file et le chronomètre (LoL et VALORANT). La recherche Ctrl+K propose des raccourcis directs (nouveautés, matchs pro, logo, données, discord, boutique VALORANT/Fortnite, groupe, semaine). Ajout du mode économie batterie dans Paramètres → Apparence → Animations et des helpers FK/FD attaque/défense, objectif RR, total VP possédés et détection des souhaits en boutique.
+
 ## 0.8.10, 31 décembre 2026
 
 ### Prévisualisation des logos, pastilles de couleur et données protégées

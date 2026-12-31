@@ -2372,3 +2372,6 @@ msgstr "Choose a picture"
 
 msgid "Ton image"
 msgstr "Your picture"
+
+msgid "Retirer ce compte"
+msgstr "Remove this account"

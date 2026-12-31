@@ -295,9 +295,19 @@ fn save_page(puuid: &str, page: &str, got: &Value) {
     if puuid.is_empty() || crate::net::faked() || got.is_null() {
         return;
     }
-    if ["v-boutique", "v-missions", "v-passe", "v-objectifs"].contains(&page) {
+    if ["v-boutique", "v-equipement", "v-missions", "v-passe", "v-objectifs"].contains(&page) {
         crate::net::write_json(&crate::images::disk(&cache_key(puuid, page)), got);
     }
+}
+
+#[allow(dead_code)]
+pub fn total_vp_spent(owned_ids: &HashSet<String>, known_prices: &HashMap<String, i64>) -> i64 {
+    owned_ids.iter().filter_map(|id| known_prices.get(&id.to_lowercase()).copied()).sum()
+}
+
+#[allow(dead_code)]
+pub fn wishlist_hits(daily_ids: &[String], wish_ids: &[String]) -> Vec<String> {
+    daily_ids.iter().filter(|id| wish_ids.iter().any(|w| w.eq_ignore_ascii_case(id))).cloned().collect()
 }
 
 fn load_page(puuid: &str, page: &str) -> Option<Value> {

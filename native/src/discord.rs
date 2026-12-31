@@ -206,6 +206,11 @@ fn wanted(a: &App) -> Wanted {
             .unwrap_or_default();
         let rank = a.vself.as_ref().and_then(|p| a.valo.ranks.get(p)).filter(|r| r.tier > 2).zip(a.valo.d.as_ref()).and_then(|(r, d)| d.tiers.get(&r.tier).map(|t| t.name.clone())).unwrap_or_default();
         let score = live.and_then(|l| l.score).filter(|_| valo == "INGAME").map(|(x, y)| format!("{x}–{y}")).unwrap_or_default();
+        let s = crate::store::settings();
+        let rank = if s.discord_show_rank { rank } else { String::new() };
+        let score = if s.discord_show_score { score } else { String::new() };
+        let map = if s.discord_show_map { map } else { String::new() };
+        let map_icon = if s.discord_show_map { map_icon } else { String::new() };
         return (game, valo, agent, score, map, rank, map_icon);
     }
     let phase = lol;
@@ -219,6 +224,11 @@ fn wanted(a: &App) -> Wanted {
         "lol" | "tft" => a.self_.as_ref().zip(a.d.as_ref()).map(|(s, d)| crate::lol::img_icon(d, s.profile_icon_id)).unwrap_or_default(),
         _ => String::new(),
     };
+    let s = crate::store::settings();
+    let score = if s.discord_show_score { score } else { String::new() };
+    let rank = if s.discord_show_rank { rank } else { String::new() };
+    let map = if s.discord_show_map { map } else { String::new() };
+    let map_icon = if s.discord_show_map { map_icon } else { String::new() };
     (game, phase, champ, score, map, rank, map_icon)
 }
 
@@ -289,7 +299,8 @@ pub fn start() {
             STATE.store(if pipe.is_some() { 1 } else { 2 }, Ordering::SeqCst);
             let Some(p) = pipe.as_mut().filter(|_| last.as_ref() != Some(&now) || spoken != crate::lang::en()) else { continue };
             since = if last.is_none() || last.as_ref().is_some_and(|l: &Wanted| l.1 != now.1) { chrono::Local::now().timestamp() } else { since };
-            let act = activity_rich(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, &now.4, &now.5, &now.6, since);
+            let act_time = if crate::store::settings().discord_show_time { since } else { 0 };
+            let act = activity_rich(&now.0, &now.1, now.2.as_ref().map(|c| (c.0.as_str(), c.1.as_str())), &now.3, &now.4, &now.5, &now.6, act_time);
             let msg = json!({"cmd": "SET_ACTIVITY", "nonce": since.to_string(), "args": {"pid": std::process::id(), "activity": act}});
             if p.write_all(&frame(1, &msg)).is_ok() && reply(p).is_some() {
                 last = Some(now);

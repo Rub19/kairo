@@ -1,3 +1,13 @@
+## 0.9.0, December 31, 2026
+
+### Multi-account, remote live games and hidden names
+<!-- v-partie -->
+Every inactive saved account now shows a × button to remove it from the bottom-left account menu (LoL, TFT, VALORANT and other games), the saved cap grows from 6 to 12 accounts, and rows support custom nicknames plus last-sync age. On VALORANT, loadout is cached per puuid, accounts signed in with Riot Web detect live games even when the client is closed, and hidden match history players pull cached Riot IDs or display Agent (hidden player) instead of "…".
+
+### Customizable Discord, fast Ctrl+K commands and battery saver
+<!-- reglages/discord -->
+Settings → Discord now lets you toggle rank, score, map/queue and elapsed time separately (LoL and VALORANT). Ctrl+K search adds instant shortcuts (what's new, pro matches, logo, data, discord, VALORANT/Fortnite shop, party, week). Added battery saver mode in Settings → Appearance → Animations plus helpers for ATK/DEF entry duels, wins to goal, owned VP total and wishlist hits.
+
 ## 0.8.10, December 31, 2026
 
 ### Visual logo picker, accent swatches and protected offline data

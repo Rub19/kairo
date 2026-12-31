@@ -174,6 +174,43 @@ pub fn known(puuid: &str) -> Option<Account> {
     everyone().into_iter().find(|x| x.puuid == puuid)
 }
 
+pub fn forget(puuid: &str) -> bool {
+    if puuid.is_empty() {
+        return false;
+    }
+    let mut removed = false;
+    let seen = saved_seen();
+    let kept_seen: Vec<Account> = seen.iter().filter(|x| x.puuid != puuid).cloned().collect();
+    if kept_seen.len() < seen.len() {
+        removed = true;
+        if !crate::net::faked() {
+            write_account_meta(seen_file(), &kept_seen);
+            crate::store::save(SEEN_KEY, &kept_seen);
+        }
+    }
+    let accs = accounts();
+    let kept_accs: Vec<Account> = accs.iter().filter(|x| x.puuid != puuid).cloned().collect();
+    if kept_accs.len() < accs.len() {
+        removed = true;
+        if !crate::net::faked() {
+            write_account_meta(list_file(), &kept_accs);
+        }
+    }
+    {
+        let mut h = HERE.lock().unwrap();
+        if h.as_ref().is_some_and(|x| x.puuid == puuid) {
+            *h = None;
+            removed = true;
+        }
+    }
+    if chosen().as_deref() == Some(puuid) {
+        free();
+    }
+    SESSIONS.lock().unwrap().retain(|s| s.account.puuid != puuid);
+    FAILED.lock().unwrap().retain(|f| f.0 != puuid);
+    removed
+}
+
 pub fn pick(puuid: &str, before: Option<Account>) -> Option<Account> {
     if let Some(b) = before {
         note_seen(b);

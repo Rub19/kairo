@@ -212,6 +212,25 @@ pub fn run_search(a: &mut App) {
             opts.push(f.opt.clone());
         }
     }
+    let quick: [(&str, &str, &str, &[&str]); 9] = [
+        ("go:nouveautes", tr!("Nouveautés", "What's new"), tr!("Journal des mises à jour", "Release notes"), &["nouveaut", "changelog", "notes", "news", "update", "version"]),
+        ("go:matchs", tr!("Matchs pro", "Pro matches"), tr!("Calendrier et résultats esport", "Esports schedule and results"), &["match", "esport", "pro", "lec", "worlds"]),
+        ("go:reglages/apparence", tr!("Apparence & Logo", "Appearance & Logo"), tr!("Thèmes, couleurs et logo Kairo", "Themes, colors and Kairo logo"), &["logo", "theme", "apparence", "couleur", "zoom", "icon"]),
+        ("go:reglages/donnees", tr!("Données & caches", "Data & caches"), tr!("Sauvegarde, mémoire et dossier local", "Backup, memory and local folder"), &["donnee", "cache", "memoire", "dossier", "backup", "export"]),
+        ("go:reglages/discord", tr!("Discord Rich Presence", "Discord Rich Presence"), tr!("Configurer le statut Discord", "Configure Discord status"), &["discord", "rpc", "statut"]),
+        ("go:v-boutique", tr!("Boutique VALORANT", "VALORANT Shop"), tr!("Offres du jour et souhaits", "Daily offers and wishlist"), &["boutique", "shop", "skin", "market", "marche"]),
+        ("go:f-boutique", tr!("Boutique Fortnite", "Fortnite Shop"), tr!("Boutique du jour Fortnite", "Daily Fortnite shop"), &["fortnite", "vbuck", "boutique"]),
+        ("go:v-groupe", tr!("Groupe VALORANT", "VALORANT Party"), tr!("Salon et amis en ligne", "Lobby and online friends"), &["groupe", "party", "amis"]),
+        ("go:semaine", tr!("Ma semaine", "My week"), tr!("Récapitulatif multi-jeux", "Multi-game recap"), &["semaine", "week", "recap", "wrapped"]),
+    ];
+    if !t.is_empty() {
+        for (route, label, sub, words) in quick {
+            if words.iter().any(|w| fold(w).contains(&t) || t.contains(*w)) && !keys.iter().any(|k| k == route) && opts.len() < 14 {
+                keys.push(route.to_string());
+                opts.push(SearchOpt { label: ss(label), sub: ss(sub), letter: ss("→"), ..Default::default() });
+            }
+        }
+    }
     let heads = crate::joueurs::arrange(&a.game, &t, &mut keys, &mut opts);
     a.data().set_search_heads(heads);
     if !opts.is_empty() {
@@ -718,6 +737,11 @@ fn flag<'a>(s: &'a mut Settings, key: &str) -> Option<&'a mut bool> {
         "homeFavs" => &mut s.home_favs,
         "voice" => &mut s.voice,
         "discordRpc" => &mut s.discord_rpc,
+        "discordShowRank" => &mut s.discord_show_rank,
+        "discordShowScore" => &mut s.discord_show_score,
+        "discordShowMap" => &mut s.discord_show_map,
+        "discordShowTime" => &mut s.discord_show_time,
+        "lowPower" => &mut s.low_power,
         _ => return None,
     })
 }
@@ -885,6 +909,7 @@ pub fn render_settings(a: &mut App) {
             gopt("softRender", tr!("Rendu logiciel (compatibilité)", "Software rendering (compatibility)"), tr!("Utile en cas d'écran noir sur PC portable. Prend effet au prochain lancement de Kairo.", "Helps fix black screens on laptops. Takes effect the next time Kairo starts."), s.soft_render),
             gopt("lightInGame", tr!("Mode léger en partie", "Light mode in game"), tr!("Réduit le travail de fond quand un jeu est ouvert.", "Reduces background work while a game is open."), s.light_in_game),
             gopt("desktopAlerts", tr!("Alertes bureau Windows", "Windows desktop alerts"), tr!("Affiche une notification discrète pour les alertes importantes (coupée en lecture seule).", "Shows a quiet notification for important alerts (disabled in read-only mode)."), s.desktop_alerts),
+            gopt("lowPower", tr!("Mode économie batterie", "Battery saver mode"), tr!("Allège les animations et le travail de fond sur PC portable.", "Reduces animations and background work on laptops."), s.low_power),
         ]),
         acc_on: acc.is_some(),
         acc_name: ss(acc.map(|m| m.game_name.clone()).unwrap_or_default()),
@@ -895,7 +920,13 @@ pub fn render_settings(a: &mut App) {
         riot_ok: crate::onboard::valid(&a.settings.riot),
         riot_saved: ss(store::get("rw-riot-id").unwrap_or_default()),
         ai: setrow(tr!("Exporter mes stats pour une IA", "Export my stats for an AI").into(), tr!("Copie dans le presse-papier un texte avec ton rang, tes champions et tes 20 dernières parties. Colle-le dans Claude, ChatGPT ou une autre IA.", "Copies a text with your rank, your champions and your last 20 games to the clipboard. Paste it into Claude, ChatGPT or another AI.").into(), tr!("Copier", "Copy"), "ai-copy", true),
-        discord: ms(vec![gopt("discordRpc", "Rich Presence", crate::discord::status(), s.discord_rpc)]),
+        discord: ms(vec![
+            gopt("discordRpc", "Rich Presence", crate::discord::status(), s.discord_rpc),
+            gopt("discordShowRank", tr!("Afficher le rang", "Show rank"), tr!("Inclut ton rang actuel au survol de l'icône Discord.", "Includes your current rank when hovering the Discord icon."), s.discord_show_rank),
+            gopt("discordShowScore", tr!("Afficher le score", "Show score"), tr!("Inclut le score de manche ou ton KDA sur ton statut.", "Includes the round score or your KDA in your status."), s.discord_show_score),
+            gopt("discordShowMap", tr!("Afficher la carte et le mode", "Show map and mode"), tr!("Affiche le nom de la carte / file et son illustration.", "Displays the map / queue name and artwork."), s.discord_show_map),
+            gopt("discordShowTime", tr!("Afficher le chronomètre", "Show elapsed time"), tr!("Affiche le temps passé dans la partie ou le salon.", "Displays elapsed time in match or lobby."), s.discord_show_time),
+        ]),
         lol: ms(vec![
             gopt("tiltAdvice", tr!("Conseil de pause", "Break advice"), tr!("Après 3 défaites d'affilée, la session du jour propose une pause.", "After 3 losses in a row, today's session suggests a break."), s.tilt_advice),
             gopt("voice", tr!("Annoncer dragon et Nashor à voix haute", "Announce Dragon and Baron out loud"), tr!("La voix de Windows prévient juste avant leur arrivée, quand l'overlay des objectifs est actif.", "The Windows voice warns you just before they spawn, when the objectives overlay is on."), s.voice),

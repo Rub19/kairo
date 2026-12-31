@@ -829,11 +829,34 @@ component AccountMenu inherits Rectangle {
                     }
                     HorizontalLayout {
                         padding-left: 10px;
-                        padding-right: 10px;
+                        padding-right: 6px;
                         spacing: 6px;
                         T { text: it.label; font-weight: it.on ? 700 : 400; color: it.sub == "" ? Theme.accent : Theme.text; vertical-alignment: center; overflow: elide; horizontal-stretch: it.sub == "" ? 1 : 0; }
                         if it.sub != "": Small { text: it.sub; vertical-alignment: center; horizontal-stretch: 1; overflow: elide; }
                         if it.on: VerticalLayout { alignment: center; Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.teal; } }
+                        if !it.on && it.icon != "": VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 24px;
+                                height: 24px;
+                                border-radius: 6px;
+                                background: rp.hover ? Theme.loss.with-alpha(0.18) : transparent;
+                                accessible-role: button;
+                                accessible-label: @tr("Retirer ce compte");
+                                rp := Press {
+                                    ring-radius: 6px;
+                                    clicked => { Act.act(it.icon); }
+                                }
+                                Text {
+                                    text: "×";
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: rp.hover ? Theme.loss : Theme.muted;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
                     }
                 }
                 Small {

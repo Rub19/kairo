@@ -1249,6 +1249,44 @@ pub fn kills_by_round(m: &VMatch, me: &str) -> Vec<(i64, usize, bool)> {
 }
 
 #[allow(dead_code)]
+pub fn entry_duels(matches: &[&VMatch], me: &str) -> (usize, usize, usize, usize) {
+    let (mut atk_fk, mut atk_fd, mut def_fk, mut def_fd) = (0usize, 0usize, 0usize, 0usize);
+    for m in matches {
+        let Some(p) = m.players.iter().find(|p| p.subject == me) else { continue };
+        let half = half_of(&m.match_info.queue_id).unwrap_or(12);
+        let start_blue = p.team_id == "Blue";
+        for r in m.round_results.iter().flatten() {
+            let mut first: Option<(i64, &str, &str)> = None;
+            for ps in &r.player_stats {
+                if let Some(ks) = &ps.kills {
+                    for k in ks {
+                        if first.is_none_or(|f| k.round_time < f.0) {
+                            first = Some((k.round_time, k.killer.as_str(), k.victim.as_str()));
+                        }
+                    }
+                }
+            }
+            let Some((_, killer, victim)) = first else { continue };
+            let attacking = if (r.round_num as usize) < half { !start_blue } else { start_blue };
+            if killer == me {
+                if attacking { atk_fk += 1 } else { def_fk += 1 }
+            } else if victim == me {
+                if attacking { atk_fd += 1 } else { def_fd += 1 }
+            }
+        }
+    }
+    (atk_fk, atk_fd, def_fk, def_fd)
+}
+
+#[allow(dead_code)]
+pub fn wins_to_goal(rr_now: i64, rr_goal: i64, avg_gain: i64) -> usize {
+    if rr_goal <= rr_now || avg_gain <= 0 {
+        return 0;
+    }
+    ((rr_goal - rr_now) as usize).div_ceil(avg_gain as usize)
+}
+
+#[allow(dead_code)]
 pub fn session_recap(matches: &[&VMatch], me: &str) -> (usize, usize, usize, i64, i64, i64) {
     let (mut wins, mut losses, mut kills, mut deaths, mut assists) = (0, 0, 0, 0, 0);
     for m in matches {

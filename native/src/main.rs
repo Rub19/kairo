@@ -656,7 +656,7 @@ pub fn apply_look(ui: &AppWindow) {
     logo::apply(ui);
     ui.global::<Data>().set_home_hide(HomeHide { news: !s.home_news });
     ranger::show(ui, &s);
-    ui.global::<Motion>().set_reduced(s.reduced_motion || reduced_motion() || std::env::var("KAIRO_REDUCED").is_ok());
+    ui.global::<Motion>().set_reduced(s.reduced_motion || s.low_power || reduced_motion() || std::env::var("KAIRO_REDUCED").is_ok());
     rescale(ui);
 }
 
