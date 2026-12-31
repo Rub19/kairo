@@ -15,12 +15,22 @@ pub fn set_label(id: &str, label: &str) {
     store::save(LABELS, &map);
 }
 
+pub fn active_id(a: &App) -> Option<String> {
+    let game = a.game.as_str();
+    if game == "valo" {
+        return a.vself.clone().filter(|x| !x.is_empty());
+    }
+    if ["lol", "tft"].contains(&game) {
+        return a.self_.as_ref().map(|s| format!("{}#{}", s.game_name, s.tag_line));
+    }
+    jeux_stats::current(game)
+}
+
 pub fn label_of(id: &str) -> String {
     let map: std::collections::HashMap<String, String> = store::load(LABELS).unwrap_or_default();
     map.get(&id.to_lowercase()).cloned().unwrap_or_default()
 }
 
-#[allow(dead_code)]
 pub fn note_sync(id: &str) {
     if id.is_empty() {
         return;

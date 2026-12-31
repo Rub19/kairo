@@ -118,6 +118,7 @@ pub fn valo_cached_name(puuid: &str) -> Option<(String, String)> {
 
 pub fn remember_valo(puuid: &str, name: &str, tag: &str) {
     remember("valo", name, tag);
+    crate::comptes::note_sync(puuid);
     write_json(&crate::images::disk(&format!("public:valo:{puuid}")), &json!({"gameName": name, "tagLine": tag}));
 }
 

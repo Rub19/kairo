@@ -518,6 +518,32 @@ export component SettingsView inherits Rectangle {
                 }
                 Rectangle { height: 8px; }
             }
+            if Data.settings.account-id != "": Sec {
+                index: 2;
+                title: @tr("Surnom du compte");
+                Para { text: @tr("Ajoute un nom court (par exemple Main ou Smurf) pour reconnaître ce compte dans le menu en bas à gauche."); }
+                HorizontalLayout {
+                    padding-top: 12px;
+                    padding-bottom: 6px;
+                    spacing: 10px;
+                    SearchBox {
+                        placeholder: @tr("Ex. Main, Smurf, Duo…");
+                        key: "set-label:";
+                        value: Data.settings.account-label;
+                    }
+                    Primary {
+                        label: @tr("Enregistrer");
+                        enabled: Data.settings.account-label != Data.settings.account-label-saved;
+                        clicked => { Act.act("label-save"); }
+                    }
+                    Ghost {
+                        label: @tr("Effacer");
+                        enabled: Data.settings.account-label-saved != "";
+                        clicked => { Act.act("label-clear"); }
+                    }
+                }
+                Rectangle { height: 8px; }
+            }
         }
         if sub == "enregistrement": VerticalLayout {
             spacing: 16px;

@@ -30,6 +30,8 @@ pub struct SearchState {
 pub struct SettingsState {
     pub sub: String,
     pub riot: String,
+    pub label: String,
+    pub label_for: String,
     pub checked: bool,
     pub armed: String,
     pub migrated: bool,
@@ -862,6 +864,12 @@ pub fn render_settings(a: &mut App) {
     let up = update::latest_info(a);
     let acc = a.self_.as_ref();
     let solo = acc.filter(|m| a.profile.sum.puuid == m.puuid).and_then(|_| a.profile.ranks.get("RANKED_SOLO_5x5")).map(|q| rank_label(Some(q)));
+    let active_id = crate::comptes::active_id(a).unwrap_or_default();
+    let saved_label = if active_id.is_empty() { String::new() } else { crate::comptes::label_of(&active_id) };
+    if a.settings.label_for != active_id {
+        a.settings.label_for = active_id.clone();
+        a.settings.label = saved_label.clone();
+    }
     let d = SettingsData {
         general: ms(vec![
             gopt("followGame", tr!("Suivre le jeu lancé", "Follow the running game"), tr!("Quand tu ouvres un jeu, Kairo passe tout seul sur sa page.", "When you open a game, Kairo switches to its page on its own."), s.follow_game),
@@ -919,6 +927,9 @@ pub fn render_settings(a: &mut App) {
         riot: ss(&a.settings.riot),
         riot_ok: crate::onboard::valid(&a.settings.riot),
         riot_saved: ss(store::get("rw-riot-id").unwrap_or_default()),
+        account_id: ss(&active_id),
+        account_label: ss(&a.settings.label),
+        account_label_saved: ss(&saved_label),
         ai: setrow(tr!("Exporter mes stats pour une IA", "Export my stats for an AI").into(), tr!("Copie dans le presse-papier un texte avec ton rang, tes champions et tes 20 dernières parties. Colle-le dans Claude, ChatGPT ou une autre IA.", "Copies a text with your rank, your champions and your last 20 games to the clipboard. Paste it into Claude, ChatGPT or another AI.").into(), tr!("Copier", "Copy"), "ai-copy", true),
         discord: ms(vec![
             gopt("discordRpc", "Rich Presence", crate::discord::status(), s.discord_rpc),
@@ -1579,6 +1590,27 @@ pub fn action(a: &mut App, key: &str) -> bool {
         store::remove(&["rw-riot-id".to_string()]);
         a.settings.riot.clear();
         a.toast(tr!("Riot ID oublié", "Riot ID forgotten"));
+        render_settings(a);
+    } else if let Some(k) = key.strip_prefix("set-label:") {
+        a.settings.label = k.into();
+        render_settings(a);
+    } else if key == "label-save" {
+        if let Some(id) = crate::comptes::active_id(a) {
+            crate::comptes::set_label(&id, &a.settings.label);
+            a.settings.label = a.settings.label.trim().to_string();
+            a.settings.label_for = id;
+            a.toast(tr!("Surnom enregistré", "Nickname saved"));
+            a.render_shell();
+        }
+        render_settings(a);
+    } else if key == "label-clear" {
+        if let Some(id) = crate::comptes::active_id(a) {
+            crate::comptes::set_label(&id, "");
+            a.settings.label.clear();
+            a.settings.label_for = id;
+            a.toast(tr!("Surnom effacé", "Nickname cleared"));
+            a.render_shell();
+        }
         render_settings(a);
     } else if key == "ai-copy" {
         match (ai_text(a), std::env::var("KAIRO_SNAP")) {

@@ -300,12 +300,43 @@ fn save_page(puuid: &str, page: &str, got: &Value) {
     }
 }
 
-#[allow(dead_code)]
+const PRICES: &str = "vc-prices";
+
+fn record_prices(front: &Value) {
+    if !front.is_object() {
+        return;
+    }
+    let mut map: HashMap<String, i64> = store::load(PRICES).unwrap_or_default();
+    let before = map.len();
+    let mut add = |id: String, price: i64| {
+        if !id.is_empty() && price > 0 {
+            map.insert(id, price);
+        }
+    };
+    for o in list(&front["SkinsPanelLayout"]["SingleItemStoreOffers"]) {
+        let p = cost(&o["Cost"]);
+        for r in list(&o["Rewards"]) {
+            add(low(&r["ItemID"]), p);
+        }
+        add(low(&o["OfferID"]), p);
+    }
+    for o in list(&front["BonusStore"]["BonusStoreOffers"]) {
+        add(low(&o["Offer"]["Rewards"][0]["ItemID"]), cost(&o["Offer"]["Cost"]));
+    }
+    for b in list(&front["FeaturedBundle"]["Bundles"]) {
+        for i in list(&b["Items"]) {
+            add(low(&i["Item"]["ItemID"]), int(&i["BasePrice"]));
+        }
+    }
+    if map.len() != before || !map.is_empty() {
+        store::save(PRICES, &map);
+    }
+}
+
 pub fn total_vp_spent(owned_ids: &HashSet<String>, known_prices: &HashMap<String, i64>) -> i64 {
     owned_ids.iter().filter_map(|id| known_prices.get(&id.to_lowercase()).copied()).sum()
 }
 
-#[allow(dead_code)]
 pub fn wishlist_hits(daily_ids: &[String], wish_ids: &[String]) -> Vec<String> {
     daily_ids.iter().filter(|id| wish_ids.iter().any(|w| w.eq_ignore_ascii_case(id))).cloned().collect()
 }
@@ -499,6 +530,7 @@ fn take(c: &mut CompteState, mut got: Value, names: Names) {
         }
     };
     set("front", &mut c.front);
+    record_prices(&c.front);
     set("wallet", &mut c.wallet);
     set("loadout", &mut c.loadout);
     set("party", &mut c.party);
@@ -864,9 +896,11 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
     out.extras = ms(list(&f["AccessoryStore"]["AccessoryStoreOffers"]).filter_map(|o| thing_item(c, cat, &low(&o["Offer"]["Rewards"][0]["ItemTypeID"]), &low(&o["Offer"]["Rewards"][0]["ItemID"]), cost(&o["Offer"]["Cost"]))).collect());
     out.extras_left = ss(left(int(&f["AccessoryStore"]["AccessoryStoreRemainingDurationInSeconds"]) - gone));
     let wish = wishes();
-    let sold: HashSet<String> = list(&f["AccessoryStore"]["AccessoryStoreOffers"]).map(|o| low(&o["Offer"]["Rewards"][0]["ItemID"])).collect();
-    let today: HashSet<usize> = offers.iter().filter_map(|x| cat.at.get(x).copied()).collect();
-    out.note = ss(match wish.iter().filter_map(|w| cat.at.get(w)).filter(|n| today.contains(n)).map(|n| cat.skins[*n].name.clone()).chain(wish.iter().filter(|w| sold.contains(*w)).filter_map(|w| cat.things.get(w)).map(|x| x.name.clone())).collect::<Vec<_>>() {
+    let sold: Vec<String> = list(&f["AccessoryStore"]["AccessoryStoreOffers"]).map(|o| low(&o["Offer"]["Rewards"][0]["ItemID"])).collect();
+    let hit_skins = wishlist_hits(&offers, &wish);
+    let hit_sold = wishlist_hits(&sold, &wish);
+    let hit_names: Vec<String> = hit_skins.iter().filter_map(|w| cat.at.get(w)).map(|n| cat.skins[*n].name.clone()).chain(hit_sold.iter().filter_map(|w| cat.things.get(w)).map(|x| x.name.clone())).collect();
+    out.note = ss(match hit_names {
         l if l.is_empty() => {
             let kept = list(&read(days_file())).filter(|d| d["me"] == c.me.as_str()).count();
             if wish.is_empty() && kept == 0 {
@@ -1392,6 +1426,14 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
     if let Some((dvp, drp, dkc)) = wallet_deltas(&read(track_file()), &c.me) {
         let fmt_d = |n: i64| if n >= 0 { format!("+{}", fr(n)) } else { fr(n) };
         heads.push(VcLine { name: ss(tr!("Chronologie du solde", "Wallet timeline")), sub: ss(format!("VP {} · R {} · KC {}", fmt_d(dvp), fmt_d(drp), fmt_d(dkc))), value: ss(tr!("Local", "Local")), part: 1.0, ..Default::default() });
+    }
+    if let Some(owned_skins) = c.owned.get(SKIN) {
+        let prices: HashMap<String, i64> = store::load(PRICES).unwrap_or_default();
+        let priced = owned_skins.iter().filter(|id| prices.contains_key(&id.to_lowercase())).count();
+        let spent = total_vp_spent(owned_skins, &prices);
+        if spent > 0 {
+            heads.push(VcLine { name: ss(tr!("Valeur estimée (skins connus)", "Estimated value (known skins)")), sub: ss(tf!("{} skins au prix observé en boutique", "{} skins with observed shop price", priced)), value: ss(format!("{} VP", fr(spent))), part: share(priced as i64, owned_skins.len().max(1) as i64), ..Default::default() });
+        }
     }
     out.heads = ms(heads);
     let got = act.map(|x| &c.honors["tempS"][x.0.as_str()]["tempA"]).unwrap_or(&Value::Null);

@@ -1,3 +1,9 @@
+## 0.9.1, December 31, 2026
+
+### Account nicknames, live sync age and VALORANT indicators
+<!-- reglages/compte -->
+Added an Account nickname card in Settings → Account to label the active account (e.g. Main, Smurf, Duo), shown in the bottom-left account switcher alongside the live last-sync age. On VALORANT profiles: Attack and Defense FK/FD stats, estimated wins to reach the next rank, and daily session K/D/A recap. On VALORANT Account: estimated VP value of owned skins using observed shop prices and daily shop wishlist alert wiring.
+
 ## 0.9.0, December 31, 2026
 
 ### Multi-account, remote live games and hidden names

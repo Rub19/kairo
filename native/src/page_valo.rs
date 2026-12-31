@@ -1107,7 +1107,12 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
     let ta = tally(&today, &who);
     let today_rr: i64 = today.iter().filter_map(|x| st.rr.get(&x.0.match_info.match_id)).map(|r| r.earned).sum();
     let has_rr = today.iter().any(|x| st.rr.contains_key(&x.0.match_info.match_id));
+    let today_matches: Vec<&VMatch> = today.iter().map(|x| x.0.as_ref()).collect();
+    let (sw, sl, _, sk, sd, sa) = crate::valo_api::session_recap(&today_matches, &who);
     let mut session = vec![stat(ta.record(), tf!("{} de victoires", "{} win rate", pct(ta.rate())), 0), stat(kd(&ta), "K/D", 0)];
+    if sw + sl > 0 && (sk + sd + sa) > 0 {
+        session.push(stat(format!("{sk}/{sd}/{sa}"), tr!("Bilan K/D/A", "K/D/A total"), good(sk >= sd)));
+    }
     if has_rr {
         session.push(stat(format!("{} RR", signed(today_rr)), tr!("Compétition", "Competitive"), good(today_rr >= 0)));
     }
@@ -1157,10 +1162,26 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         })
         .collect();
     let ranks = match rank {
-        Some(r) => vec![
-            tier_rank(&d, r.tier, Some(r.rr).filter(|x| r.tier > 2 && *x >= 0), &act_name(&act_id).map(|x| tf!("Compétition, {x}", "Competitive, {x}")).unwrap_or_else(|| tr!("Compétition, acte en cours", "Competitive, current act").into()), if r.games > 0 { tf!("{}V sur {} parties ({})", "{}W over {} games ({})", r.wins, r.games, pct(r.wins as f64 / r.games as f64)) } else { String::new() }),
-            tier_rank(&d, r.peak, None, tr!("Meilleur rang", "Best rank"), String::new()),
-        ],
+        Some(r) => {
+            let gains: Vec<i64> = st.rr.values().map(|x| x.earned).filter(|g| *g > 0).collect();
+            let avg_gain = if gains.is_empty() { 20 } else { (gains.iter().sum::<i64>() / gains.len() as i64).max(1) };
+            let goal_note = if r.tier >= 3 && r.tier < 27 && r.rr >= 0 && r.rr < 100 {
+                let need = crate::valo_api::wins_to_goal(r.rr, 100, avg_gain);
+                let next = d.tiers.get(&(r.tier + 1)).map(|t| t.name.as_str()).unwrap_or("");
+                if need > 0 && !next.is_empty() {
+                    tf!(" · ~{need}V pour {next}", " · ~{need}W to {next}")
+                } else {
+                    String::new()
+                }
+            } else {
+                String::new()
+            };
+            let base = if r.games > 0 { tf!("{}V sur {} parties ({})", "{}W over {} games ({})", r.wins, r.games, pct(r.wins as f64 / r.games as f64)) } else { String::new() };
+            vec![
+                tier_rank(&d, r.tier, Some(r.rr).filter(|x| r.tier > 2 && *x >= 0), &act_name(&act_id).map(|x| tf!("Compétition, {x}", "Competitive, {x}")).unwrap_or_else(|| tr!("Compétition, acte en cours", "Competitive, current act").into()), format!("{base}{goal_note}")),
+                tier_rank(&d, r.peak, None, tr!("Meilleur rang", "Best rank"), String::new()),
+            ]
+        }
         None => vec![],
     };
     let perfs = agents
@@ -1191,10 +1212,19 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         })
         .collect();
     let sides = sides_of(&mine);
+    let only_matches: Vec<&VMatch> = mine.iter().map(|x| x.0.as_ref()).collect();
+    let (atk_fk, atk_fd, def_fk, def_fd) = crate::valo_api::entry_duels(&only_matches, &who);
     let open = mine.iter().map(|x| &x.0.stats()[&who]).fold((0, 0), |o, s| (o.0 + s.fk, o.1 + s.fd));
     let named: Vec<(String, f64, f64)> = maps.iter().filter_map(|(k, x)| d.maps.get(k).map(|m| (m.0.clone(), x.g - x.e, x.w))).collect();
     let advice = tips(&named, sides, open, agg.kast / n);
-    let side_stats = [(tr!("Attaque", "Attack"), sides[0]), (tr!("Défense", "Defense"), sides[1])].iter().filter(|x| x.1 .1 > 0).map(|(l, (w, t))| stat(pct(*w as f64 / *t as f64), *l, good(*w * 2 >= *t))).chain((open.0 + open.1 > 0 && sides[0].1 + sides[1].1 > 0).then(|| stat(format!("{} / {}", open.0, open.1), tr!("Premiers duels", "First duels"), good(open.0 >= open.1)))).collect();
+    let side_stats = [(tr!("Attaque", "Attack"), sides[0]), (tr!("Défense", "Defense"), sides[1])]
+        .iter()
+        .filter(|x| x.1 .1 > 0)
+        .map(|(l, (w, t))| stat(pct(*w as f64 / *t as f64), *l, good(*w * 2 >= *t)))
+        .chain((open.0 + open.1 > 0 && sides[0].1 + sides[1].1 > 0).then(|| stat(format!("{} / {}", open.0, open.1), tr!("Premiers duels", "First duels"), good(open.0 >= open.1))))
+        .chain((atk_fk + atk_fd > 0).then(|| stat(format!("{atk_fk} / {atk_fd}"), tr!("FK/FD Attaque", "Attack FK/FD"), good(atk_fk >= atk_fd))))
+        .chain((def_fk + def_fd > 0).then(|| stat(format!("{def_fk} / {def_fd}"), tr!("FK/FD Défense", "Defense FK/FD"), good(def_fk >= def_fd))))
+        .collect();
     let mut curve: Vec<LpPt> = st.rr.values().filter(|r| r.at > 0 && r.total > 300).map(|r| LpPt { t: r.at, v: r.total }).collect();
     curve.sort_by_key(|p| p.t);
     let tab = st.tab.clone();

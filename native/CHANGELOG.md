@@ -1,3 +1,9 @@
+## 0.9.1, 31 décembre 2026
+
+### Surnom de compte, synchro en direct et nouveaux indicateurs VALORANT
+<!-- reglages/compte -->
+Ajout d'une carte Surnom du compte dans Paramètres → Compte pour nommer le compte actif (ex. Main, Smurf, Duo), visible dans le menu en bas à gauche avec l'âge de la dernière synchronisation (désormais mis à jour automatiquement). Sur le profil VALORANT : affichage des FK/FD Attaque et Défense, estimation du nombre de victoires jusqu'au rang suivant et bilan K/D/A de la session du jour. Sur Mon compte VALORANT : valeur estimée en VP des skins possédés au prix observé en boutique et alerte de souhaits reliée à la boutique du jour.
+
 ## 0.9.0, 31 décembre 2026
 
 ### Multi-comptes, parties en direct à distance et pseudos cachés
