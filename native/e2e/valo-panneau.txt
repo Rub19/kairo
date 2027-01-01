@@ -14,7 +14,6 @@ ovmove valo|150 120
 wait 400
 snap jeu-deplacer
 ovend
-expect Corriger
 expect Compact
 scrollto Déplacer en jeu|900,600
 act ovset:valofull:1

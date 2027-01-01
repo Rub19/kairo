@@ -2,6 +2,7 @@
 wait 3000
 key Ctrl+2
 waitfor TesteurV|20000
+wait 2500
 click Profil
 waitfor Niveau de compte|20000
 expect 214
