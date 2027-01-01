@@ -1,0 +1,350 @@
+{
+ "activePlayer": {
+  "riotId": "Testeur#EUW",
+  "riotIdGameName": "Testeur",
+  "summonerName": "Testeur#EUW",
+  "level": 9,
+  "currentGold": 1250.0,
+  "championStats": {},
+  "abilities": {},
+  "fullRunes": {}
+ },
+ "allPlayers": [
+  {
+   "riotId": "Testeur#EUW",
+   "riotIdGameName": "Testeur",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Testeur#EUW",
+   "championName": "Ahri",
+   "rawChampionName": "game_character_displayname_Ahri",
+   "team": "ORDER",
+   "position": "MIDDLE",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 0,
+    "deaths": 0,
+    "assists": 0,
+    "creepScore": 70,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Zed#EUW",
+   "riotIdGameName": "Zed",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Zed#EUW",
+   "championName": "Zed",
+   "rawChampionName": "game_character_displayname_Zed",
+   "team": "ORDER",
+   "position": "TOP",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 1,
+    "deaths": 1,
+    "assists": 1,
+    "creepScore": 71,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Yasuo#EUW",
+   "riotIdGameName": "Yasuo",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Yasuo#EUW",
+   "championName": "Yasuo",
+   "rawChampionName": "game_character_displayname_Yasuo",
+   "team": "ORDER",
+   "position": "BOTTOM",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 2,
+    "deaths": 2,
+    "assists": 2,
+    "creepScore": 72,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Lee#EUW",
+   "riotIdGameName": "Lee",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Lee#EUW",
+   "championName": "Lee Sin",
+   "rawChampionName": "game_character_displayname_LeeSin",
+   "team": "ORDER",
+   "position": "JUNGLE",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 3,
+    "deaths": 0,
+    "assists": 3,
+    "creepScore": 73,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Nami#EUW",
+   "riotIdGameName": "Nami",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Nami#EUW",
+   "championName": "Nami",
+   "rawChampionName": "game_character_displayname_Nami",
+   "team": "ORDER",
+   "position": "UTILITY",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 0,
+    "deaths": 1,
+    "assists": 4,
+    "creepScore": 74,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Syndra#EUW",
+   "riotIdGameName": "Syndra",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Syndra#EUW",
+   "championName": "Syndra",
+   "rawChampionName": "game_character_displayname_Syndra",
+   "team": "CHAOS",
+   "position": "MIDDLE",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 1,
+    "deaths": 2,
+    "assists": 0,
+    "creepScore": 75,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Darius#EUW",
+   "riotIdGameName": "Darius",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Darius#EUW",
+   "championName": "Darius",
+   "rawChampionName": "game_character_displayname_Darius",
+   "team": "CHAOS",
+   "position": "TOP",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 2,
+    "deaths": 0,
+    "assists": 1,
+    "creepScore": 76,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Jinx#EUW",
+   "riotIdGameName": "Jinx",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Jinx#EUW",
+   "championName": "Jinx",
+   "rawChampionName": "game_character_displayname_Jinx",
+   "team": "CHAOS",
+   "position": "BOTTOM",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 3,
+    "deaths": 1,
+    "assists": 2,
+    "creepScore": 77,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Vi#EUW",
+   "riotIdGameName": "Vi",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Vi#EUW",
+   "championName": "Vi",
+   "rawChampionName": "game_character_displayname_Vi",
+   "team": "CHAOS",
+   "position": "JUNGLE",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 0,
+    "deaths": 2,
+    "assists": 3,
+    "creepScore": 78,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  },
+  {
+   "riotId": "Thresh#EUW",
+   "riotIdGameName": "Thresh",
+   "riotIdTagLine": "EUW",
+   "summonerName": "Thresh#EUW",
+   "championName": "Thresh",
+   "rawChampionName": "game_character_displayname_Thresh",
+   "team": "CHAOS",
+   "position": "UTILITY",
+   "level": 9,
+   "isDead": false,
+   "isBot": false,
+   "respawnTimer": 0.0,
+   "items": [
+    {
+     "itemID": 1056,
+     "slot": 0,
+     "price": 400,
+     "count": 1,
+     "displayName": "Doran"
+    }
+   ],
+   "scores": {
+    "kills": 1,
+    "deaths": 0,
+    "assists": 4,
+    "creepScore": 79,
+    "wardScore": 6.0
+   },
+   "runes": {},
+   "summonerSpells": {}
+  }
+ ],
+ "events": {
+  "Events": [
+   {
+    "EventID": 0,
+    "EventName": "GameStart",
+    "EventTime": 0.0
+   }
+  ]
+ },
+ "gameData": {
+  "gameMode": "CLASSIC",
+  "gameTime": 720.0,
+  "mapName": "Map11",
+  "mapNumber": 11,
+  "mapTerrain": "Default"
+ }
+}
