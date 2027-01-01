@@ -1,0 +1,47 @@
+# Score Kairo avec de vrais joueurs, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:echecs
+wait 2500
+type Un pseudo|hikaru
+wait 600
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+wait 1500
+snap echecs
+act game:tetrio
+wait 2500
+type Un pseudo|osk
+wait 600
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+wait 1500
+snap tetrio
+act game:osu
+wait 2500
+type Un pseudo|peppy
+wait 600
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+wait 1500
+snap osu
+act game:wot
+wait 2500
+type Un pseudo|Jove
+wait 600
+key Return
+waitfor Stats du joueur|15000
+waitfor Score Kairo|20000
+wait 1500
+snap wot
+act game:wow
+wait 2500
+type Un pseudo|tarren-mill-asmon
+wait 600
+key Return
+waitfor Stats du joueur|15000
+wait 5000
+absent Score Kairo
+snap wow
