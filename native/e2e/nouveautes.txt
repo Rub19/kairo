@@ -1,6 +1,6 @@
 go nouveautes
 wait 1500
-expect Autres versions
+expect Toutes les versions
 snap page
 act news:0.7.2
 wait 1500
