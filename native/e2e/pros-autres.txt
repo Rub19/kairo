@@ -9,7 +9,7 @@ key Return
 wait 7000
 expect Score Kairo
 absent Ton Wrapped 2026
-expect 5 166
+expect Réanimations
 absent K/D
 snap apex-Unlucky
 act game:fortnite

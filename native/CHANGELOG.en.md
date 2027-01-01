@@ -9,7 +9,7 @@ New “My stats” page for Call of Duty. Activision doesn't share stats with ap
 Your score out of 100 comes to Call of Duty, Apex Legends, chess, TETR.IO, Slay the Spire 2, osu! and World of Tanks. It is based on your own numbers. World of Warcraft and Minecraft don't have one: they don't share match results.
 
 ### Tried with real players
-For a League pro, Kairo now opens their ranked account, and the highest ranked accounts come first. Apex shows full career totals, and no longer a wrong K/D. Fortnite modes stay readable even with six of them. Other players' pages no longer talk about you. When a stats site has a brief outage, Kairo tries again on its own.
+For a League pro, Kairo now opens their ranked account, and the highest ranked accounts come first. Apex shows full career totals, and no longer a wrong K/D. Fortnite modes stay readable even with six of them. Other players' pages no longer talk about you. In chess, the Kairo Score follows your rating. When a stats site has a brief outage, Kairo tries again on its own.
 
 ### Every Call of Duty recognized
 <!-- w-accueil -->

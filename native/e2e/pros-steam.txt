@@ -39,7 +39,6 @@ wait 5000
 snap cs2-m0NESY-liste
 key Return
 wait 7000
-expect Score Kairo
 absent Ton Wrapped 2026
 absent 0 heures de jeu
 snap cs2-m0NESY

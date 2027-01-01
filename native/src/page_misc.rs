@@ -231,7 +231,7 @@ pub fn run_search(a: &mut App) {
     ];
     if !t.is_empty() {
         for (route, label, sub, words) in quick {
-            if words.iter().any(|w| fold(w).contains(&t) || t.contains(*w)) && !keys.iter().any(|k| k == route) && opts.len() < 14 {
+            if words.iter().any(|w| names_page(&t, &fold(w))) && !keys.iter().any(|k| k == route) && opts.len() < 14 {
                 keys.push(route.to_string());
                 opts.push(SearchOpt { label: ss(label), sub: ss(sub), letter: ss("→"), ..Default::default() });
             }
@@ -255,6 +255,20 @@ pub fn run_search(a: &mut App) {
     let open = a.search.focused && (!opts.is_empty() || !d.get_search_empty().is_empty());
     d.set_search_opts(ms(opts));
     d.set_search_open(open);
+}
+
+fn names_page(typed: &str, word: &str) -> bool {
+    word.starts_with(typed) || typed.split_whitespace().any(|x| x == word || (word.len() > 3 && x.starts_with(word)))
+}
+
+#[cfg(test)]
+mod page_words {
+    #[test]
+    fn a_player_name_does_not_open_a_page() {
+        let yes = |t: &str, w: &str| super::names_page(t, w);
+        assert!(yes("pro", "pro") && yes("mat", "match") && yes("matchs pro", "pro") && yes("matchs", "match"));
+        assert!(!yes("whyyoumadpro", "pro") && !yes("prodigy", "pro") && !yes("one", "donnee"));
+    }
 }
 
 pub fn open_player(a: &App, name: &str) {

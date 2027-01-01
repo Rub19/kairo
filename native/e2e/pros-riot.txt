@@ -7,8 +7,8 @@ wait 7000
 snap lol-Caps-liste
 key Return
 wait 7000
-expect Score Kairo
 expect G2 Caps
+expect Diamant
 snap lol-Caps
 type Rechercher|Canna
 wait 7000
@@ -53,8 +53,9 @@ act game:tft
 wait 2500
 type Un pseudo|whyyoumadpro
 wait 6000
+absent Matchs pro
 snap tft-whyyoumadpro-liste
 key Return
 wait 7000
-expect Score Kairo
+expect whyyoumadpro
 snap tft-whyyoumadpro

@@ -427,7 +427,7 @@ async fn pro(name: &str, region: &str) -> Option<Pro> {
     let p = Some(&v["data"]["player"]).filter(|p| pro_named(p, name))?;
     let s = |v: &Value| v.as_str().unwrap_or_default().to_string();
     let team = s(&p["team"]["name"]);
-    let label = if team.is_empty() { s(&p["nickname"]) } else { format!("{} · {team}", s(&p["nickname"])) };
+    let label = if team.is_empty() { s(&p["nickname"]) } else { team };
     Some((s(&p["riot_id"]["game_name"]), s(&p["riot_id"]["tagline"]), label, s(&p["region"]))).filter(|x| !x.0.is_empty() && !x.1.is_empty())
 }
 

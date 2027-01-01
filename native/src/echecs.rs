@@ -191,6 +191,11 @@ pub fn lichess(user: &Value, lines: &str) -> Value {
     json!({"name": user["username"], "title": user["title"], "modes": modes, "games": games, "win": c["win"], "loss": c["loss"], "draw": c["draw"]})
 }
 
+fn level(rating: i64, site: &str) -> f64 {
+    let usual = if site == "lichess" { 1500.0 } else { 1000.0 };
+    (1.0 - (-(rating.max(0) as f64) / usual).exp()) * 100.0
+}
+
 pub fn stats(out: &mut GsData, v: &Value, site: &str, mine: bool) {
     let Some(name) = v["name"].as_str() else { return };
     let modes: Vec<&Value> = v["modes"].as_array().into_iter().flatten().collect();
@@ -213,11 +218,7 @@ pub fn stats(out: &mut GsData, v: &Value, site: &str, mine: bool) {
     out.big = stat(fr(int(&main["rating"])), tf!("Classement {}", "{} rating", speed(main["mode"].as_str().unwrap_or_default())), 0);
     if total > 0 {
         let wr = win as f64 / total as f64;
-        let mut parts = vec![crate::score::part(int(&main["rating"]) as f64, if site == "lichess" { 1500.0 } else { 1000.0 })];
-        if total >= 30 {
-            parts.push((win as f64 + draw as f64 / 2.0) / total as f64 * 100.0);
-        }
-        out.score = crate::score::badge(&parts);
+        out.score = crate::score::badge(&[level(int(&main["rating"]), site)]);
         out.stats = ms(vec![stat(pct0(wr), tr!("Victoires", "Wins"), good(win >= loss)), stat(pct0(draw as f64 / total as f64), tr!("Nulles", "Draws"), 0), stat(pct0(loss as f64 / total as f64), tr!("Défaites", "Losses"), 0)]);
     }
     out.modes = ms(modes
@@ -308,6 +309,7 @@ mod tests {
         assert_eq!((out.games.row_count(), out.modes.row_count(), out.strip.row_count(), out.right.row_data(0).unwrap().lines.row_count()), (2, 1, 1, 2));
         assert_eq!(out.stats.row_data(0).unwrap().value, "60%");
         assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
+        assert!(level(1000, "chesscom") < level(1251, "chesscom") && level(1251, "chesscom") < level(3413, "chesscom") && level(1500, "lichess") < level(2600, "lichess"));
         let who = |id: &str, r: i64, d: i64| json!({"user": {"id": id, "name": id}, "rating": r, "ratingDiff": d});
         let line = json!({"variant": "standard", "speed": "rapid", "lastMoveAt": 7, "winner": "black", "players": {"white": who("moi", 1500, -6), "black": who("lui", 1520, 6)}}).to_string();
         let b = lichess(&json!({"id": "moi", "username": "Moi", "perfs": {"rapid": {"games": 4, "rating": 1500, "prog": -6}}, "count": {"win": 1, "loss": 3, "draw": 0}}), &format!("{line}\n\n"));
