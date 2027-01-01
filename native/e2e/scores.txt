@@ -38,7 +38,7 @@ wait 1500
 snap wot
 act game:wow
 wait 2500
-type Un pseudo|tarren-mill-asmon
+type Un pseudo|Tarren Mill-Asmon
 wait 600
 key Return
 waitfor Stats du joueur|15000

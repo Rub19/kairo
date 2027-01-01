@@ -33,9 +33,10 @@ pub fn parse_target(input: &str) -> Option<Target> {
         }
         return None;
     }
-    let (realm, name) = clean.split_once('-').or_else(|| clean.split_once('/'))?;
-    let (r, n) = (realm.trim().to_lowercase(), name.trim().to_lowercase());
-    if r.len() < 2 || n.len() < 2 || !r.chars().all(|c| c.is_alphanumeric() || c == '\'' || c == '-') || !n.chars().all(|c| c.is_alphanumeric() || c == '\'') {
+    let (realm, name) = clean.rsplit_once('/').or_else(|| clean.rsplit_once('-'))?;
+    let r = realm.trim().to_lowercase().replace(['\'', '’'], "").split_whitespace().collect::<Vec<_>>().join("-");
+    let n = name.trim().to_lowercase();
+    if r.len() < 2 || n.len() < 2 || !r.chars().all(|c| c.is_alphanumeric() || c == '-') || !n.chars().all(|c| c.is_alphanumeric() || c == '\'') {
         return None;
     }
     Some(Target::Wow(r, n))
@@ -141,6 +142,8 @@ mod tests {
         assert!(matches!(parse_target("sc2:1:12345"), Some(Target::Sc2(r, i)) if r == "1" && i == "12345"));
         assert!(matches!(parse_target("d3:Hero#1234"), Some(Target::D3(t)) if t == "Hero-1234"));
         assert!(matches!(parse_target("hs:Fireball"), Some(Target::Hs(q)) if q == "Fireball"));
+        assert!(matches!(parse_target("Tarren Mill-Asmon"), Some(Target::Wow(r, n)) if r == "tarren-mill" && n == "asmon"));
+        assert!(matches!(parse_target("Kael'thas - Jaina"), Some(Target::Wow(r, n)) if r == "kaelthas" && n == "jaina"));
         assert!(parse_target("seul").is_none());
         let mut out = GsData::default();
         stats(&mut out, &json!({"game": "wow", "name": "Thrall", "realm": "Hyjal", "region": "eu", "level": 80, "itemLevel": 635, "faction": "Horde", "race": "Orc", "class": "Chaman", "spec": "Amélioration", "guild": "Horde", "achievementPoints": 12000}));
