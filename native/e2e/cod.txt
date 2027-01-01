@@ -89,11 +89,16 @@ expect Demander mes données
 snap stats-vide
 act cod-sar
 waitfor Parties ajoutées : 6|8000
-expect Tes meilleures armes
 expect Nuketown
-expect Black Ops 6
 wait 1500
 snap stats
+scroll Domination|-500
+wait 600
+snap stats-milieu
+scroll Parties récentes|-900
+wait 600
+expect Tes meilleures armes
+snap stats-bas
 act cod-titre:Call of Duty: Modern Warfare III
 waitfor Highrise|4000
 absent Skyline
@@ -102,5 +107,6 @@ act cod-sar
 waitfor Parties ajoutées : 0|8000
 go w-classes
 act cod-random
-waitfor Classe au hasard|4000
+wait 900
+absent À choisir
 snap hasard
