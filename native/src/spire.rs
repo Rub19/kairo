@@ -182,11 +182,13 @@ fn show(out: &mut GsData, all: &[Run]) {
     out.sub = ss(count(l.len()));
     out.big = stat(pct0(share(&l)), tr!("de victoires", "win rate"), good(share(&l) >= 0.5));
     let top = wins.iter().map(|r| r.ascension).max();
+    let floors = l.iter().map(|r| r.floor).sum::<usize>() as f64 / l.len() as f64;
+    out.score = crate::score::badge(&[share(&l) * 100.0, crate::score::part(floors, 33.0), crate::score::part(top.unwrap_or(0) as f64, 6.0)]);
     let quick = wins.iter().map(|r| r.secs).filter(|s| *s > 0).min();
     out.stats = ms(vec![
         stat(fr(wins.len() as i64), tr!("Victoires", "Wins"), 0),
         stat(top.map_or("–".into(), |a| a.to_string()), tr!("Meilleure ascension gagnée", "Best ascension won"), 0),
-        stat(format!("{:.0}", l.iter().map(|r| r.floor).sum::<usize>() as f64 / l.len() as f64), tr!("Étage moyen", "Average floor"), 0),
+        stat(format!("{floors:.0}"), tr!("Étage moyen", "Average floor"), 0),
         stat(quick.map_or("–".into(), crate::history::minutes_text), tr!("Victoire la plus rapide", "Fastest win"), 0),
     ]);
     out.strip = ms(l.iter().take(SHOWN).map(|r| r.win).collect());
@@ -260,6 +262,7 @@ mod tests {
         let mut out = GsData::default();
         show(&mut out, &l);
         assert_eq!((out.big.value.as_str(), out.games.row_count(), out.modes.row_count()), ("50%", 4, 1));
+        assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
     }
 
     #[test]

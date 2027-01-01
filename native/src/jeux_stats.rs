@@ -1396,7 +1396,14 @@ fn apex(out: &mut GsData, v: &Value) {
     let selected = v["realtime"]["selectedLegend"].as_str().unwrap_or(text(&v["legends"]["selected"]["LegendName"]));
     out.sub = ss(if selected.is_empty() { String::new() } else { tf!("Légende choisie : {selected}", "Selected legend: {selected}") });
     out.big = stat(fr(num(&g["level"]) as i64), tr!("Niveau", "Level"), 0);
-    let total = fields(&v["total"]);
+    let mut total = fields(&v["total"]);
+    total.retain(|x| x.1 >= 0.0);
+    let ratio = total.iter().find(|x| apex_word(&x.0) == "K/D").map(|x| x.1).filter(|x| *x > 0.0);
+    let points = Some(num(&r["rankScore"])).filter(|x| *x > 0.0);
+    let parts: Vec<f64> = ratio.map(|x| crate::score::part(x, 1.0)).into_iter().chain(points.map(|x| crate::score::part(x, 6000.0))).collect();
+    if !parts.is_empty() {
+        out.score = crate::score::badge(&parts);
+    }
     let mut seen: Vec<String> = vec![];
     out.stats = ms(total.iter().filter_map(|(n, x)| {
         let word = APEX_WORDS.iter().find(|w| w.0.eq_ignore_ascii_case(n))?.1.get();
@@ -2009,6 +2016,7 @@ mod tests {
         let mut out = GsData::default();
         apex(&mut out, &json!({"global": {"name": "A", "level": 78, "rank": {"rankName": "Gold", "rankDiv": 2, "rankScore": 5400}}, "legends": {"all": {"Wraith": {"data": {"kills": {"name": "Kills", "value": 24}}, "ImgAssets": {"icon": "http://x/i.png"}}, "Octane": {"ImgAssets": {}}}}, "total": {"kills": {"name": "Kills", "value": 24}}}));
         assert_eq!((out.rank.as_str(), out.stats.row_count(), out.left.row_data(0).unwrap().lines.row_count()), ("Or 2", 1, 1));
+        assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!(out.left.row_data(0).unwrap().lines.row_data(0).unwrap().icon, "https://x/i.png");
     }
 

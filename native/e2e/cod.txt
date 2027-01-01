@@ -91,6 +91,7 @@ act cod-sar
 waitfor Parties ajoutées : 6|8000
 expect Nuketown
 wait 1500
+expect Score Kairo
 snap stats
 scroll Domination|-500
 wait 600

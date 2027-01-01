@@ -3,6 +3,9 @@
 ### Tes vraies stats Call of Duty
 Nouvelle page « Mes stats » pour Call of Duty. Activision ne donne pas les stats aux applications, mais t'envoie tes parties quand tu les demandes : choisis ce fichier dans Kairo et tu vois ton K/D, tes victoires, ta précision, tes cartes, tes armes, tes records et tes parties une par une, pour chaque Call of Duty du fichier. Rien ne quitte ton PC.
 
+### Le Score Kairo sur sept jeux de plus
+Ta note sur 100 arrive sur Call of Duty, Apex Legends, les échecs, TETR.IO, Slay the Spire 2, osu! et World of Tanks. Elle est calculée avec tes propres chiffres. World of Warcraft et Minecraft n'en ont pas : ils ne donnent pas de résultats de parties.
+
 ### Chaque Call of Duty reconnu
 Kairo sait maintenant quel Call of Duty est ouvert, Black Ops 7 et Modern Warfare 4 compris, et ouvre sa page. Un jeu qui prépare seulement ses shaders en arrière-plan ne compte plus comme une partie.
 

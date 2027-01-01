@@ -64,6 +64,7 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
         let place = l["standing"].as_i64().filter(|p| *p > 0);
         out.rank_sub = ss(place.map(|p| tf!("N° {} mondial", "No. {} worldwide", fr(p))).unwrap_or_default());
         out.big = if num(&l["tr"]) > 0.0 { stat(fr(num(&l["tr"]) as i64), "TR", 0) } else { stat(pct0(won / played), tr!("de victoires", "win rate"), good(won * 2.0 >= played)) };
+        out.score = crate::score::badge(&[won / played * 100.0, crate::score::part(num(&l["apm"]), 30.0), crate::score::part(num(&l["pps"]), 1.4), crate::score::part(num(&l["vs"]), 65.0)]);
         out.stats = ms(vec![
             stat(pct0(won / played), tr!("Victoires", "Wins"), good(won * 2.0 >= played)),
             stat(d1(num(&l["apm"])), tr!("Attaque par minute", "Attack per minute"), 0),
@@ -179,6 +180,7 @@ mod tests {
         let mut out = GsData::default();
         stats(&mut out, &get);
         assert_eq!((out.rank.as_str(), out.modes.row_count(), out.games.row_count()), ("Rang S+", 1, 2));
+        assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!(out.modes.row_data(0).unwrap().value, "1:23,622");
         assert_eq!(out.strip.iter().collect::<Vec<_>>(), [true, false]);
         assert_eq!(out.right.row_data(1).unwrap().lines.row_data(0).unwrap().title, "Saison 2");

@@ -4,6 +4,10 @@
 <!-- w-stats -->
 New “My stats” page for Call of Duty. Activision doesn't share stats with apps, but sends you your games when you ask: pick that file in Kairo and see your K/D, wins, accuracy, maps, weapons, records and every single game, for each Call of Duty in the file. Nothing leaves your PC.
 
+### The Kairo Score on seven more games
+<!-- w-stats -->
+Your score out of 100 comes to Call of Duty, Apex Legends, chess, TETR.IO, Slay the Spire 2, osu! and World of Tanks. It is based on your own numbers. World of Warcraft and Minecraft don't have one: they don't share match results.
+
 ### Every Call of Duty recognized
 <!-- w-accueil -->
 Kairo now knows which Call of Duty is open, Black Ops 7 and Modern Warfare 4 included, and opens its page. A game that only prepares shaders in the background no longer counts as playing.

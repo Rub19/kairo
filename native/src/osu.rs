@@ -43,6 +43,9 @@ pub fn stats(out: &mut GsData, v: &Value) {
         out.rank_sub = ss(format!("{} #{}", text(&v["country"]), fr(crank)));
     }
     out.big = stat(fr(pp.round() as i64), "PP", 0);
+    if pp > 0.0 {
+        out.score = crate::score::badge(&[((num(&v["accuracy"]) - 80.0) * 5.0).clamp(0.0, 100.0), crate::score::part(pp, 2500.0)]);
+    }
     out.stats = ms(vec![
         stat(pct1(num(&v["accuracy"]) / 100.0), tr!("Précision", "Accuracy"), 0),
         stat(fr(num(&v["playCount"]) as i64), tr!("Parties", "Play count"), 0),
@@ -96,6 +99,7 @@ mod tests {
         let mut out = GsData::default();
         let v = json!({"name": "peppy", "country": "AU", "mode": "osu", "pp": 12000, "rank": 5, "countryRank": 1, "accuracy": 99.1, "playCount": 50000, "playTime": 360000, "level": 102, "best": [{"title": "Freedom Dive", "artist": "xi", "version": "Four Dimensions", "stars": 7.5, "pp": 800, "acc": 99.83, "rank": "SH", "mods": ["HD"]}], "recent": [{"title": "Harumachi", "version": "Insane", "pp": 300, "acc": 98.2, "rank": "S"}]});
         stats(&mut out, &v);
+        assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!((out.name.as_str(), out.rank.as_str(), out.games.row_count(), out.right.row_count()), ("peppy", "#5", 1, 1));
         assert!(valid("Rub 19") && !valid("a") && !valid("a/b"));
     }

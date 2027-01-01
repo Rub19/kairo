@@ -45,6 +45,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
     out.rank = ss(tf!("Note {}", "Rating {}", fr(num(&v["rating"]) as i64)));
     out.rank_sub = ss(text(&v["region"]).to_uppercase());
     out.big = stat(pct1(wr), tr!("de victoires", "win rate"), good(wr >= 0.5));
+    out.score = crate::score::badge(&[wr * 100.0, crate::score::part(avg_dmg, 1200.0), crate::score::part(kd, 1.0), crate::score::part(surv / battles, 0.3)]);
     out.stats = ms(vec![
         stat(fr(avg_dmg.round() as i64), tr!("Dégâts moyens", "Average damage"), 0),
         stat(d1(kd), "K/D", good(kd >= 1.0)),
@@ -99,6 +100,7 @@ mod tests {
         let v = json!({"name": "Tanker", "region": "eu", "rating": 6420, "battles": 100, "wins": 54, "frags": 110, "damage": 150000, "survived": 38, "xp": 620, "maxXp": 1900, "maxFrags": 6, "maxDamage": 4200, "hits": 71, "tanks": [{"name": "IS-7", "tier": 10, "type": "heavyTank", "battles": 50, "wins": 29, "mark": 4}]});
         stats(&mut out, &v);
         assert_eq!((out.name.as_str(), out.big.value.as_str(), out.games.row_count()), ("Tanker", "54,0%", 1));
+        assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!(out.games.row_data(0).unwrap().title.as_str(), "IS-7");
         assert!(valid("Rub_19") && !valid("ab") && !valid("a/b"));
     }

@@ -303,6 +303,15 @@ fn show(s: &State, now: i64) -> GsData {
     let t = Sum::of(l.iter().copied());
     out.sub = ss(tf!("{}, la dernière {}", "{}, last one {}", count(t.n), ago(l[0].at)));
     out.big = stat(d2(t.kd()), "K/D", good(t.kd() >= 1.0));
+    let mut parts = vec![crate::score::part(t.kd(), 1.0)];
+    parts.extend(t.rate().map(|r| r * 100.0));
+    if t.shots > 0 {
+        parts.push(crate::score::part(ratio(t.hits, t.shots), 0.2));
+    }
+    if t.heads > 0 {
+        parts.push(crate::score::part(ratio(t.heads, t.kills), 0.18));
+    }
+    out.score = crate::score::badge(&parts);
     let mut st = vec![];
     if let Some(r) = t.rate() {
         st.push(stat(pct0(r), tr!("de victoires", "win rate"), good(r >= 0.5)));
