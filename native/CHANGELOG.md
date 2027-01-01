@@ -1,5 +1,13 @@
 ## 0.10.2, 1 janvier 2027
 
+### ARAM et ARAM du chaos séparés
+<!-- champions -->
+L'ARAM du chaos n'a pas de runes : Kairo ne t'en propose plus et n'en importe plus dans ce mode. Il a son propre onglet sur la page de chaque champion, avec ses augments, ses sorts, ses objets et l'ordre des compétences.
+
+### Marvel Rivals répond mieux
+<!-- r-stats -->
+Quand le serveur de Kairo est refusé par RivalsTracker, l'app demande les stats directement. Le rang des joueurs console s'affiche aussi.
+
 ### Accepter une partie depuis ton téléphone
 <!-- telephone -->
 Dans League, ouvre « Téléphone », scanne le code et garde la page ouverte. Quand une partie League ou TFT est trouvée, ton téléphone sonne et tu acceptes d'un appui. VALORANT n'est pas concerné : ses parties démarrent sans confirmation.

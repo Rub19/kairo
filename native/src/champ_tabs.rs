@@ -11,7 +11,7 @@ use slint::Model;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-const TABS: [(&str, Tr); 6] = [("build", Tr("Build", "Build")), ("mine", Tr("Mes builds", "My builds")), ("tricks", Tr("One-tricks", "One-tricks")), ("skills", Tr("Compétences", "Abilities")), ("aram", Tr("ARAM", "ARAM")), ("skins", Tr("Skins", "Skins"))];
+const TABS: [(&str, Tr); 7] = [("build", Tr("Build", "Build")), ("mine", Tr("Mes builds", "My builds")), ("tricks", Tr("One-tricks", "One-tricks")), ("skills", Tr("Compétences", "Abilities")), ("aram", Tr("ARAM", "ARAM")), ("chaos", Tr("ARAM du chaos", "ARAM: Mayhem")), ("skins", Tr("Skins", "Skins"))];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct MyBuild {
@@ -299,7 +299,7 @@ pub fn fill(a: &App, d: &std::sync::Arc<DD>, data: &mut BuildsData) {
             data.tips = ms(v["allytips"].as_array().into_iter().flatten().filter_map(|t| t.as_str()).map(|t| ss(clean(t))).collect());
             data.cnote = ss(tr!("Valeurs de Data Dragon pour le patch en cours, du rang 1 au rang max. Entre parenthèses : le gain par niveau.", "Data Dragon values for the current patch, from rank 1 to max rank. In brackets: gain per level."));
         }
-        "aram" => {
+        "chaos" => {
             let Some(v) = with(|c| c.augs.get(&champ).cloned()) else {
                 data.cloading = true;
                 return fetch(d, format!("augs:{champ}"));
@@ -315,7 +315,7 @@ pub fn fill(a: &App, d: &std::sync::Arc<DD>, data: &mut BuildsData) {
                     Ability { tier: tone, ..ability(art.get(&x["id"].as_i64().unwrap_or(0)).map(|r| r.0.clone()).unwrap_or_default(), letter, x["name"].as_str().unwrap_or_default(), rarity.to_string(), x["desc"].as_str().unwrap_or_default()) }
                 })
                 .collect());
-            data.cnote = ss(if data.abilities.row_count() == 0 { tr!("OP.GG n'a renvoyé aucun augment pour ce champion. Clique de nouveau sur ARAM pour réessayer.", "OP.GG returned no augments for this champion. Click ARAM again to retry.").to_string() } else { tf!("Les meilleurs augments sur {name}, classés S, A ou B d'après OP.GG pour ce champion, sans ceux trop peu joués.", "The best augments on {name}, ranked S, A or B from OP.GG data for this champion, leaving out the rarely played ones.") });
+            data.cnote = ss(if data.abilities.row_count() == 0 { tr!("OP.GG n'a renvoyé aucun augment pour ce champion. Clique de nouveau sur ARAM du chaos pour réessayer.", "OP.GG returned no augments for this champion. Click ARAM: Mayhem again to retry.").to_string() } else { tf!("Pas de runes dans ce mode, les augments les remplacent. Les meilleurs sur {name}, classés S, A ou B d'après OP.GG pour ce champion, sans ceux trop peu joués.", "There are no runes in this mode, augments replace them. The best ones on {name}, ranked S, A or B from OP.GG data for this champion, leaving out the rarely played ones.") });
         }
         _ => {}
     }
@@ -323,7 +323,7 @@ pub fn fill(a: &App, d: &std::sync::Arc<DD>, data: &mut BuildsData) {
 
 pub fn action(a: &mut App, key: &str) -> bool {
     if let Some(k) = key.strip_prefix("ctab:") {
-        let was_aram = a.builds.mode == "aram";
+        let mode = if ["aram", "chaos"].contains(&k) { k } else { "ranked" };
         a.builds.tab = k.into();
         a.builds.armed = 0;
         with(|c| {
@@ -331,8 +331,8 @@ pub fn action(a: &mut App, key: &str) -> bool {
             c.skins.clear();
             c.forget_empty();
         });
-        if (k == "aram") != was_aram {
-            a.builds.mode = if k == "aram" { "aram" } else { "ranked" }.into();
+        if a.builds.mode != mode {
+            a.builds.mode = mode.into();
             crate::page_builds::load_builds(a);
         } else {
             crate::page_builds::render_builds(a);

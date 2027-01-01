@@ -453,6 +453,9 @@ pub fn load_builds(a: &mut App) {
             a.builds.src = "opgg".into();
         }
     }
+    if a.builds.mode == "chaos" {
+        a.builds.src = "opgg".into();
+    }
     a.builds.gen += 1;
     a.builds.loaded = false;
     a.builds.msg.clear();
@@ -473,6 +476,7 @@ pub fn load_builds(a: &mut App) {
         };
         let map = if mode == "aram" { 12 } else { 11 };
         let (b, picked_role): (Result<Option<Build>, String>, Option<String>) = match src.as_str() {
+            _ if mode == "chaos" => (crate::chaos::build(&d, champ).await, None),
             "opgg" if mode == "aram" => (opgg_build(&d, champ, Some("mid"), "aram", "all").await, None),
             "opgg" => {
                 let p = if role.is_empty() { main_position(&d, champ).await.ok() } else { Some(role.clone()) };
@@ -510,6 +514,11 @@ pub fn load_builds(a: &mut App) {
                     render_builds(a);
                 }
                 _ => match a.builds.src.as_str() {
+                    _ if a.builds.mode == "chaos" => {
+                        a.builds.b = None;
+                        a.builds.loaded = true;
+                        render_builds(a);
+                    }
                     "otp" => {
                         a.builds.src = "opgg".into();
                         load_builds(a);
@@ -612,7 +621,8 @@ pub fn render_builds(a: &mut App) {
     let cfg = settings();
     let st = &a.builds;
     let c = d.champs.get(&st.champ);
-    let aram = st.mode == "aram";
+    let aram = st.mode != "ranked";
+    let chaos = st.mode == "chaos";
     let o = st.b.as_ref().and_then(|b| b.extra.as_deref());
     let mut roles = vec![];
     let perso = crate::mes_builds::id_of(&st.src).and_then(crate::mes_builds::get);
@@ -628,7 +638,10 @@ pub fn render_builds(a: &mut App) {
         sources.insert(1, opt("bsrc:otp", tr!("Spécialistes", "Specialists"), st.src == "otp"));
     }
     let ranks = if st.src == "opgg" && !aram { RANK_FILTERS.iter().map(|(k, l)| opt(format!("brank:{k}"), l, st.rank == *k)).collect() } else { vec![] };
-    let (saved_opts, saved_label) = crate::mes_builds::choices(st.champ, aram, &st.src);
+    if chaos {
+        sources.truncate(1);
+    }
+    let (saved_opts, saved_label) = if chaos { Default::default() } else { crate::mes_builds::choices(st.champ, aram, &st.src) };
     let mut data = BuildsData {
         loading: !st.loaded,
         none: st.loaded && st.b.is_none(),
@@ -639,12 +652,13 @@ pub fn render_builds(a: &mut App) {
         splash: ss(c.map(|x| img_splash(&x.id)).unwrap_or_default()),
         route: ss(format!("champion/{}/{}", st.champ, st.role)),
         sources: ms(sources),
-        modes: ms(vec![opt("bmode:ranked", tr!("Faille", "Rift"), !aram), opt("bmode:aram", "ARAM", aram)]),
+        modes: ms(vec![opt("bmode:ranked", tr!("Faille", "Rift"), !aram), opt("bmode:aram", "ARAM", aram && !chaos), opt("bmode:chaos", tr!("ARAM du chaos", "ARAM: Mayhem"), chaos)]),
+        no_runes: chaos,
         roles: ms(roles),
         ranks: ms(ranks),
         msg: ss(&st.msg),
         can_apply: st.b.is_some(),
-        can_save: st.b.is_some() && perso.is_none(),
+        can_save: st.b.is_some() && perso.is_none() && !chaos,
         saved_opts: ms(saved_opts),
         saved_label: ss(saved_label),
         auto_runes: cfg.auto_runes,
@@ -771,7 +785,7 @@ pub fn render_builds(a: &mut App) {
         kind: "build".into(),
         route: data.route.to_string(),
         title: data.name.to_string(),
-        sub: if aram { tr!("Build ARAM", "ARAM build").into() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) },
+        sub: if chaos { tr!("Build ARAM du chaos", "ARAM: Mayhem build").into() } else if aram { tr!("Build ARAM", "ARAM build").into() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) },
         icon: data.champ.to_string(),
     });
     a.data().set_builds(data);
@@ -781,7 +795,7 @@ pub fn render_builds(a: &mut App) {
 fn apply_click(a: &mut App) {
     let Some(b) = a.builds.b.clone() else { return };
     let Some(d) = a.d.clone() else { return };
-    let (champ, role, aram, gen) = (a.builds.champ, a.builds.role.clone(), a.builds.mode == "aram", a.builds.gen);
+    let (champ, role, aram, gen) = (a.builds.champ, a.builds.role.clone(), a.builds.mode != "ranked", a.builds.gen);
     spawn(async move {
         let phase = net::get("/lol-gameflow/v1/gameflow-phase").await.ok();
         let in_cs = phase.as_ref().and_then(|p| p.as_str()) == Some("ChampSelect");
@@ -859,6 +873,7 @@ fn load_live(a: &App) {
     let gen = a.gen;
     spawn(async move {
         let mut aram = false;
+        let mut chaos = false;
         let mut bans = vec![];
         let mut bench = vec![];
         let mut pool = vec![];
@@ -868,6 +883,7 @@ fn load_live(a: &App) {
             let Ok(s) = net::get("/lol-champ-select/v1/session").await else { return };
             if let Ok(f) = net::get("/lol-gameflow/v1/session").await {
                 aram = f["map"]["id"].as_i64().or(f["gameData"]["queue"]["mapId"].as_i64()) == Some(12);
+                chaos = crate::chaos::mode(&f);
             }
             bans = crate::live_draft::bans(&s);
             bench = bench_of(&s);
@@ -924,7 +940,7 @@ fn load_live(a: &App) {
             }
             if a.page() == "partie" && a.phase.as_deref() == Some("ChampSelect") && a.live.mine.0 != 0 && (a.live.mine != was_cs || a.builds.champ != a.live.mine.0) {
                 let (c, r) = a.live.mine.clone();
-                let mode = if aram { "aram" } else { "ranked" };
+                let mode = if chaos { "chaos" } else if aram { "aram" } else { "ranked" };
                 open_builds(a, c, r, true, mode);
             }
             crate::live_draft::maybe_fetch(a);
@@ -1307,7 +1323,8 @@ fn auto_import(a: &mut App, s: crate::store::Settings) {
             let map = flow["map"]["id"].as_i64().or(flow["gameData"]["queue"]["mapId"].as_i64()).unwrap_or(11);
             let key = position_key(&pos);
             let name = dd.champs.get(&champ).map(|c| c.name.clone()).unwrap_or_default();
-            let Some(b) = best_build(&dd, champ, key, map, &s.source).await else {
+            let found = if crate::chaos::mode(&flow) { crate::chaos::build(&dd, champ).await? } else { best_build(&dd, champ, key, map, &s.source).await };
+            let Some(b) = found else {
                 return Ok(tf!("Pas de build trouvé pour {name}", "No build found for {name}"));
             };
             let sent = apply_build(&dd, champ, &b, ApplyOpts { runes: s.auto_runes, spells: s.auto_spells, items: s.auto_items, flash_left: s.flash_left, role: if key == "NONE" { "" } else { key }, aram: map == 12 }).await;

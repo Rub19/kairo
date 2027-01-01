@@ -287,6 +287,7 @@ enum Job {
     Heroes,
     Chess(String, String),
     Pubg(String, String),
+    Rivals(String),
 }
 
 struct Source {
@@ -397,7 +398,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
         }
         ("apex", _, None) if st.ready() => json("joueur", format!("stats:apex:{}:{}", acc.plat, acc.name), address(&format!("{RELAY}apex"), &[("name", acc.name.as_str()), ("plat", acc.plat.as_str())]), None, true),
         ("rivals", _, _) if st.ready() => {
-            json("joueur", format!("stats:rivals:{}", acc.name), address(&format!("{RELAY}rivals"), &[("name", acc.name.as_str())]), None, true);
+            out.push(Source { key: "joueur", disk: format!("stats:rivals:{}", acc.name), job: Job::Rivals(acc.name.clone()), must: true });
             out.push(Source { key: "heros", disk: "json:plus:rivals".into(), job: Job::Heroes, must: false });
         }
         ("cs2", Some(id), None) => {
@@ -496,6 +497,16 @@ async fn run(job: Job) -> Result<Value, String> {
             Ok(echecs::chesscom(&player, &stats, &months))
         }
         Job::Pubg(name, plat) => crate::pubg::load(&name, &plat).await,
+        Job::Rivals(name) => {
+            let relay = match address(&format!("{RELAY}rivals"), &[("name", name.as_str())]) {
+                Some(u) => ask(u, None).await.and_then(|t| serde_json::from_str(&t).map_err(|_| bad())),
+                None => Err(bad()),
+            };
+            match relay {
+                Err(e) if passing(&e) => crate::rivals::load(&name).await,
+                r => r,
+            }
+        }
         Job::Heroes => crate::jeux_plus::load("rivals").await,
         Job::Json(url, head) => {
             let v: Value = serde_json::from_str(&ask(url, head).await?).map_err(|_| bad())?;

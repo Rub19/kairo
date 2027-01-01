@@ -1320,7 +1320,9 @@ pub fn start() {
                     let champ = champ_id(dd, &champ_name);
                     let aram = map == 12;
                     let pos = g["allPlayers"].as_array().and_then(|l| l.iter().find(|p| p["riotId"] == g["activePlayer"]["riotId"])).and_then(|p| p["position"].as_str()).unwrap_or_default().to_string();
-                    let b = opgg_build(dd, champ, if aram { Some("mid") } else if pos.is_empty() { None } else { Some(&pos) }, if aram { "aram" } else { "ranked" }, &settings().rank_filter).await.ok().flatten();
+                    let chaos = aram && g["gameData"]["gameMode"].as_str().is_some_and(crate::chaos::playing);
+                    let b = if chaos { crate::chaos::build(dd, champ).await.ok().flatten() } else { None };
+                    let b = if b.is_some() { b } else { opgg_build(dd, champ, if aram { Some("mid") } else if pos.is_empty() { None } else { Some(&pos) }, if aram { "aram" } else { "ranked" }, &settings().rank_filter).await.ok().flatten() };
                     let b = match b {
                         None if same.is_some_and(|s| s.items.is_empty()) => crate::build_data::my_build(dd, champ, map).await.ok().flatten(),
                         b => b,

@@ -1,5 +1,13 @@
 ## 0.10.2, January 1, 2027
 
+### ARAM and ARAM: Mayhem split apart
+<!-- champions -->
+ARAM: Mayhem has no runes: Kairo no longer suggests or imports any in this mode. It has its own tab on each champion page, with its augments, spells, items and skill order.
+
+### Marvel Rivals answers better
+<!-- r-stats -->
+When RivalsTracker refuses Kairo's server, the app asks for the stats directly. The rank of console players shows up too.
+
 ### Accept a game from your phone
 <!-- telephone -->
 In League, open "Phone", scan the code and keep the page open. When a League or TFT game is found, your phone rings and you accept with one tap. VALORANT isn't included: its games start without confirmation.

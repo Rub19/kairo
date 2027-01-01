@@ -1,0 +1,28 @@
+wait 3000
+act game:lol
+go champion/103
+waitfor Enregistrer dans Mes builds|25000
+act ctab:aram
+wait 6000
+expect Runes
+absent Prismatique
+snap 1-aram
+act ctab:chaos
+waitfor Prismatique|20000
+wait 3000
+absent Runes
+expect Ordre d'achat
+expect Bottes
+snap 2-chaos
+scrollto Ordre d'achat|700,600
+wait 800
+snap 3-chaos-objets
+act ctab:build
+wait 3000
+expect Runes
+go champion/62
+wait 3000
+act ctab:chaos
+waitfor Ordre d'achat|20000
+absent Runes
+snap 4-wukong

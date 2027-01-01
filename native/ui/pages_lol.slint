@@ -2510,7 +2510,7 @@ component SavedRow inherits Rectangle {
 
 export component BuildsBody inherits Rectangle {
     property <bool> two-rows: Data.builds.compact || Theme.win-w < 1640px;
-    property <bool> show-build: Data.builds.compact || Data.builds.ctab == "build" || Data.builds.ctab == "aram";
+    property <bool> show-build: Data.builds.compact || Data.builds.ctab == "build" || Data.builds.ctab == "aram" || Data.builds.ctab == "chaos";
     VerticalLayout {
         spacing: 16px;
         if !Data.builds.compact: Rectangle {
@@ -2645,7 +2645,7 @@ export component BuildsBody inherits Rectangle {
             if Data.builds.saved-opts.length > 0: Select { options: Data.builds.saved-opts; label: Data.builds.saved-label; list-width: 250px; }
         }
         if root.show-build && Data.builds.msg != "": Small { text: Data.builds.msg; wrap: word-wrap; }
-        if Data.builds.ctab == "aram" && Data.builds.augs.length > 0: Card {
+        if Data.builds.ctab == "chaos" && Data.builds.augs.length > 0: Card {
             min-height: ag.preferred-height;
             ag := VerticalLayout {
                 padding: 20px;
@@ -2692,7 +2692,7 @@ export component BuildsBody inherits Rectangle {
             }
             HorizontalLayout {
                 spacing: 16px;
-                Reveal {
+                if !Data.builds.no-runes: Reveal {
                     min-height: rc.preferred-height;
                     Card {
                         rc := VerticalLayout {
@@ -2911,7 +2911,7 @@ export component BuildsBody inherits Rectangle {
         }
         if !Data.builds.compact && Data.builds.ctab != "build": VerticalLayout {
             spacing: 14px;
-            if Data.builds.ctab == "aram": CardTitle { text: @tr("Augments de l'ARAM du chaos"); }
+            if Data.builds.ctab == "chaos": CardTitle { text: @tr("Augments de l'ARAM du chaos"); }
             if Data.builds.ctab == "tricks": HorizontalLayout {
                 alignment: start;
                 Seg { options: Data.builds.region-opts; }

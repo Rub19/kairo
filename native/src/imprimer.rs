@@ -79,7 +79,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
     }
     let (Some(d), Some(b)) = (a.d.clone(), a.builds.b.clone()) else { return true };
     let (champ, aram) = (a.builds.champ, a.builds.mode == "aram");
-    let sub = if aram { tr!("Build ARAM", "ARAM build").to_string() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) };
+    let sub = if a.builds.mode == "chaos" { tr!("Build ARAM du chaos", "ARAM: Mayhem build").to_string() } else if aram { tr!("Build ARAM", "ARAM build").to_string() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) };
     let id = d.champs.get(&champ).map(|c| c.id.clone()).filter(|i| !i.is_empty() && i.chars().all(|c| c.is_ascii_alphanumeric()));
     let done = id.zip(page(&d, champ, &b, &sub)).and_then(|(id, html)| write(&id, &html).ok());
     let Some(path) = done else {

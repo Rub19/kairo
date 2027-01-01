@@ -131,7 +131,7 @@ export function rivalsView(v) {
   const see = v.visibility || {};
   const heroes = (x) => (see.career_stats === false ? [] : Object.entries(x || {}).map(([hero_id, h]) => ({ hero_id: +hero_id, matches: h.matches, wins: h.win, kills: h.kills, deaths: h.deaths, assists: h.assists, mvp: h.mvp })));
   const [ranked, quick] = [heroes(v.heroes_ranked), heroes(v.heroes_unranked)];
-  const seasons = Object.keys(info).filter((k) => /^rank_game_1001\d{3}$/.test(k)).sort();
+  const seasons = Object.keys(info).filter((k) => /^rank_game_\d001\d{3}$/.test(k)).sort((a, b) => a.slice(-3) - b.slice(-3));
   let now = info[seasons.at(-1)];
   if (typeof now === "string") now = parse(now);
   const s = see.overview === false ? {} : v.stats || {};
