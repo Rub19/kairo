@@ -17,6 +17,8 @@ Dernière mise à jour : 1 janvier 2027.
 - **Score Kairo** (`native/src/score.rs`) ajouté à Call of Duty, Apex Legends, échecs, TETR.IO, Slay the Spire 2, osu! et World of Tanks. Pas de score pour WoW et Minecraft : pas de résultats de parties. Les valeurs de référence sont des estimations, à ajuster avec de vrais joueurs.
 - **Compiler sans remplir le disque** : `cargo rustc -j 1 --features e2e -- -C codegen-units=256` demande moins de mémoire que `cargo build`, qui a échoué sur ce PC avec 21 Go libres.
 - **À essayer pour de vrai** : un vrai fichier Activision, la détection de Black Ops 7 et Modern Warfare 4, une alerte Windows.
+- **WoW** : les royaumes en plusieurs mots ou avec une apostrophe étaient refusés (« Tarren Mill », « Kael'thas »), corrigé. **Slay the Spire 2** : cartes par héros sous les parties récentes.
+- **Contrôles** : 401 tests internes et 23 séries d'essais d'écran sans échec, dont `e2e/scores.txt` avec de vrais joueurs (échecs, TETR.IO, osu!, World of Tanks, WoW). Le score d'Apex n'a pas été vu à l'écran : il demande un rang ou un K/D visible.
 
 ### 30 décembre 2026 (lot 17 — 0.8.5 : file League Discord, chronologie solde, helpers VALORANT + iOS final)
 - **Kairo Desktop `0.8.5`** :

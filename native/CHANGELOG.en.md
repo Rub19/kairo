@@ -30,7 +30,7 @@ The age shown next to an account is its real last sync. The “encrypted sync”
 
 ### Every screen checked one by one
 <!-- accueil -->
-Every page was opened and looked at. No more cut-off text on the VALORANT home and the chessboard, clean Marvel Rivals texts, a wishlist alert only when your skin is really in the shop, and a clearer World of Warcraft sign-up. The in-game VALORANT economy tip is gone: it was not based on your credits.
+Every page was opened and looked at. No more cut-off text on the VALORANT home and the chessboard, clean Marvel Rivals texts, a wishlist alert only when your skin is really in the shop, and a clearer World of Warcraft sign-up. The in-game VALORANT economy tip is gone: it was not based on your credits. World of Warcraft now accepts realms with several words, such as Tarren Mill, and Slay the Spire 2 puts the suggested cards under your runs.
 
 ## 0.10.1, December 31, 2026
 

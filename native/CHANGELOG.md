@@ -30,7 +30,7 @@ L'âge affiché à côté d'un compte correspond à sa vraie dernière synchro. 
 
 ### Écrans revus un par un
 <!-- accueil -->
-Chaque page a été ouverte et regardée. Plus de textes coupés sur l'accueil VALORANT et l'échiquier, des textes de Marvel Rivals propres, une alerte de souhait seulement quand ton skin est vraiment en boutique, et une connexion World of Warcraft plus claire. Le conseil d'économie en partie VALORANT est retiré : il ne se basait pas sur tes crédits.
+Chaque page a été ouverte et regardée. Plus de textes coupés sur l'accueil VALORANT et l'échiquier, des textes de Marvel Rivals propres, une alerte de souhait seulement quand ton skin est vraiment en boutique, et une connexion World of Warcraft plus claire. Le conseil d'économie en partie VALORANT est retiré : il ne se basait pas sur tes crédits. World of Warcraft accepte maintenant les royaumes en plusieurs mots, comme Tarren Mill, et Slay the Spire 2 range les cartes conseillées sous tes parties.
 
 ## 0.10.1, 31 décembre 2026
 
