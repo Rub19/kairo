@@ -1,0 +1,11 @@
+@font-face { font-family: Sora; src: url(/fonts/Sora-Bold.woff) format("woff"); font-weight: 700; font-display: swap; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100dvh; background: #0d0c10; color: #f3eee8; font: 17px/1.5 system-ui, sans-serif; display: grid; place-items: center; padding: max(24px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)); }
+main { width: 100%; max-width: 420px; display: grid; gap: 16px; justify-items: center; text-align: center; }
+h1 { font: 700 30px/1.2 Sora, system-ui, sans-serif; text-wrap: balance; }
+p { color: #b8b0bd; }
+button { width: 100%; min-height: 64px; border: 0; border-radius: 14px; background: #2b2633; color: #f3eee8; font: 700 19px Sora, system-ui, sans-serif; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #ff8a3d; outline-offset: 3px; }
+button:disabled { opacity: .55; }
+body.trouvee button { min-height: 132px; background: #ff8a3d; color: #1a0f06; font-size: 28px; }
+#reste { font: 700 22px Sora, system-ui, sans-serif; color: #f3eee8; }

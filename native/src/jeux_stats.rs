@@ -528,6 +528,7 @@ fn explain(game: &str, e: &str) -> String {
         "501" => tr!("Ces stats ne sont pas encore disponibles sur le serveur Kairo. Réessaie plus tard.", "These stats aren't available on the Kairo server yet. Try again later.").into(),
         "429" => tr!("Trop de demandes d'un coup. Attends une minute, puis réessaie.", "Too many requests at once. Wait a minute, then try again.").into(),
         "format" => tr!("Le site a répondu quelque chose d'inattendu. Réessaie plus tard.", "The site returned something unexpected. Try again later.").into(),
+        "502" if game == "rivals" => tr!("RivalsTracker refuse les demandes de Kairo en ce moment. Ce n'est pas ton pseudo : réessaie plus tard.", "RivalsTracker is refusing Kairo's requests right now. It's not your name: try again later.").into(),
         c if c.len() == 3 && c.starts_with('5') => tr!("Le site des stats est en panne. Réessaie plus tard.", "The stats site is down. Try again later.").into(),
         "réseau" => tr!("Pas de réseau, ou le site ne répond pas.", "No network, or the site isn't responding.").into(),
         _ => tr!("Le chargement a échoué. Réessaie plus tard.", "Loading failed. Try again later.").into(),

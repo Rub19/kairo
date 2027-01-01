@@ -1,4 +1,5 @@
 import assert from "node:assert";
+import { CHOICES, read } from "../duo.js";
 import { valid } from "../mesure.js";
 import { keyOf, life, state } from "../reserve.js";
 import worker, { parse, rank, relay, rivalsView } from "../worker.js";
@@ -206,4 +207,10 @@ await settle();
 const asked = seen.length;
 assert.ok((await ask("stats-cs2?" + id)).status === 404 && seen.length === asked);
 assert.equal((await ask("constructor")).status, 404);
+const ad = { cle: "a".repeat(32), nom: "Ami d'été".replace("'", " "), tag: "EUW", jeu: "lol", region: "euw", rang: "or", role: "mid", cherche: "jungle", but: "monter", micro: 1, langue: "fr" };
+assert.ok(read(ad) && !read({ ...ad, nom: "a<script>" }) && !read({ ...ad, role: "chef" }) && !read({ ...ad, cle: "x" }) && !read({ ...ad, micro: true }) && !read(null));
+assert.ok(CHOICES.jeu.length === 3);
+assert.equal((await call("duo?game=lol&region=euw")).status, 501);
+assert.equal((await call("tel/reponse?id=court")).status, 400);
+assert.equal((await call("tel/reponse?id=" + ad.cle)).status, 501);
 console.log("ok");

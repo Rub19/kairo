@@ -464,6 +464,16 @@ pub fn open_url(url: &str) -> Result<(), String> {
 }
 
 
+pub fn open_web(url: &str) -> Result<(), String> {
+    if readonly() {
+        return Ok(());
+    }
+    if !url.starts_with("https://") || url.contains(|c: char| c.is_whitespace() || c.is_control() || c == '"') {
+        return Err(tr!("lien refusé", "link refused").into());
+    }
+    std::process::Command::new("rundll32.exe").args(["url.dll,FileProtocolHandler", url]).creation_flags(NO_WINDOW).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

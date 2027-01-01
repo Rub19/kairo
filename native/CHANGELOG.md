@@ -1,5 +1,21 @@
 ## 0.10.2, 1 janvier 2027
 
+### Accepter une partie depuis ton téléphone
+<!-- telephone -->
+Dans League, ouvre « Téléphone », scanne le code et garde la page ouverte. Quand une partie League ou TFT est trouvée, ton téléphone sonne et tu acceptes d'un appui. VALORANT n'est pas concerné : ses parties démarrent sans confirmation.
+
+### Trouver un duo
+<!-- duo -->
+League, TFT et VALORANT ont une page pour trouver un partenaire : publie une annonce avec ton rang, ton rôle et ton but. Elle dure 30 minutes et tu peux la retirer. Il n'y a pas de texte libre, et un joueur gênant peut être signalé.
+
+### Tes achats VALORANT
+<!-- v-achats -->
+Mon compte a un onglet « Achats » : tes paiements, tes totaux et tes monnaies, lus sur le site de Riot et gardés seulement sur ton PC.
+
+### Les lineups par carte et par agent
+<!-- v-lineups -->
+Choisis une carte et un agent : ses lineups s'ouvrent sur Blitz, LineupsValorant ou Strats.gg, dans ton navigateur.
+
 ### Tes vraies stats Call of Duty
 <!-- w-stats -->
 Nouvelle page « Mes stats » pour Call of Duty. Activision ne donne pas les stats aux applications, mais t'envoie tes parties quand tu les demandes : choisis ce fichier dans Kairo et tu vois ton K/D, tes victoires, ta précision, tes cartes, tes armes, tes records et tes parties une par une, pour chaque Call of Duty du fichier. Rien ne quitte ton PC.

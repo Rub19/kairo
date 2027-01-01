@@ -75,6 +75,14 @@ if aram_select:
 J, O = "add6443a-41bd-e414-f6ad-e58d267f4e95", "eb93336a-449b-9c1b-0a54-a891f7921d69"
 priv = base64.b64encode(json.dumps({"matchPresenceData": {"sessionLoopState": vphase}, "partyPresenceData": {"partyId": "party1"}}).encode()).decode()
 d["valo:session:"] = {"puuid": "vme", "region": "eu", "shard": "eu"}
+d["riot:achats"] = {"account": {"billing": {"paymentHistory": [
+    {"dateCreatedStr": "2026-12-20T18:04:00Z", "amount": "20.00", "currency": "EUR", "paymentMethodId": "adyencomponents-card", "storefrontAccountCode": "valorant_eu"},
+    {"dateCreatedStr": "2026-11-02T10:00:00Z", "amount": "9.99", "currency": "EUR", "paymentMethodId": "paysafecard", "storefrontAccountCode": "lol_euw"}]},
+    "ares": {"walletTransactions": [{"createdTime": "2026-12-21T09:00:00Z", "deltas": [{"type": "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741", "amount": -1775}]}]}}}
+d["duo:lol"] = {"annonces": [
+    {"id": "1" * 32, "nom": "MidMotive", "tag": "EUW", "jeu": "lol", "region": "euw", "rang": "or", "role": "mid", "cherche": "jungle", "but": "monter", "micro": 1, "langue": "fr", "depuis": 30},
+    {"id": "2" * 32, "nom": "BotCalme", "tag": "1234", "jeu": "lol", "region": "euw", "rang": "", "role": "adc", "cherche": "support", "but": "detente", "micro": 0, "langue": "fr", "depuis": 700}]}
+d["duo:valo"] = {"annonces": []}
 d["riot:comptes"] = [{"puuid": "vme", "name": "TesteurV", "tag": "EUW", "region": "eu"}, {"puuid": "vdeux", "name": "SecondCompte", "tag": "DUO", "region": "eu"}]
 import zlib
 def viseur(name, rgb, l, o, a, dot, outer):

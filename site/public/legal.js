@@ -1,7 +1,7 @@
 import { refuse, refused } from "/mesure.js";
 
 const CONTACT = "rubens@ethone.dev";
-const DATE = "24 décembre 2026";
+const DATE = "1er janvier 2027";
 
 export default ({ h, later }) => {
   const head = (title, sub) => h`<h1>${title}</h1><p class="sub">${sub} Mis à jour le ${DATE}.</p>`;
@@ -25,6 +25,8 @@ export default ({ h, later }) => {
 <h2>Qui est responsable</h2><p>L'éditeur de Kairo, présenté dans les <a href="/mentions-legales">mentions légales</a>. Pour toute question ou demande sur tes données, écris à ${contact}.</p>
 <h2>Les totaux de visites</h2><p>Kairo compte les visites pour savoir quelles pages servent. À chaque page ouverte, le serveur ajoute 1 à des totaux par jour : le type de page, le pays, téléphone ou ordinateur, le site d'où tu viens et les clics sur Télécharger.</p><p>Ces totaux ne contiennent ni ton adresse IP, ni un identifiant, ni le nom du joueur que tu regardes. Ils sont effacés après 25 mois et ne sont donnés à personne.</p>${choice()}
 <h2>Quand tu cherches un joueur</h2><p>Le pseudo, le tag et la région sont envoyés au service qui a les statistiques : OP.GG pour League of Legends, et Steam, Fortnite-API, Apex Legends Status, PUBG ou RivalsTracker quand l'app demande un autre jeu. La réponse est gardée de 2 à 30 minutes en mémoire, pour ne pas redemander la même chose.</p><p>Base légale : l'intérêt légitime d'afficher des statistiques de jeu déjà publiques. Si tu ne veux plus que ton profil s'affiche ici, demande-le par ${contact}. Pour le retirer à la source, vois avec le service ou l'éditeur du jeu.</p>
+<h2>La recherche de duo</h2><p>Si tu publies une annonce dans l'app, ton Riot ID, ta région et tes choix (rang, rôle, but, micro, langue) sont visibles par tous les utilisateurs de Kairo pendant 30 minutes au plus. Tu peux la retirer avant. Elle est ensuite effacée à la prochaine annonce publiée. Un signalement garde une empreinte de l'adresse IP, pour n'être compté qu'une fois, effacée de la même façon.</p><p>Base légale : ton choix de publier.</p>
+<h2>Accepter depuis ton téléphone</h2><p>Si tu relies ton téléphone, le serveur garde un code au hasard et l'état de ta recherche de partie (en attente, trouvée, acceptée), sans ton pseudo. Ils sont effacés une heure après le dernier changement.</p>
 <h2>Ton adresse IP</h2><p>Comme pour tout site, elle est nécessaire pour t'envoyer les pages. Cloudflare, notre hébergeur, la traite pour la sécurité et le bon fonctionnement. Kairo s'en sert un court instant pour limiter les abus, sans l'enregistrer.</p><p>Les images de jeu viennent directement de Riot Games, de CommunityDragon et d'OP.GG, et la page de l'app interroge GitHub. Ces services voient donc aussi ton adresse IP. Certains sont situés hors de l'Union européenne, notamment aux États-Unis.</p>
 <h2>L'app Windows</h2><p>Ton historique, tes réglages, tes notes et le résumé de ton année sont enregistrés sur ton PC. Pour préparer ce résumé, l'app met à jour deux fois par jour les jeux dont tu as déjà ouvert les stats. L'app interroge les clients de jeu installés et les services de statistiques, comme OpenDota pour Dota 2 ou PUBG pour le détail des parties, et demande à GitHub s'il existe une mise à jour. Pour certains jeux, elle passe par notre serveur, avec les mêmes règles que ce site.</p>
 <h2>Tes droits</h2><p>Tu peux demander l'accès, la correction ou l'effacement des données qui te concernent, ou t'opposer à leur utilisation. Si la réponse ne te convient pas, tu peux saisir la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p></div>`];

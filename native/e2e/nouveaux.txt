@@ -1,0 +1,55 @@
+wait 3000
+act game:lol
+go duo
+waitfor MidMotive#EUW|8000
+expect Publier mon annonce
+expect BotCalme#1234
+snap 01-duo
+click Je joue : Tous
+wait 500
+expect Je joue : Top
+click Micro : oui
+wait 500
+expect Micro : non
+click MidMotive#EUW
+wait 800
+expect Copier son Riot ID
+expect Signaler
+snap 02-duo-joueur
+click Revenir à la liste
+wait 500
+expect Publier mon annonce
+go telephone
+wait 800
+expect Ton téléphone n'est pas relié
+snap 03-telephone
+click Relier mon téléphone
+wait 2500
+expect Ne plus relier
+snap 04-telephone-code
+click Ne plus relier
+wait 600
+expect Ton téléphone n'est pas relié
+act game:valo
+go v-duo
+waitfor Aucune annonce|8000
+expect Mon rang : Non précisé
+snap 05-duo-valo
+go v-achats
+wait 1500
+expect 29,99 €
+expect Paysafecard
+snap 06-achats
+click Monnaies du jeu
+wait 800
+snap 07-achats-monnaies
+go v-lineups
+waitfor Sova|25000
+expect LineupsValorant
+click LineupsValorant
+wait 3000
+snap 08-lineups
+act lineup-map:Ascent
+wait 800
+expect Ascent
+snap 09-lineups-ascent

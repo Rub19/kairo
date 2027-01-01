@@ -1211,6 +1211,7 @@ fn game_over(old: Option<&str>, now: Option<&str>) -> bool {
 pub fn on_phase(a: &mut App, p: Option<String>) {
     let old = a.phase.clone();
     a.phase = p.clone();
+    crate::telephone::on_phase(old.as_deref(), p.as_deref());
     if p.as_deref().is_some_and(|x| LIVE.contains(&x)) {
         crate::welcome::close(a);
     }

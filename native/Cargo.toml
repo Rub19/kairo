@@ -9,6 +9,8 @@ path = "src/main.rs"
 
 [dependencies]
 slint = { version = "=1.18.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "image-default-formats", "unstable-winit-030"] }
+getrandom = "0.3"
+qrcodegen = "1.8"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
 reqwest = { version = "0.12", features = ["json"] }
 serde = { version = "1", features = ["derive"] }

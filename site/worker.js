@@ -1,4 +1,7 @@
 import { reserve } from "./reserve.js";
+import { duo } from "./duo.js";
+import { telephone } from "./telephone.js";
+export { Salon } from "./telephone.js";
 import { count, mesure } from "./mesure.js";
 import { bnetRelay, NAME as BNET_NAME, REGIONS as BNET_REGIONS } from "./bnet.js";
 import { faceit } from "./faceit.js";
@@ -296,6 +299,8 @@ export default {
     const url = new URL(req.url);
     const own = mesure(req, env, ctx);
     if (own) return own;
+    const live = (await telephone(req, env)) || (await duo(req, env));
+    if (live) return live;
     const wanted = url.pathname.replace("/api/", "");
     const hit = Object.hasOwn(API, wanted) ? API[wanted] : null;
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);

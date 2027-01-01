@@ -363,6 +363,7 @@ pub fn open(a: &mut App) {
     a.data().set_vc_q(ss(""));
     a.data().set_vc(VcData { loading: true, ..Default::default() });
     let mut pages = vec![("v-boutique", tr!("Boutique", "Shop")), ("v-equipement", tr!("Équipement", "Loadout")), ("v-missions", "Missions"), ("v-passe", tr!("Passe", "Battle pass")), ("v-objectifs", tr!("Objectifs", "Objectives"))];
+    pages.push(("v-achats", tr!("Achats", "Purchases")));
     if !a.vopen {
         pages.push(("v-groupe", tr!("Groupe", "Party")));
     }

@@ -1,5 +1,21 @@
 ## 0.10.2, January 1, 2027
 
+### Accept a game from your phone
+<!-- telephone -->
+In League, open "Phone", scan the code and keep the page open. When a League or TFT game is found, your phone rings and you accept with one tap. VALORANT isn't included: its games start without confirmation.
+
+### Find a duo
+<!-- duo -->
+League, TFT and VALORANT have a page to find a partner: post an ad with your rank, role and goal. It lasts 30 minutes and you can remove it. There is no free text, and a troublesome player can be reported.
+
+### Your VALORANT purchases
+<!-- v-achats -->
+My account has a "Purchases" tab: your payments, totals and currencies, read from Riot's site and kept only on your PC.
+
+### Lineups by map and agent
+<!-- v-lineups -->
+Pick a map and an agent: their lineups open on Blitz, LineupsValorant or Strats.gg, in your browser.
+
 ### Your real Call of Duty stats
 <!-- w-stats -->
 New “My stats” page for Call of Duty. Activision doesn't share stats with apps, but sends you your games when you ask: pick that file in Kairo and see your K/D, wins, accuracy, maps, weapons, records and every single game, for each Call of Duty in the file. Nothing leaves your PC.

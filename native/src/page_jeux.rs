@@ -35,6 +35,34 @@ impl JeuxState {
         self.id
     }
 
+    pub fn keep(&mut self, k: &str, v: Value) {
+        self.data.insert(k.into(), Arc::new(v));
+    }
+
+    pub fn kept(&self, k: &str) -> Arc<Value> {
+        self.data.get(k).cloned().unwrap_or_default()
+    }
+
+    pub fn show(&mut self, id: &str) {
+        self.open = id.into();
+    }
+
+    pub fn shown(&self) -> &str {
+        &self.open
+    }
+
+    pub fn busy(&self) -> bool {
+        self.wait
+    }
+
+    pub fn set_cat(&mut self, cat: &str) {
+        self.cat = cat.into();
+    }
+
+    pub fn note(&mut self, wait: bool, err: &str) {
+        (self.wait, self.err) = (wait, err.into());
+    }
+
     pub fn arm(&mut self) -> bool {
         std::mem::replace(&mut self.wait, true)
     }
@@ -53,11 +81,14 @@ pub struct Line {
 }
 
 pub fn game_of(page: &str) -> Option<&'static str> {
-    if ["v-fiches", "v-fiches-fiche"].contains(&page) {
+    if ["v-fiches", "v-fiches-fiche", "v-lineups", "v-achats", "v-duo"].contains(&page) {
         return Some("valo");
     }
-    if ["t-accueil", "t-objets", "t-augments"].contains(&page) {
+    if ["t-accueil", "t-objets", "t-augments", "t-duo"].contains(&page) {
         return Some("tft");
+    }
+    if ["duo", "telephone"].contains(&page) {
+        return Some("lol");
     }
     match page.get(..2)? {
         "d-" => Some("deadlock"),
@@ -211,7 +242,14 @@ pub fn open(a: &mut App, view: &str, id: Option<String>) {
     }, rank: "all".into(), id, slug, ..Default::default() };
     a.ui.global::<Data>().set_jeux_q(ss(""));
     a.ui.global::<Data>().set_jeux(JeuxData { loading: true, tiles: view.ends_with("-accueil") || ["c-skins", "c-caisses", "f-boutique", "f-nouveautes", "a-legendes", "a-armes"].contains(&view), title: ss(title(view)), ..Default::default() });
-    if crate::fiches::is(view) || view == "e-conseils" {
+    if crate::lineups::is(view) {
+        render(a);
+        return crate::page_valo::vdata_ready(a, render);
+    }
+    if crate::duo::is(view) {
+        return crate::duo::load(a);
+    }
+    if crate::fiches::is(view) || crate::telephone::is(view) || crate::achats::is(view) || view == "e-conseils" {
         return render(a);
     }
     if view == "c-direct" {
@@ -897,6 +935,21 @@ pub fn render(a: &mut App) {
         let out = crate::fiches::page(&st.view, st.id, &st.q, st.wait);
         a.data().set_jeux(out);
         return;
+    }
+    if crate::lineups::is(&st.view) {
+        let out = crate::lineups::page(a, &st.q);
+        return a.data().set_jeux(out);
+    }
+    if crate::telephone::is(&st.view) {
+        return a.data().set_jeux(crate::telephone::page());
+    }
+    if crate::duo::is(&st.view) {
+        let out = crate::duo::page(&st.view, &st.kept("duo"), &st.open, st.wait, &st.err);
+        return a.data().set_jeux(out);
+    }
+    if crate::achats::is(&st.view) {
+        let out = crate::achats::page(a, &st.cat, st.wait, &st.err);
+        return a.data().set_jeux(out);
     }
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
     let mut out = JeuxData { title: ss(title(&st.view)), error: ss(&st.err), search: true, ..Default::default() };

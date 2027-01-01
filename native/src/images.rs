@@ -360,6 +360,8 @@ async fn fetch(asked: String, page: u64) -> Option<Decoded> {
         }
     } else if let Some(id) = url.strip_prefix("fiche:") {
         std::fs::read(crate::fiches::file(id)?).ok()?
+    } else if let Some(id) = url.strip_prefix("qr:") {
+        crate::telephone::picture(id)?
     } else if let Some(game) = url.strip_prefix("local:") {
         crate::net::game_icon(game)?
     } else {

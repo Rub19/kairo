@@ -10,6 +10,25 @@ use std::time::{Duration, Instant};
 
 const AUTHORIZE: &str = "https://auth.riotgames.com/authorize?redirect_uri=https%3A%2F%2Fplayvalorant.com%2Fopt_in&client_id=play-valorant-web-prod&response_type=token%20id_token&nonce=1&scope=account%20openid";
 const FLAG: &str = "--riot-login";
+const BUYS: &str = "https://support.riotgames.com/en-us/valorant/billing/checking-your-purchase-history";
+const BUYS_MARK: &str = "ACHATS ";
+const BUYS_HOOK: &str = r#"(function () {
+  if (location.hostname !== 'support.riotgames.com') return;
+  const match = (u) => String(u || '').includes('valorant_purchase_history');
+  const send = (t) => window.ipc.postMessage(t);
+  const plain = window.fetch;
+  window.fetch = async function (...args) {
+    const res = await plain.apply(this, args);
+    const url = (args[0] && args[0].url) || args[0];
+    if (match(url) && res.ok) res.clone().text().then(send);
+    return res;
+  };
+  const open = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, url) {
+    if (match(url)) this.addEventListener('load', () => { if (this.status === 200) send(this.responseText); });
+    return open.apply(this, arguments);
+  };
+})();"#;
 const RETRY: Duration = Duration::from_secs(300);
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
@@ -279,12 +298,12 @@ async fn complete(t: Tokens, dir: &str) -> Result<Session, String> {
     Ok(s)
 }
 
-fn window(visible: bool, dir: PathBuf) -> Result<Tokens, String> {
+fn window<T>(mode: &str, dir: PathBuf, read: fn(&str) -> Option<T>) -> Result<T, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let mut child = std::process::Command::new(exe)
         .arg(FLAG)
         .arg(dir)
-        .arg(if visible { "1" } else { "0" })
+        .arg(mode)
         .stdout(std::process::Stdio::piped())
         .stdin(std::process::Stdio::null())
         .creation_flags(0x0800_0000)
@@ -292,7 +311,7 @@ fn window(visible: bool, dir: PathBuf) -> Result<Tokens, String> {
         .map_err(|e| e.to_string())?;
     let out = child.stdout.take().ok_or(tr!("fenêtre fermée", "window closed"))?;
     *CHILD.lock().unwrap() = Some(child);
-    let found = std::io::BufReader::new(out).lines().map_while(Result::ok).find_map(|l| tokens_of(&l));
+    let found = std::io::BufReader::new(out).lines().map_while(Result::ok).find_map(|l| read(&l));
     stop();
     found.ok_or_else(|| "CONNEXION_ANNULEE".to_string())
 }
@@ -309,7 +328,7 @@ async fn open(visible: bool, dir: &str) -> Result<Session, String> {
         return Err("CONNEXION_EN_COURS".into());
     }
     let path = web_dir(dir);
-    let wait = tokio::task::spawn_blocking(move || window(visible, path));
+    let wait = tokio::task::spawn_blocking(move || window(if visible { "1" } else { "0" }, path, tokens_of));
     let got = if visible {
         wait.await.map_err(|e| e.to_string()).and_then(|r| r)
     } else {
@@ -325,6 +344,23 @@ async fn open(visible: bool, dir: &str) -> Result<Session, String> {
     all.push(s.clone());
     FAILED.lock().unwrap().retain(|f| f.0 != s.account.puuid);
     Ok(s)
+}
+
+fn buys_of(line: &str) -> Option<Value> {
+    serde_json::from_str(line.strip_prefix(BUYS_MARK)?).ok().filter(crate::achats::readable)
+}
+
+pub async fn purchases(dir: &str) -> Result<Value, String> {
+    if crate::offscreen() {
+        return Err("CONNEXION_ANNULEE".into());
+    }
+    if OPEN.swap(true, Ordering::SeqCst) {
+        return Err("CONNEXION_EN_COURS".into());
+    }
+    let path = web_dir(dir);
+    let got = tokio::task::spawn_blocking(move || window("achats", path, buys_of)).await.map_err(|e| e.to_string()).and_then(|r| r);
+    OPEN.store(false, Ordering::SeqCst);
+    got
 }
 
 pub async fn login() -> Result<Account, String> {
@@ -406,19 +442,25 @@ pub fn child() -> bool {
     if args.get(1).map(String::as_str) != Some(FLAG) {
         return false;
     }
-    run(args.get(2).cloned().unwrap_or_default().into(), args.get(3).map(String::as_str) != Some("0"));
+    let dir: PathBuf = args.get(2).cloned().unwrap_or_default().into();
+    match args.get(3).map(String::as_str) {
+        Some("achats") => launch(tr!("Kairo, tes achats sur le site de Riot", "Kairo, your purchases on Riot's site"), (1000.0, 780.0), dir, true, Page::Buys),
+        mode => launch(tr!("Kairo, connexion à Riot", "Kairo, sign in to Riot"), (480.0, 740.0), dir, mode != Some("0"), Page::Login),
+    }
     true
 }
 
-fn run(dir: PathBuf, visible: bool) {
-    launch(tr!("Kairo, connexion à Riot", "Kairo, sign in to Riot"), (480.0, 740.0), dir, visible, None);
+enum Page {
+    Login,
+    Buys,
+    Html(String),
 }
 
 pub fn view(title: &str, size: (f64, f64), dir: PathBuf, html: String) {
-    launch(title, size, dir, true, Some(html));
+    launch(title, size, dir, true, Page::Html(html));
 }
 
-fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Option<String>) {
+fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, page: Page) {
     use slint::winit_030::winit::application::ApplicationHandler;
     use slint::winit_030::winit::dpi::LogicalSize;
     use slint::winit_030::winit::event::WindowEvent;
@@ -429,7 +471,7 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
     struct Login {
         title: String,
         size: (f64, f64),
-        html: Option<String>,
+        page: Page,
         visible: bool,
         web: wry::WebContext,
         view: Option<wry::WebView>,
@@ -450,18 +492,26 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
                 .with_title_text_color(Color::from_rgb(0xf3, 0xee, 0xe8))
                 .with_border_color(Some(Color::from_rgb(0x2b, 0x26, 0x33)));
             let Ok(window) = el.create_window(look) else { return el.exit() };
-            let page = self.html.is_some();
             let view = wry::WebViewBuilder::new_with_web_context(&mut self.web);
-            let view = match self.html.take() {
-                Some(html) => view.with_html(html),
-                None => view.with_url(AUTHORIZE),
+            let page = matches!(self.page, Page::Html(_));
+            let login = matches!(self.page, Page::Login);
+            let view = match &mut self.page {
+                Page::Html(html) => view.with_html(std::mem::take(html)),
+                Page::Login => view.with_url(AUTHORIZE),
+                Page::Buys => view.with_url(BUYS).with_initialization_script(BUYS_HOOK).with_ipc_handler(|m| {
+                    if let Ok(v) = serde_json::from_str::<Value>(m.body()) {
+                        let mut out = std::io::stdout();
+                        let _ = writeln!(out, "{BUYS_MARK}{v}");
+                        let _ = out.flush();
+                    }
+                }),
             };
             let view = view
                 .with_navigation_handler(move |url: String| {
                     if page {
                         return !url.starts_with("http");
                     }
-                    if tokens_of(&url).is_some() {
+                    if login && tokens_of(&url).is_some() {
                         let mut out = std::io::stdout();
                         let _ = writeln!(out, "{url}");
                         let _ = out.flush();
@@ -493,7 +543,7 @@ fn launch(title: &str, size: (f64, f64), dir: PathBuf, visible: bool, html: Opti
     }
 
     let Ok(el) = EventLoop::new() else { return };
-    let _ = el.run_app(&mut Login { title: title.to_string(), size, html, visible, web: wry::WebContext::new(Some(dir)), view: None, window: None });
+    let _ = el.run_app(&mut Login { title: title.to_string(), size, page, visible, web: wry::WebContext::new(Some(dir)), view: None, window: None });
 }
 
 #[cfg(test)]
@@ -507,6 +557,12 @@ mod tests {
         let l = with(with(vec![old.clone()], &Account { puuid: "b".into(), ..Default::default() }), &Account { dir: "riot-web-2".into(), ..old });
         assert_eq!((l.len(), l[0].dir.as_str()), (2, "riot-web-2"));
         assert!(!settle("other", true) && !settle("other", false));
+    }
+
+    #[test]
+    fn purchases_need_their_mark_and_an_account() {
+        assert!(buys_of("ACHATS {\"account\":{}}").is_some());
+        assert!(buys_of("{\"account\":{}}").is_none() && buys_of("ACHATS {\"error\":1}").is_none() && buys_of("ACHATS non").is_none());
     }
 
     #[test]
