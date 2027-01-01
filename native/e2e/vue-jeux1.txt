@@ -1,5 +1,7 @@
 wait 3000
 taille 1440|900
+act game:deadlock
+wait 1200
 go d-accueil
 wait 3500
 snap d-accueil
@@ -24,6 +26,8 @@ snap d-direct
 go d-amis
 wait 3500
 snap d-amis
+act game:fortnite
+wait 1200
 go f-accueil
 wait 3500
 snap f-accueil
@@ -42,6 +46,8 @@ snap f-stats
 go f-amis
 wait 3500
 snap f-amis
+act game:cs2
+wait 1200
 go c-accueil
 wait 3500
 snap c-accueil

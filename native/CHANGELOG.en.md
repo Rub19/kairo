@@ -24,6 +24,10 @@ Your profile shows your MVPs, 20-kill games, rounds with 3 or more kills and ace
 <!-- reglages/donnees -->
 The age shown next to an account is its real last sync. The “encrypted sync” export is removed: it didn't really protect the file and restored nothing. To move to another PC, use “Back up my data”.
 
+### Every screen checked one by one
+<!-- accueil -->
+Every page was opened and looked at. No more cut-off text on the VALORANT home and the chessboard, clean Marvel Rivals texts, a wishlist alert only when your skin is really in the shop, and a clearer World of Warcraft sign-up. The in-game VALORANT economy tip is gone: it was not based on your credits.
+
 ## 0.10.1, December 31, 2026
 
 ### Active VALORANT in-game player card avatar

@@ -24,6 +24,10 @@ Ton profil montre tes MVP, tes parties à 20 éliminations, tes manches à 3 él
 <!-- reglages/donnees -->
 L'âge affiché à côté d'un compte correspond à sa vraie dernière synchro. L'export « sync chiffrée » est retiré : il ne protégeait pas vraiment le fichier et ne restaurait rien. Pour passer d'un PC à l'autre, utilise « Sauvegarder mes données ».
 
+### Écrans revus un par un
+<!-- accueil -->
+Chaque page a été ouverte et regardée. Plus de textes coupés sur l'accueil VALORANT et l'échiquier, des textes de Marvel Rivals propres, une alerte de souhait seulement quand ton skin est vraiment en boutique, et une connexion World of Warcraft plus claire. Le conseil d'économie en partie VALORANT est retiré : il ne se basait pas sur tes crédits.
+
 ## 0.10.1, 31 décembre 2026
 
 ### Bannière VALORANT du compte en bas à gauche

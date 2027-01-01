@@ -1,5 +1,7 @@
 wait 3000
 taille 1440|900
+act game:tft
+wait 1200
 go t-accueil
 wait 3500
 snap t-accueil

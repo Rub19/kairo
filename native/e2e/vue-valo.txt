@@ -1,5 +1,7 @@
 wait 3000
 taille 1440|900
+act game:valo
+wait 1200
 go v-accueil
 wait 3500
 snap v-accueil
@@ -48,6 +50,6 @@ snap v-passe
 go v-objectifs
 wait 3500
 snap v-objectifs
-go v-maitrise
+go v-maitrise/add6443a-41bd-e414-f6ad-e58d267f4e95
 wait 3500
 snap v-maitrise

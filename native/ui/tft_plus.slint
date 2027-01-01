@@ -293,7 +293,7 @@ export component BoardView inherits Rectangle {
             HorizontalLayout {
                 spacing: 10px;
                 Select { options: Tp.board.comps; label: Tp.board.name; min-width: 200px; }
-                SearchBox { width: 220px; placeholder: @tr("Nom de la compo"); key: "tb-nom:"; value <=> Tp.name; }
+                SearchBox { width: 170px; placeholder: @tr("Nom de la compo"); key: "tb-nom:"; value <=> Tp.name; }
                 Rectangle { horizontal-stretch: 1; }
                 Ghost { label: @tr("Nouvelle compo"); clicked => { Act.act("tb-nouvelle"); } }
                 Ghost { label: @tr("Copier le code"); enabled: Tp.board.some; clicked => { Act.act("tb-copier"); } }

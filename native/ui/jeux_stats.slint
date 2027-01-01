@@ -425,7 +425,8 @@ component GameTab inherits Rectangle {
 
 export component GameStatsView inherits Rectangle {
     property <length> room: min(root.width - 58px, 1560px);
-    property <length> main-w: Data.gs.right.length == 0 ? root.room : (root.room - 16px) * 0.58;
+    property <bool> lone: Data.gs.games.length == 0 && Data.gs.left.length == 0;
+    property <length> main-w: root.lone ? 0px : Data.gs.right.length == 0 ? root.room : (root.room - 16px) * 0.58;
     Page {
         width: 100%;
         height: 100%;
@@ -459,8 +460,8 @@ export component GameStatsView inherits Rectangle {
                 for m[i] in Data.gs.modes: ModeCard { m: m; first: i == 0; preferred-width: 200px; min-width: 0px; horizontal-stretch: i == 0 ? 1.4 : 1; }
             }
             HorizontalLayout {
-                spacing: 16px;
-                VerticalLayout {
+                spacing: root.lone ? 0px : 16px;
+                if !root.lone: VerticalLayout {
                     width: root.main-w;
                     alignment: start;
                     spacing: 16px;
@@ -472,7 +473,7 @@ export component GameStatsView inherits Rectangle {
                     for g in Data.gs.left: ListCard { g: g; }
                 }
                 if Data.gs.right.length > 0: VerticalLayout {
-                    width: root.room - 16px - root.main-w;
+                    width: root.lone ? root.room : root.room - 16px - root.main-w;
                     alignment: start;
                     spacing: 16px;
                     for g in Data.gs.right: ListCard { g: g; }

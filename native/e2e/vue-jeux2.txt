@@ -1,5 +1,7 @@
 wait 3000
 taille 1440|900
+act game:apex
+wait 1200
 go a-accueil
 wait 3500
 snap a-accueil
@@ -15,6 +17,8 @@ snap a-armes
 go a-amis
 wait 3500
 snap a-amis
+act game:rivals
+wait 1200
 go r-accueil
 wait 3500
 snap r-accueil
@@ -30,6 +34,8 @@ snap r-teamups
 go r-amis
 wait 3500
 snap r-amis
+act game:dota
+wait 1200
 go o-accueil
 wait 3500
 snap o-accueil
@@ -42,6 +48,8 @@ snap o-heros
 go o-amis
 wait 3500
 snap o-amis
+act game:rocket
+wait 1200
 go g-accueil
 wait 3500
 snap g-accueil
@@ -51,6 +59,8 @@ snap g-stats
 go g-direct
 wait 3500
 snap g-direct
+act game:echecs
+wait 1200
 go e-stats
 wait 3500
 snap e-stats

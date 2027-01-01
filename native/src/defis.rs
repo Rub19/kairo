@@ -67,7 +67,7 @@ fn read(v: &Value, now: i64) -> Vec<Task> {
 }
 
 fn number(x: f64) -> String {
-    if x.fract().abs() < 0.01 { fr(x.round() as i64) } else { format!("{x:.1}") }
+    if x.fract().abs() < 0.01 { fr(x.round() as i64) } else { crate::lang::dec(format!("{x:.1}")) }
 }
 
 fn line(t: &Task) -> GsLine {

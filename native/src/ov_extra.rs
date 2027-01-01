@@ -377,9 +377,9 @@ pub fn load_stat(i: &PlayerInfo, champ: i64, key: &str) -> OvStat {
             Some(p) => stat(p.to_string(), label, 2),
             None => none(),
         },
-        "kda" => avg(&i.games, key).map(|v| stat(format!("{v:.1}"), tr!("KDA moyen", "Average KDA"), if v >= 3.0 { 1 } else if v < 2.0 { 2 } else { 0 })).unwrap_or_else(none),
-        "csm" => avg(&i.games, key).map(|v| stat(format!("{v:.1}"), label, 0)).unwrap_or_else(none),
-        "vis" => avg(&i.games, key).map(|v| stat(format!("{v:.2}"), label, 0)).unwrap_or_else(none),
+        "kda" => avg(&i.games, key).map(|v| stat(crate::lang::dec(format!("{v:.1}")), tr!("KDA moyen", "Average KDA"), if v >= 3.0 { 1 } else if v < 2.0 { 2 } else { 0 })).unwrap_or_else(none),
+        "csm" => avg(&i.games, key).map(|v| stat(crate::lang::dec(format!("{v:.1}")), label, 0)).unwrap_or_else(none),
+        "vis" => avg(&i.games, key).map(|v| stat(crate::lang::dec(format!("{v:.2}")), label, 0)).unwrap_or_else(none),
         "dpm" => avg(&i.games, key).map(|v| stat(format!("{v:.0}"), label, 0)).unwrap_or_else(none),
         _ => none(),
     }

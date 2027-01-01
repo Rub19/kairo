@@ -42,9 +42,6 @@ snap partie
 go overlays
 wait 3500
 snap overlays
-go compte
-wait 3500
-snap compte
 go matchs
 wait 3500
 snap matchs

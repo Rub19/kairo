@@ -1327,7 +1327,7 @@ fn render_tft_profile(a: &mut App) {
             .take(5)
             .map(|(k, n, avg)| {
                 let info = t.as_ref().and_then(|y| y.traits.get(k));
-                Perf { icon: ss(info.map(|i| i.icon.clone()).unwrap_or_default()), title: ss(info.map(|i| i.name.clone()).unwrap_or_else(|| trim_prefix(k))), sub: ss(tf!("{n} parties", "{n} games")), right: ss(format!("{avg:.2}")), right_sub: ss(tr!("place moy.", "avg place")), tone: good(*avg <= 4.5), route: ss("") }
+                Perf { icon: ss(info.map(|i| i.icon.clone()).unwrap_or_default()), title: ss(info.map(|i| i.name.clone()).unwrap_or_else(|| trim_prefix(k))), sub: ss(tf!("{n} parties", "{n} games")), right: ss(crate::lang::dec(format!("{avg:.2}"))), right_sub: ss(tr!("place moy.", "avg place")), tone: good(*avg <= 4.5), route: ss("") }
             })
             .collect()),
         top_units: ms(tft_top(games, |g| g.units.iter().map(|x| x.character_id.clone()).collect())
@@ -1335,7 +1335,7 @@ fn render_tft_profile(a: &mut App) {
             .take(5)
             .map(|(k, n, avg)| {
                 let info = t.as_ref().and_then(|y| y.units.get(k));
-                Perf { icon: ss(info.map(|i| i.icon.clone()).unwrap_or_default()), title: ss(info.map(|i| i.name.clone()).unwrap_or_else(|| trim_prefix(k))), sub: ss(tf!("{n} parties", "{n} games")), right: ss(format!("{avg:.2}")), right_sub: ss(tr!("place moy.", "avg place")), tone: good(*avg <= 4.5), route: ss("") }
+                Perf { icon: ss(info.map(|i| i.icon.clone()).unwrap_or_default()), title: ss(info.map(|i| i.name.clone()).unwrap_or_else(|| trim_prefix(k))), sub: ss(tf!("{n} parties", "{n} games")), right: ss(crate::lang::dec(format!("{avg:.2}"))), right_sub: ss(tr!("place moy.", "avg place")), tone: good(*avg <= 4.5), route: ss("") }
             })
             .collect()),
         empty: games.is_empty(),

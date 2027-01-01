@@ -900,14 +900,7 @@ fn shop(c: &CompteState, cat: &Cat, out: &mut VcData) {
     let hit_sold = wishlist_hits(&sold, &wish);
     let hit_names: Vec<String> = hit_skins.iter().filter_map(|w| cat.at.get(w)).map(|n| cat.skins[*n].name.clone()).chain(hit_sold.iter().filter_map(|w| cat.things.get(w)).map(|x| x.name.clone())).collect();
     out.note = ss(match hit_names {
-        l if l.is_empty() => {
-            let kept = list(&read(days_file())).filter(|d| d["me"] == c.me.as_str()).count();
-            if wish.is_empty() && kept == 0 {
-                String::new()
-            } else {
-                tf!("Souhaits : {} · Historique : {} jour{}", "Wishlist: {} · History: {} day{}", wish.len(), kept, crate::lang::s(kept))
-            }
-        }
+        l if l.is_empty() => String::new(),
         l => tf!("Dans ta boutique aujourd'hui : {}.", "In your shop today: {}.", l.join(", ")),
     });
     let days = read(days_file());
@@ -1435,7 +1428,7 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
         let priced = owned_skins.iter().filter(|id| prices.contains_key(&id.to_lowercase())).count();
         let spent = total_vp_spent(owned_skins, &prices);
         if spent > 0 {
-            heads.push(VcLine { name: ss(tr!("Valeur estimée (skins connus)", "Estimated value (known skins)")), sub: ss(tf!("{} skins au prix observé en boutique", "{} skins with observed shop price", priced)), value: ss(format!("{} VP", fr(spent))), part: share(priced as i64, owned_skins.len().max(1) as i64), ..Default::default() });
+            heads.push(VcLine { name: ss(tr!("Valeur de tes skins", "Your skins' value")), sub: ss(tf!("{} skins déjà vus en boutique", "{} skins seen in the shop", priced)), value: ss(format!("{} VP", fr(spent))), part: share(priced as i64, owned_skins.len().max(1) as i64), ..Default::default() });
         }
     }
     out.heads = ms(heads);

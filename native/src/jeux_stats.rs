@@ -206,10 +206,10 @@ const OSU: Guide = Guide {
 
 const WOW: Guide = Guide {
     title: Tr("Voir un profil Battle.net", "See a Battle.net profile"),
-    text: Tr("WoW : Hyjal-Thrall · SC2 : sc2:1:id · Diablo III : d3:Tag#1234 · Hearthstone : hs:carte. Aucune clé.", "WoW: Hyjal-Thrall · SC2: sc2:1:id · Diablo III: d3:Tag#1234 · Hearthstone: hs:card. No key."),
-    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris le format du jeu voulu (WoW, SC2, D3 ou Hearthstone).", "Type the format for the game you want (WoW, SC2, D3 or Hearthstone)."), Tr("Kairo lit les données officielles via le relais Kairo.", "Kairo reads official data through the Kairo relay.")],
+    text: Tr("Écris ton royaume et ton personnage, c'est tout. Les données viennent de Blizzard.", "Type your realm and your character, that's all. Data comes from Blizzard."),
+    steps: [Tr("Choisis ta région (EU, US, KR ou TW).", "Pick your region (EU, US, KR or TW)."), Tr("Écris Royaume-Personnage, par exemple Hyjal-Thrall.", "Type Realm-Character, such as Hyjal-Thrall."), Tr("Autres jeux : sc2:1:numéro, d3:Tag#1234 ou hs:nom de carte.", "Other games: sc2:1:number, d3:Tag#1234 or hs:card name.")],
     link: "",
-    name: Tr("Hyjal-Thrall · sc2:1:id · d3:Tag#1234 · hs:Fireball", "Hyjal-Thrall · sc2:1:id · d3:Tag#1234 · hs:Fireball"),
+    name: Tr("Royaume-Personnage", "Realm-Character"),
     plats: &[("eu", "Europe"), ("us", "US"), ("kr", "KR"), ("tw", "TW")],
 };
 

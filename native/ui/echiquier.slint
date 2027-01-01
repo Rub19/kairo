@@ -101,7 +101,10 @@ export component ChessView inherits Rectangle {
                             alignment: start;
                             Primary { label: @tr("Nouvelle partie"); clicked => { Act.act("ec-nouvelle"); } }
                             Ghost { label: @tr("Annuler le coup"); enabled: Data.chess.can-back; clicked => { Act.act("ec-retour"); } }
-                            Ghost { label: @tr("Copier PGN"); enabled: Data.chess.moves != ""; clicked => { Act.act("ec-pgn"); } }
+                        }
+                        if Data.chess.moves != "": HorizontalLayout {
+                            alignment: start;
+                            Ghost { label: @tr("Copier PGN"); clicked => { Act.act("ec-pgn"); } }
                         }
                     }
                 }

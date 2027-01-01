@@ -54,37 +54,10 @@ fn involves(t: &Value, hero: &str) -> bool {
     t["hero"] == hero || t["with"] == hero
 }
 
-fn fr_terms(s: &str) -> String {
-    if crate::lang::en() {
-        return s.to_string();
-    }
-    let pairs = [
-        ("When teaming up with", "En duo avec"),
-        ("When teamed up with", "En duo avec"),
-        ("teams up with", "fait équipe avec"),
-        ("Vanguard", "Avant-garde"),
-        ("Duelist", "Duelliste"),
-        ("Strategist", "Stratège"),
-        ("Movement Speed", "Vitesse de déplacement"),
-        ("Attack Speed", "Vitesse d'attaque"),
-        ("Bonus Health", "Vie bonus"),
-        ("Maximum Health", "Vie max"),
-        ("Damage", "Dégâts"),
-        ("damage", "dégâts"),
-        ("Healing", "Soin"),
-        ("healing", "soin"),
-        ("Shield", "Bouclier"),
-        ("Cooldown", "Délai"),
-        ("seconds", "secondes"),
-        ("second", "seconde"),
-    ];
-    pairs.iter().fold(s.to_string(), |acc, (en, fr)| acc.replace(en, fr))
-}
-
 pub fn fill(duos: &Value, rivals: &Value, cat: &str, hero: &str, out: &mut JeuxData) {
     out.title = ss(&*TITLE);
     out.text = ss(tr!("Les pouvoirs que deux héros débloquent ensemble. Choisis ton héros pour voir avec qui jouer.", "The powers two heroes unlock together. Pick your hero to see who to play with."));
-    out.foot = ss(tr!("Textes issus de marvelrivals.com (traduction automatique des termes courants).", "Official texts from marvelrivals.com."));
+    out.foot = ss(tr!("Textes officiels de marvelrivals.com, disponibles en anglais seulement.", "Official texts from marvelrivals.com."));
     out.search = false;
     out.advice = true;
     out.cats = ms(ROLES.iter().map(|(k, l)| opt(format!("jcat:{k}"), l, *k == cat)).collect());
@@ -106,7 +79,7 @@ pub fn fill(duos: &Value, rivals: &Value, cat: &str, hero: &str, out: &mut JeuxD
                 icon: ss(text(&rivals["heroes"][id]["image"])),
                 kind: ss(format!("{} + {}", text(&t["hero"]), text(&t["with"]))),
                 name: ss(text(&t["name"])),
-                text: ss(format!("{}\n\n{}", fr_terms(text(&t["base"])), fr_terms(text(&t["more"])))),
+                text: ss(format!("{}\n\n{}", text(&t["base"]), text(&t["more"]))),
                 color: tint(role(job(id)).1),
                 ..Default::default()
             }

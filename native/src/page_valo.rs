@@ -1183,7 +1183,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
             } else {
                 String::new()
             };
-            let base = if r.games > 0 { tf!("{}V sur {} parties ({})", "{}W over {} games ({})", r.wins, r.games, pct(r.wins as f64 / r.games as f64)) } else { String::new() };
+            let base = if r.games > 0 { tf!("{}V {}D ({})", "{}W {}L ({})", r.wins, r.games - r.wins, pct(r.wins as f64 / r.games as f64)) } else { String::new() };
             vec![
                 tier_rank(&d, r.tier, Some(r.rr).filter(|x| r.tier > 2 && *x >= 0), &act_name(&act_id).map(|x| tf!("Compétition, {x}", "Competitive, {x}")).unwrap_or_else(|| tr!("Compétition, acte en cours", "Competitive, current act").into()), format!("{base}{goal_note}")),
                 tier_rank(&d, r.peak, None, tr!("Meilleur rang", "Best rank"), String::new()),
@@ -1229,8 +1229,6 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         .filter(|x| x.1 .1 > 0)
         .map(|(l, (w, t))| stat(pct(*w as f64 / *t as f64), *l, good(*w * 2 >= *t)))
         .chain((open.0 + open.1 > 0 && sides[0].1 + sides[1].1 > 0).then(|| stat(format!("{} / {}", open.0, open.1), tr!("Premiers duels", "First duels"), good(open.0 >= open.1))))
-        .chain((atk_fk + atk_fd > 0).then(|| stat(format!("{atk_fk} / {atk_fd}"), tr!("FK/FD Attaque", "Attack FK/FD"), good(atk_fk >= atk_fd))))
-        .chain((def_fk + def_fd > 0).then(|| stat(format!("{def_fk} / {def_fd}"), tr!("FK/FD Défense", "Defense FK/FD"), good(def_fk >= def_fd))))
         .collect();
     let mut curve: Vec<LpPt> = st.rr.values().filter(|r| r.at > 0 && r.total > 300).map(|r| LpPt { t: r.at, v: r.total }).collect();
     curve.sort_by_key(|p| p.t);
@@ -1386,7 +1384,12 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         tips: ms(advice.iter().map(ss).collect()),
         maps: ms(map_perfs),
         sides: ms(side_stats),
-        feats: ms(crate::valo_api::distinctions(&only_matches, &who).into_iter().filter(|x| x.1 > 0).map(|(l, n, _)| stat(n.to_string(), l, 0)).collect()),
+        feats: ms([(atk_fk, atk_fd, tr!("Duels en attaque", "Attack duels")), (def_fk, def_fd, tr!("Duels en défense", "Defense duels"))]
+            .into_iter()
+            .filter(|x| x.0 + x.1 > 0)
+            .map(|(k, d, l)| stat(format!("{k} / {d}"), l, good(k >= d)))
+            .chain(crate::valo_api::distinctions(&only_matches, &who).into_iter().take(4).filter(|x| x.1 > 0).map(|(l, n, _)| stat(n.to_string(), l, 0)))
+            .collect()),
         portrait: ss(fav.map(|f| f.portrait.clone()).unwrap_or_default()),
         name: ss(name.as_ref().map(|n| n.game_name.clone()).unwrap_or_else(|| "…".into())),
         tag: ss(name.as_ref().map(|n| n.tag_line.clone()).unwrap_or_default()),
@@ -2521,10 +2524,6 @@ pub fn render_live(a: &mut App) {
         text: ss({
             let base = if pre { tf!("{locked} agent{} verrouillé{} sur {}. Les adversaires apparaîtront au lancement de la partie.", "{locked} agent{} locked{:.0} out of {}. Enemies will show up when the game starts.", crate::lang::s(locked as usize), crate::lang::s(locked as usize), game.players.len()) } else { tr!("Clique sur un joueur pour ouvrir son profil, clic droit pour plus d'actions.", "Click a player to open their profile, right-click for more actions.").to_string() };
             let mut extra = vec![base];
-            if !pre {
-                let (next_cred, rec) = economy_plan(1900, 1900, score.is_some_and(|(x, y)| x > y));
-                extra.push(tf!("Éco prochaine manche (min. ~{next_cred}) : {rec}.", "Next-round eco (min. ~{next_cred}): {rec}."));
-            }
             if let Some(at) = spike_started() {
                 let (state, left, _) = spike_timer(at.elapsed().as_secs_f64());
                 extra.push(tf!("Spike : {left:.1} s — {state}.", "Spike: {left:.1} s — {state}."));

@@ -250,7 +250,7 @@ pub fn open_odds(a: &App) {
     let rolls = |r: usize| crate::GsList {
         title: crate::ss(tf!("Espérance sur {r} relances ({} PO)", "Expected hits in {r} rolls ({} gold)", r * 2)),
         note: crate::ss(tr!("Nombre moyen de cartes de chaque coût vues en boutique.", "Average number of cards of each cost seen in the shop.")),
-        lines: crate::ms((1..=5).map(|c| crate::GsLine { title: crate::ss(tf!("Coût {c} PO", "{c}-cost")), value: crate::ss(format!("{:.1}", expected_hits(lv, c, r))), ..Default::default() }).collect()),
+        lines: crate::ms((1..=5).map(|c| crate::GsLine { title: crate::ss(tf!("Coût {c} PO", "{c}-cost")), value: crate::ss(crate::lang::dec(format!("{:.1}", expected_hits(lv, c, r)))), ..Default::default() }).collect()),
     };
     let out = crate::GsData {
         title: crate::ss("Teamfight Tactics"),

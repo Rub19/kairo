@@ -2403,5 +2403,8 @@ msgstr "Account nickname"
 msgid "Spike 45 s"
 msgstr "Spike 45s"
 
+msgid "Chargement de l'image"
+msgstr "Loading the picture"
+
 msgid "Planificateur Riot"
 msgstr "Riot planner"

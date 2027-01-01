@@ -204,10 +204,10 @@ fn tags(e: &Value) -> Vec<slint::SharedString> {
         out.push(ss(tf!("{m} balles", "{m} rounds")));
     }
     if let Some(r) = e["rpm"].as_i64() {
-        out.push(ss(tf!("{r} coups/min", "{r} rpm")));
+        out.push(ss(tf!("{r}/min", "{r} rpm")));
     }
     let fire = match text(&e["fire"]) {
-        "auto" => tr!("Automatique", "Full auto"),
+        "auto" => tr!("Auto", "Full auto"),
         "semi" => tr!("Semi-auto", "Semi-auto"),
         "burst" => tr!("Rafale", "Burst"),
         "bolt" => tr!("Verrou", "Bolt action"),
