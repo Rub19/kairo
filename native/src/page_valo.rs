@@ -155,6 +155,7 @@ pub fn poll() {
                     if a.vopen || a.vph.is_some() {
                         a.vopen = false;
                         a.vph = None;
+                        crate::hotkey::in_valo(false);
                         a.valo.live = None;
                     }
                 });
@@ -194,6 +195,7 @@ pub fn poll() {
                     a.vself = puuid;
                     a.vopen = presence.as_ref().is_some_and(|x| x.0);
                     a.vph = presence.map(|x| x.1);
+                    crate::hotkey::in_valo(a.vph.as_deref() == Some("INGAME"));
                     if matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME")) {
                         crate::welcome::close(a);
                     }
@@ -246,7 +248,7 @@ pub fn poll() {
                     }
                 });
             }
-            tokio::time::sleep(Duration::from_secs(if settings().light_in_game && crate::jeu_lance::PLAYING.load(std::sync::atomic::Ordering::SeqCst) { 10 } else if game == "valo" || running { 3 } else { 6 })).await;
+            tokio::time::sleep(Duration::from_secs(if settings().light_in_game && crate::jeu_lance::PLAYING.load(std::sync::atomic::Ordering::SeqCst) { 10 } else if settings().low_power { 6 } else if game == "valo" || running { 3 } else { 6 })).await;
         }
     });
 }
@@ -1384,6 +1386,7 @@ pub fn render_profile(a: &mut App, rows_too: bool) {
         tips: ms(advice.iter().map(ss).collect()),
         maps: ms(map_perfs),
         sides: ms(side_stats),
+        feats: ms(crate::valo_api::distinctions(&only_matches, &who).into_iter().filter(|x| x.1 > 0).map(|(l, n, _)| stat(n.to_string(), l, 0)).collect()),
         portrait: ss(fav.map(|f| f.portrait.clone()).unwrap_or_default()),
         name: ss(name.as_ref().map(|n| n.game_name.clone()).unwrap_or_else(|| "…".into())),
         tag: ss(name.as_ref().map(|n| n.tag_line.clone()).unwrap_or_default()),

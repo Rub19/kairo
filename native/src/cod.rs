@@ -343,6 +343,28 @@ fn bars(game: &str, e: &Value) -> Vec<JeuxBar> {
         .collect()
 }
 
+fn random(game: &str, mut seed: u64) -> Class {
+    let mut roll = |n: usize| {
+        seed = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let z = (seed ^ (seed >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        let z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        ((z ^ (z >> 31)) % n.max(1) as u64) as usize
+    };
+    let mut c = Class { game: game.into(), name: tr!("Classe au hasard", "Random class").into(), ..Default::default() };
+    for (slot, _) in SLOTS {
+        let kinds: &[&str] = match slot {
+            "prim" => &MAIN,
+            "sec" => &SIDE,
+            _ => std::slice::from_ref(&slot),
+        };
+        let all: Vec<&Value> = kinds.iter().flat_map(|k| of(game, k)).collect();
+        if let Some(e) = all.get(roll(all.len())) {
+            c.slots.insert(slot.into(), text(&e["n"]).into());
+        }
+    }
+    c
+}
+
 fn class_notes(c: &Class) -> Vec<slint::SharedString> {
     let g = c.game.as_str();
     let slot = |s: &str| c.slots.get(s).and_then(|n| named(g, s, n));
@@ -537,6 +559,27 @@ pub fn open(a: &mut App, view: &str, arg: Option<String>) {
     });
 }
 
+pub fn started(a: &mut App, key: &'static str) {
+    if games().contains_key(key) {
+        store::set(LAST, key.to_string());
+        with(|s| {
+            s.game = key.into();
+            if s.class.slots.is_empty() && s.editing.is_none() {
+                s.class.game = key.into();
+            }
+        });
+    }
+    let page = a.page();
+    if a.game != "cod" || !["w-accueil", "w-jeu"].contains(&page.as_str()) {
+        return;
+    }
+    if key.is_empty() || !store::settings().follow_game {
+        a.reload();
+    } else {
+        a.go(&format!("w-jeu/{key}"));
+    }
+}
+
 pub fn app_of(key: &str) -> u32 {
     APART.iter().find(|x| x.0 == key).map(|x| x.2).or_else(|| games().get(key)?["app"].as_u64().map(|x| x as u32)).unwrap_or(HQ)
 }
@@ -564,7 +607,7 @@ pub fn home(out: &mut JeuxData) {
         .map(|(k, n, app)| (*k, *n, *app, steam(*app), String::new()))
         .chain(order().into_iter().map(|(k, v)| (k, text(&v["name"]), v["app"].as_u64().unwrap_or(0) as u32, text(&v["art"]).to_string(), v["year"].to_string())))
         .collect();
-    let mine: Vec<JeuxCard> = found.iter().filter_map(|f| all.iter().find(|x| x.2 == f.app).map(|x| card(x.0, x.1, x.3.clone(), place(f).into(), if f.minutes > 0 { hours(f.minutes) } else { String::new() }))).collect();
+    let mine: Vec<JeuxCard> = found.iter().filter_map(|f| all.iter().find(|x| x.2 == f.app).map(|x| card(x.0, x.1, x.3.clone(), if x.0 == crate::jeu_lance::cod_now() { tr!("En cours", "Running now").into() } else { place(f).into() }, if f.minutes > 0 { hours(f.minutes) } else { String::new() }))).collect();
     let rest: Vec<JeuxCard> = all.iter().filter(|x| x.0 != "hq").map(|x| card(x.0, x.1, x.3.clone(), x.4.clone(), String::new())).collect();
     out.groups = ms(vec![JeuxGroup { title: ss(tr!("Tes Call of Duty", "Your Call of Duty games")), cards: ms(mine), cols: 6, tall: true, ..Default::default() }, JeuxGroup { title: ss(tr!("Toute la série", "The whole series")), cards: ms(rest), cols: 6, tall: true, ..Default::default() }]);
     out.foot = credit();
@@ -585,6 +628,9 @@ pub fn sheet(out: &mut JeuxData, key: &str, feed: &Value) {
         let count = |all: &[(&'static str, Tr, u32)]| all.iter().map(|k| of(key, k.0).len()).sum::<usize>();
         st.push(stat(count(&GUNS).to_string(), tr!("Armes", "Weapons"), 0));
         st.push(stat(count(&GEAR).to_string(), tr!("Atouts et équipements", "Perks and equipment"), 0));
+    }
+    if key == crate::jeu_lance::cod_now() {
+        st.push(stat(tr!("En cours", "Running now"), tr!("Jeu ouvert", "Game open"), 1));
     }
     let mut keys = vec![];
     if let Some(f) = with(|s| s.found.iter().find(|f| f.app == app).cloned()) {
@@ -681,6 +727,20 @@ pub fn action(a: &mut App, key: &str) -> bool {
                     s.editing = None;
                 }
             });
+        }
+        "random" => {
+            let on = a.page() == "w-classes";
+            with(|s| {
+                let g = if s.class.game.is_empty() { valid(&store::get(LAST).unwrap_or_default()) } else { s.class.game.clone() };
+                s.class = random(&g, crate::text::now_ms() as u64);
+                s.game = g;
+                s.editing = None;
+            });
+            if !on {
+                a.go("w-classes");
+                return true;
+            }
+            fields = true;
         }
         "with" | "start" => {
             let (g, id) = arg.split_once('~').unwrap_or((arg, ""));
@@ -822,6 +882,17 @@ mod tests {
         assert_eq!(c.slots.len(), 8);
         assert_eq!((c.slots["prim"].as_str(), c.slots["p2"].as_str()), ("VEL 46", "Blood Rush"));
         assert!(IDEAS.iter().all(|i| ["mw4", "bo7", "bo6"].iter().all(|g| idea(g, i).slots.len() >= 7)), "{:?}", IDEAS.iter().map(|i| ["mw4", "bo7", "bo6"].map(|g| idea(g, i).slots.len())).collect::<Vec<_>>());
+    }
+
+    #[test]
+    fn random_classes_use_real_items() {
+        for (g, _) in order() {
+            for seed in 0..20 {
+                let c = random(g, seed);
+                assert!(c.slots.contains_key("prim") && c.slots.iter().all(|(s, n)| named(g, s, n).is_some()), "{g} {seed} {:?}", c.slots);
+            }
+        }
+        assert_ne!(random("mw4", 1).slots, random("mw4", 2).slots);
     }
 
     #[test]

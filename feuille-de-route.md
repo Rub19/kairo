@@ -1,9 +1,16 @@
 # Feuille de route de Kairo
 
 Journal des modifications et liste des tâches à faire sur Kairo (`Rub19/kairo`, branche `refonte-lol`).
-Dernière mise à jour : 30 décembre 2026.
+Dernière mise à jour : 1 janvier 2027.
 
 ## Journal des modifications
+
+### 1 janvier 2027 (lot 18 — 0.10.2 : stats Call of Duty, bon jeu détecté, outils de la 0.10.0 corrigés)
+- **Stats Call of Duty** (`native/src/cod_stats.rs`, page `w-stats`) : Activision n'a pas d'API publique. Kairo lit le fichier HTML envoyé par Activision après une demande d'accès aux données (`support.activision.com/privacy`). Seuls les tableaux de parties multijoueur sont lus ; courriel, adresse IP et valeur « Skill » (niveau caché) sont ignorés. Parties gardées dans `cod-parties.json`, sans doublon si on ajoute un nouveau fichier. Colonnes connues grâce au projet `chriscrawfordAL/call-of-duty-analysis-and-coach` (aucun code repris). Fichier d'essai inventé : `native/e2e/cod-pc/activision.html`.
+- **Bon jeu détecté** (`native/src/jeu_lance.rs`) : chaque Call of Duty est reconnu par son programme (`cod22` à `cod26`, `mp`/`sp`, anciens jeux) et Kairo ouvre sa page. Il faut une vraie fenêtre : `cod26-cod.exe` prépare ses shaders jeu fermé.
+- **Outils annoncés en 0.10.0 mais reliés à rien** : `lol_tft_tools.rs`, `social_tools.rs`, `jeux_tools.rs`, `share_card.rs` et `sync_bundle.rs` retirés (encore dans l'historique Git, commit `026c0fe`). La « sync chiffrée » utilisait un mot de passe écrit dans le code et ne restaurait rien. Notes de version corrigées.
+- **Refaits avec de vraies données** : classe Call of Duty au hasard, distinctions sur l'accueil VALORANT, XP de la dernière partie dans Objectifs, copie de la page ouverte en image.
+- **Bugs corrigés** : bouton « Mini fenêtre » de League cassé par le mode compact, commandes de la recherche sans effet, heure de synchro des comptes inventée au démarrage, Ctrl+Maj+S et Ctrl+Maj+M pris à tous les logiciels.
 
 ### 30 décembre 2026 (lot 17 — 0.8.5 : file League Discord, chronologie solde, helpers VALORANT + iOS final)
 - **Kairo Desktop `0.8.5`** :

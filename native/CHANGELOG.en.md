@@ -1,3 +1,29 @@
+## 0.10.2, January 1, 2027
+
+### Your real Call of Duty stats
+<!-- w-stats -->
+New “My stats” page for Call of Duty. Activision doesn't share stats with apps, but sends you your games when you ask: pick that file in Kairo and see your K/D, wins, accuracy, maps, weapons, records and every single game, for each Call of Duty in the file. Nothing leaves your PC.
+
+### Every Call of Duty recognized
+<!-- w-accueil -->
+Kairo now knows which Call of Duty is open, Black Ops 7 and Modern Warfare 4 included, and opens its page. A game that only prepares shaders in the background no longer counts as playing.
+
+### Random class with real weapons
+<!-- w-classes -->
+The “Random” button in My classes picks a class from the weapons, perks and equipment of the chosen game. You can then change it, save it and share its code.
+
+### Mini window, shortcuts and search fixed
+<!-- profil -->
+The League session mini window opens again, with its button or Ctrl+Shift+M inside Kairo. Ctrl+Shift+S starts the real Spike timer, only during a VALORANT game: the shortcut no longer gets in the way of other software. Search commands that did nothing now work, and “Copy this page as an image” puts the open page in your clipboard.
+
+### VALORANT highlights and XP shown
+<!-- v-accueil -->
+Your profile shows your MVPs, 20-kill games, rounds with 3 or more kills and aces. Account objectives break down the XP from your last game.
+
+### More honest account sync
+<!-- reglages/donnees -->
+The age shown next to an account is its real last sync. The “encrypted sync” export is removed: it didn't really protect the file and restored nothing. To move to another PC, use “Back up my data”.
+
 ## 0.10.1, December 31, 2026
 
 ### Active VALORANT in-game player card avatar
@@ -6,9 +32,9 @@ The bottom-left VALORANT account avatar now automatically uses the active accoun
 
 ## 0.10.0, December 31, 2026
 
-### Major update: tools, multi-game stats, PNG sharing and compact mode
-<!-- reglages/donnees -->
-Full integration of the remaining 37 roadmap items: quiet startup account refresh, VALORANT 5×5 duel matrix and kills-per-round timeline, player comparator, crosshair summary, PNG card generator (1:1 clipboard, 9:16 Story, and My week), LoL/TFT tools (gold timeline, rank benchmarks, tilt/fatigue detector, recommended bans, rune page backup, mastery/chest targets, TFT placement curve, contested trait counter, item craft calculator), multi-game tools (CS2 VAC alert, heatmap & eco win rate, Fortnite wishlist & season deltas, Apex rotation banner, PUBG survival by map, Dota 2 item timings, Rocket League MMR gap, random Call of Duty loadout with share code, Chess opening stats W/B, unified weekly progress), social (streak badge, private friends leaderboard, kairo.ethone.dev/s/ short links, cross-game duos), global hotkeys (Ctrl+Shift+O overlays, Ctrl+Shift+S 45s Spike timer, Ctrl+Shift+M compact mode), per-game overlay profiles, and encrypted Windows ↔ iOS sync export/import.
+### 5×5 duels and kills per round
+<!-- v-profil -->
+Added the 5×5 duel matrix and kills per round on VALORANT games, the Ctrl+Shift+O shortcut to hide or bring back overlays, and account nicknames. The other tools announced that day weren't connected to the app yet: they were removed or redone in 0.10.2.
 
 ## 0.9.1, December 31, 2026
 

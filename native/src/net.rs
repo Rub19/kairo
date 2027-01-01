@@ -76,6 +76,31 @@ pub fn process_names() -> Vec<String> {
     list.into_inner()
 }
 
+pub fn window_programs() -> Vec<String> {
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindowVisible};
+    unsafe extern "system" fn each(h: HWND, out: LPARAM) -> BOOL {
+        let mut r = RECT { left: 0, top: 0, right: 0, bottom: 0 };
+        let big = IsIconic(h) != 0 || (GetWindowRect(h, &mut r) != 0 && r.right - r.left > 200 && r.bottom - r.top > 200);
+        if IsWindowVisible(h) != 0 && big {
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(h, &mut pid);
+            (*(out as *mut Vec<u32>)).push(pid);
+        }
+        1
+    }
+    let mut pids: Vec<u32> = vec![];
+    unsafe { EnumWindows(Some(each), &mut pids as *mut Vec<u32> as LPARAM) };
+    let list = std::cell::RefCell::new(vec![]);
+    find_process(|n, p| {
+        if pids.contains(&p) {
+            list.borrow_mut().push(n.to_string());
+        }
+        false
+    });
+    list.into_inner()
+}
+
 pub fn process_running(name: &str) -> bool {
     find_process(|n, _| n.eq_ignore_ascii_case(name)).is_some()
 }
@@ -428,7 +453,7 @@ pub fn game_icon(game: &str) -> Option<Vec<u8>> {
 }
 
 fn allowed(url: &str) -> bool {
-    ["https://github.com/Rub19/kairo", "https://www.gamerpower.com/", "https://store.steampowered.com/news/", "https://steamcommunity.com/dev/apikey", "https://steamcommunity.com/profiles/", "https://dash.fortnite-api.com/account", "https://apexlegendsapi.com/auth", "https://www.leagueoflegends.com/fr-fr/news/", "https://www.leagueoflegends.com/en-us/news/", "https://teamfighttactics.leagueoflegends.com/fr-fr/news/", "https://teamfighttactics.leagueoflegends.com/en-us/news/"].iter().any(|p| url.starts_with(p)) && url.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._~:/?=#".contains(&b)) && !url.contains("..")
+    ["https://github.com/Rub19/kairo", "https://support.activision.com/privacy", "https://www.gamerpower.com/", "https://store.steampowered.com/news/", "https://steamcommunity.com/dev/apikey", "https://steamcommunity.com/profiles/", "https://dash.fortnite-api.com/account", "https://apexlegendsapi.com/auth", "https://www.leagueoflegends.com/fr-fr/news/", "https://www.leagueoflegends.com/en-us/news/", "https://teamfighttactics.leagueoflegends.com/fr-fr/news/", "https://teamfighttactics.leagueoflegends.com/en-us/news/"].iter().any(|p| url.starts_with(p)) && url.bytes().all(|b| b.is_ascii_alphanumeric() || b"-._~:/?=#".contains(&b)) && !url.contains("..")
 }
 
 pub fn open_url(url: &str) -> Result<(), String> {

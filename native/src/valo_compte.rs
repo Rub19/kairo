@@ -31,7 +31,6 @@ const QUEUES: [&str; 10] = ["competitive", "unrated", "swiftplay", "spikerush", 
 const STEPS: [(i64, i64); 6] = [(0, 2000), (2000, 10500), (-1, -1), (-1, -1), (-1, 42300), (42300, 56100)];
 const GOAL: &str = "rw-vgoal";
 const NAMES: &str = "rw-vnoms";
-const FAV_PRESETS: &str = "rw-vfav-presets";
 const HONORS: [(&str, Tr); 12] = [
     ("745b27f0-4bc2-13a4-4ee7-77be323155c2", Tr("MVP", "MVP")),
     ("1c926cba-48cb-8aeb-c68d-a1ba2d012784", Tr("Meilleur tueur", "Top fragger")),
@@ -1427,6 +1426,10 @@ fn progress(a: &App, c: &CompteState, cat: &Cat, out: &mut VcData) {
         let fmt_d = |n: i64| if n >= 0 { format!("+{}", fr(n)) } else { fr(n) };
         heads.push(VcLine { name: ss(tr!("Chronologie du solde", "Wallet timeline")), sub: ss(format!("VP {} · R {} · KC {}", fmt_d(dvp), fmt_d(drp), fmt_d(dkc))), value: ss(tr!("Local", "Local")), part: 1.0, ..Default::default() });
     }
+    if let Some((_, total, parts)) = xp_breakdown(&c.xp).into_iter().next().filter(|x| x.1 > 0) {
+        let sub = parts.iter().map(|(k, n)| format!("{k} {}", fr(*n))).collect::<Vec<_>>().join(" · ");
+        heads.push(VcLine { name: ss(tr!("XP de la dernière partie", "XP from the last game")), sub: ss(sub), value: ss(format!("+{} XP", fr(total))), part: 1.0, ..Default::default() });
+    }
     if let Some(owned_skins) = c.owned.get(SKIN) {
         let prices: HashMap<String, i64> = store::load(PRICES).unwrap_or_default();
         let priced = owned_skins.iter().filter(|id| prices.contains_key(&id.to_lowercase())).count();
@@ -1530,7 +1533,6 @@ pub fn wallet_deltas(days: &Value, me: &str) -> Option<(i64, i64, i64)> {
     Some((int(&last[VP]) - int(&first[VP]), int(&last[RP]) - int(&first[RP]), int(&last[KC]) - int(&first[KC])))
 }
 
-#[allow(dead_code)]
 pub fn xp_breakdown(xp: &Value) -> Vec<(String, i64, Vec<(String, i64)>)> {
     list(&xp["History"])
         .take(5)
@@ -1551,24 +1553,6 @@ pub fn xp_breakdown(xp: &Value) -> Vec<(String, i64, Vec<(String, i64)>)> {
             (start, total, src)
         })
         .collect()
-}
-
-#[allow(dead_code)]
-pub fn list_fav_presets() -> Vec<(String, Vec<String>)> {
-    store::load::<Vec<(String, Vec<String>)>>(FAV_PRESETS).unwrap_or_default()
-}
-
-#[allow(dead_code)]
-pub fn save_fav_preset(name: &str, ids: Vec<String>) {
-    let clean = name.trim();
-    if clean.is_empty() {
-        return;
-    }
-    let mut all = list_fav_presets();
-    all.retain(|(n, _)| n != clean);
-    all.insert(0, (clean.to_string(), ids));
-    all.truncate(30);
-    store::save(FAV_PRESETS, &all);
 }
 
 pub fn record_name_in(map: &mut serde_json::Map<String, Value>, puuid: &str, riot_id: &str) -> bool {

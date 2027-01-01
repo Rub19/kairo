@@ -352,26 +352,6 @@ pub fn short(x: f64, digits: usize) -> String {
     if t.contains('.') { t.trim_end_matches('0').trim_end_matches('.').to_string() } else { t }
 }
 
-#[allow(dead_code)]
-pub fn crosshair_summary(raw: &str) -> String {
-    let Some(code) = clean_code(raw) else { return String::new() };
-    let parts: Vec<&str> = code.split(';').collect();
-    let get = |k: &str| parts.windows(2).find(|w| w[0] == k).map(|w| w[1]);
-    let color = match get("c").unwrap_or("0") {
-        "0" => tr!("Blanc", "White"),
-        "1" => tr!("Vert", "Green"),
-        "2" => tr!("Vert clair", "Yellow-green"),
-        "3" => tr!("Jaune", "Yellow"),
-        "4" => tr!("Cyan", "Cyan"),
-        "5" => tr!("Rose", "Pink"),
-        "6" => tr!("Rouge", "Red"),
-        _ => tr!("Perso", "Custom"),
-    };
-    let dot = if get("d") == Some("1") { tr!("point", "dot") } else { tr!("sans point", "no dot") };
-    let outline = if get("h") == Some("0") { tr!("sans contour", "no outline") } else { tr!("contour", "outline") };
-    format!("{color} · {dot} · {outline}")
-}
-
 pub fn clean_code(raw: &str) -> Option<String> {
     let code: String = raw.chars().filter(|c| !c.is_whitespace()).collect();
     let code = code.trim_end_matches(';');

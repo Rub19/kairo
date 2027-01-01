@@ -131,6 +131,15 @@ export component VHomeView inherits Rectangle {
                                 Rectangle { horizontal-stretch: 1; }
                                 if Data.vprofile.has-rr && Theme.win-w <= 1560px: LpChart { lp: Data.vprofile.rr; width: 260px; }
                             }
+                            if Data.vprofile.feats.length > 0: HorizontalLayout {
+                                spacing: 34px;
+                                for s in Data.vprofile.feats: VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 0;
+                                    StatBox { s: s; size: 18px; }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                            }
                         }
                     }
                     if Data.vprofile.tips.length > 0: Tips { title: @tr("Ce que tes parties racontent"); lines: Data.vprofile.tips; }

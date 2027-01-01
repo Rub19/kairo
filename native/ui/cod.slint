@@ -286,6 +286,7 @@ component Classes inherits VerticalLayout {
         alignment: start;
         Select { options: Data.cod.games; label: Data.cod.game-label; list-width: 300px; min-width: 230px; }
         Ghost { label: @tr("Repartir de zéro"); clicked => { Act.act("cod-new"); } }
+        Ghost { label: @tr("Au hasard"); clicked => { Act.act("cod-random"); } }
     }
     Head { text: @tr("Idées de classes"); }
     HorizontalLayout {

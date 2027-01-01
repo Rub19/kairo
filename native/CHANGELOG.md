@@ -1,3 +1,29 @@
+## 0.10.2, 1 janvier 2027
+
+### Tes vraies stats Call of Duty
+<!-- w-stats -->
+Nouvelle page « Mes stats » pour Call of Duty. Activision ne donne pas les stats aux applications, mais t'envoie tes parties quand tu les demandes : choisis ce fichier dans Kairo et tu vois ton K/D, tes victoires, ta précision, tes cartes, tes armes, tes records et tes parties une par une, pour chaque Call of Duty du fichier. Rien ne quitte ton PC.
+
+### Chaque Call of Duty reconnu
+<!-- w-accueil -->
+Kairo sait maintenant quel Call of Duty est ouvert, Black Ops 7 et Modern Warfare 4 compris, et ouvre sa page. Un jeu qui prépare seulement ses shaders en arrière-plan ne compte plus comme une partie.
+
+### Classe au hasard avec les vraies armes
+<!-- w-classes -->
+Le bouton « Au hasard » dans Mes classes tire une classe parmi les armes, atouts et équipements du jeu choisi. Tu peux ensuite la changer, l'enregistrer et partager son code.
+
+### Mini fenêtre, raccourcis et recherche corrigés
+<!-- profil -->
+La mini fenêtre de session League s'ouvre à nouveau, avec le bouton ou Ctrl+Maj+M dans Kairo. Ctrl+Maj+S lance le vrai minuteur du Spike, seulement pendant une partie de VALORANT : le raccourci ne gêne plus les autres logiciels. Les commandes de la recherche qui ne faisaient rien marchent, et « Copier cette page en image » met la page ouverte dans le presse-papier.
+
+### Distinctions et XP VALORANT affichées
+<!-- v-accueil -->
+Ton profil montre tes MVP, tes parties à 20 éliminations, tes manches à 3 éliminations ou plus et tes aces. Les objectifs du compte détaillent l'XP de ta dernière partie.
+
+### Synchro des comptes plus honnête
+<!-- reglages/donnees -->
+L'âge affiché à côté d'un compte correspond à sa vraie dernière synchro. L'export « sync chiffrée » est retiré : il ne protégeait pas vraiment le fichier et ne restaurait rien. Pour passer d'un PC à l'autre, utilise « Sauvegarder mes données ».
+
 ## 0.10.1, 31 décembre 2026
 
 ### Bannière VALORANT du compte en bas à gauche
@@ -6,9 +32,9 @@ L'avatar du compte VALORANT en bas à gauche affiche maintenant automatiquement 
 
 ## 0.10.0, 31 décembre 2026
 
-### Grande mise à jour outils, multi-jeux, partage PNG et mode compact
-<!-- reglages/donnees -->
-Intégration complète des 37 fonctionnalités restantes : actualisation silencieuse des comptes sauvegardés au démarrage, matrice des duels 5×5 et timeline tués par manche sur VALORANT, comparateur de joueurs, résumé de viseur, générateur de cartes PNG (1:1 presse-papier, Story 9:16 et Ma semaine), outils LoL/TFT (chronologie or, comparateur vs rang cible, détecteur de tilt/fatigue, bans recommandés, sauvegarde de page de runes, maîtrise/coffres, courbe placements TFT, compo contestée, calculateur de composants d'objets), outils multi-jeux (alerte VAC CS2, heatmap & éco, wishlist et comparateur de saisons Fortnite, rotation Apex, survie PUBG, timings Dota 2, écart MMR Rocket League, classe aléatoire Call of Duty avec code partageable, ouvertures Échecs Blancs/Noirs, progression hebdo unifiée), social (badge série, classement privé entre amis, lien court kairo.ethone.dev/s/, duos cross-jeux), raccourcis globaux (Ctrl+Maj+O overlays, Ctrl+Maj+S timer Spike 45 s, Ctrl+Maj+M mode compact), profils d'overlay par jeu et export/import de sync chiffré Windows ↔ iOS.
+### Duels 5×5 et éliminations par manche
+<!-- v-profil -->
+Ajout de la matrice des duels 5×5 et des éliminations par manche sur les parties VALORANT, du raccourci Ctrl+Maj+O pour cacher ou remettre les overlays, et du surnom des comptes. Les autres outils annoncés ce jour-là n'étaient pas encore reliés à l'application : ils ont été retirés ou refaits dans la 0.10.2.
 
 ## 0.9.1, 31 décembre 2026
 

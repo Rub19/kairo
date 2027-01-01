@@ -1743,6 +1743,10 @@ export component AppWindow inherits Window {
                 Act.act("zoom:0");
                 return accept;
             }
+            if (e.modifiers.control && e.modifiers.shift && (e.text == "m" || e.text == "M")) {
+                Act.act("mini-toggle");
+                return accept;
+            }
             if (e.modifiers.control && (e.text == "t" || e.text == "T")) {
                 Act.act(e.modifiers.shift ? "tab-reopen" : "tab-new");
                 return accept;

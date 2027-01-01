@@ -82,3 +82,25 @@ go w-atouts/mw4
 wait 2500
 expect Overkill
 snap atouts
+
+go w-stats
+waitfor Vois tes vraies parties Call of Duty|8000
+expect Demander mes données
+snap stats-vide
+act cod-sar
+waitfor Parties ajoutées : 6|8000
+expect Tes meilleures armes
+expect Nuketown
+expect Black Ops 6
+wait 1500
+snap stats
+act cod-titre:Call of Duty: Modern Warfare III
+waitfor Highrise|4000
+absent Skyline
+act cod-titre:
+act cod-sar
+waitfor Parties ajoutées : 0|8000
+go w-classes
+act cod-random
+waitfor Classe au hasard|4000
+snap hasard

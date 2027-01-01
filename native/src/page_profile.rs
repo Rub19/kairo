@@ -105,7 +105,7 @@ fn fill_mini(record: &str, rate: &str, kda: &str, lp: &str, goal: &str) {
     });
 }
 
-fn toggle_mini() -> bool {
+pub fn toggle_mini() -> bool {
     use slint::ComponentHandle;
     MINI.with(|m| {
         let mut slot = m.borrow_mut();
@@ -1676,6 +1676,10 @@ pub fn action(a: &mut App, key: &str) -> bool {
                 copy_text(a, &t, tr!("Résumé", "Summary"));
             }
             "share" => share_image(a),
+            "page-copy" => {
+                let done = a.ui.window().take_snapshot().map_err(|e| e.to_string()).and_then(|b| copy_rgba(b.width() as usize, b.height() as usize, b.as_bytes()));
+                a.toast(done.map_or_else(|e| tf!("Image impossible : {e}", "Image failed: {e}"), |_| tr!("Image copiée, colle-la sur Discord", "Image copied, paste it on Discord").into()));
+            }
             "first-match" if std::env::var("KAIRO_SNAP").is_ok() => {
                 if let Some(r) = a.profile.rows.as_ref().and_then(|m| m.row_data(0)) {
                     let route = r.route.to_string();
