@@ -24,6 +24,16 @@ fn mode_name(m: &str) -> &'static str {
     }
 }
 
+fn grade(s: &str) -> String {
+    let word = match s {
+        "XH" | "X" => "SS",
+        "SH" => "S",
+        "F" => tr!("raté", "failed"),
+        x => x,
+    };
+    tf!("Note {word}", "Grade {word}")
+}
+
 pub fn stats(out: &mut GsData, v: &Value) {
     if !v["name"].is_string() {
         return;
@@ -49,7 +59,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
     out.stats = ms(vec![
         stat(pct1(num(&v["accuracy"]) / 100.0), tr!("Précision", "Accuracy"), 0),
         stat(fr(num(&v["playCount"]) as i64), tr!("Parties", "Play count"), 0),
-        stat(format!("{hours} h"), tr!("Temps de jeu", "Play time"), 0),
+        stat(format!("{} h", fr(hours)), tr!("Temps de jeu", "Play time"), 0),
         stat(fr(num(&v["level"]) as i64), tr!("Niveau", "Level"), 0),
     ]);
     let map_row = |s: &Value| {
@@ -64,9 +74,8 @@ pub fn stats(out: &mut GsData, v: &Value) {
             sub: ss(sub),
             kda: ss(format!("{} pp", fr(num(&s["pp"]).round() as i64))),
             kd: ss(pct1(num(&s["acc"]) / 100.0)),
-            score: ss(text(&s["rank"])),
             result: if ["XH", "X", "SH", "S"].contains(&text(&s["rank"])) { 1 } else if text(&s["rank"]) == "F" { 2 } else { 0 },
-            result_text: ss(text(&s["rank"])),
+            result_text: ss(grade(text(&s["rank"]))),
             ..Default::default()
         }
     };
@@ -79,7 +88,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
             title: ss(text(&s["title"])),
             sub: ss(format!("{} · {}", text(&s["version"]), pct1(num(&s["acc"]) / 100.0))),
             value: ss(format!("{} pp", fr(num(&s["pp"]).round() as i64))),
-            note: ss(text(&s["rank"])),
+            note: ss(grade(text(&s["rank"]))),
             ..Default::default()
         })
         .collect();

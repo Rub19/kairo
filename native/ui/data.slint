@@ -224,6 +224,7 @@ export struct GsList { title: string, note: string, lines: [GsLine] }
 export struct GsMode { art: string, game: string, title: string, sub: string, value: string, label: string, tone: int, bar: float, stats: [Stat] }
 export struct GsGame { items: [string], icon: string, title: string, sub: string, kda: string, kd: string, kd-tone: int, score: string, result: int, result-text: string, route: string }
 export struct GsData {
+    guest: bool,
     score: HomeData,
     ranks: [Opt], rank-label: string, tabs: [Opt],    loading: bool, error: string, title: string, banner: string, avatar: string, name: string, sub: string, rank: string, rank-sub: string, badge: string, big: Stat, stats: [Stat], strip: [bool],
     button: string, button-key: string, periods: [Opt], modes: [GsMode], games: [GsGame], left: [GsList], right: [GsList], note: string, tip-title: string, tip-text: string, tip-button: string, tip-key: string,

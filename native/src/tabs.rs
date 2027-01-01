@@ -195,10 +195,10 @@ fn label(a: &App, route: &str) -> (String, String, String) {
         "champion" => champ(1).map(|(n, p)| (n, p, String::new())).unwrap_or(("Champion".into(), String::new(), crate::CHAMPS.into())),
         "matchups" if parts.len() > 1 => champ(1).map(|(n, p)| (format!("{n}, matchups"), p, String::new())).unwrap_or(("Matchups".into(), String::new(), VERSUS.into())),
         "profil" | "v-profil" if parts.len() > 1 => {
-            let name = if a.profile.sum.puuid == parts[1] && !a.profile.sum.game_name.is_empty() { a.profile.sum.game_name.clone() } else { tr!("Joueur", "Player").into() };
+            let name = if a.profile.sum.puuid == parts[1] && !a.profile.sum.game_name.is_empty() { a.profile.sum.game_name.clone() } else if let Some((n, _)) = parts[1].strip_prefix("gg:").and_then(|x| x.rsplit_once('#')) { n.to_string() } else if let Some(n) = a.valo.names.get(parts[1]).filter(|n| !n.game_name.is_empty()) { n.game_name.clone() } else { tr!("Joueur", "Player").into() };
             (name, String::new(), PROFIL.into())
         }
-        p if p.ends_with("-stats") && parts.get(1).is_some_and(|x| x.starts_with("j:")) => (crate::joueurs::name_of(route).unwrap_or_else(|| tr!("Joueur", "Player").into()), String::new(), PROFIL.into()),
+        p if p.ends_with("-stats") && parts.get(1).is_some_and(|x| x.starts_with("j:")) => (crate::joueurs::name_of(route).or_else(|| Some(a.data().get_gs().name.to_string()).filter(|n| a.route() == route && !n.is_empty())).unwrap_or_else(|| tr!("Joueur", "Player").into()), String::new(), PROFIL.into()),
         "t-profil" if parts.len() > 1 => {
             let name = if a.tft.sum.puuid == parts[1] { a.tft.sum.game_name.clone() } else { tr!("Joueur", "Player").into() };
             (name, String::new(), PROFIL.into())

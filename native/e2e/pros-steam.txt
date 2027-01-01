@@ -1,0 +1,55 @@
+# Vrais joueurs connus, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:dota
+wait 2500
+type Un pseudo|321580662
+wait 5000
+snap dota-321580662-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap dota-321580662
+type Un pseudo|201358612
+wait 5000
+snap dota-201358612-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap dota-201358612
+act game:cs2
+wait 2500
+type Un pseudo|donk
+wait 5000
+snap cs2-donk-liste
+key Return
+wait 7000
+expect Stats du joueur
+snap cs2-donk
+type Un pseudo|ZywOo
+wait 5000
+snap cs2-ZywOo-liste
+key Return
+wait 7000
+absent Ton Wrapped 2026
+snap cs2-ZywOo
+type Un pseudo|m0NESY
+wait 5000
+snap cs2-m0NESY-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+absent 0 heures de jeu
+snap cs2-m0NESY
+act game:deadlock
+wait 2500
+type Un pseudo|mikaels
+wait 5000
+snap deadlock-mikaels-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap deadlock-mikaels

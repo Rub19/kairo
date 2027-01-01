@@ -397,9 +397,34 @@ fn tft_games(v: &Value, puuid: &str) -> Value {
     json!({ "games": games })
 }
 
-pub async fn pro(name: &str, region: &str) -> Option<(String, String, String, String)> {
+pub type Pro = (String, String, String, String);
+
+fn pro_named(p: &Value, name: &str) -> bool {
+    crate::text::fold(p["nickname"].as_str().unwrap_or_default()) == crate::text::fold(name)
+}
+
+pub async fn pros(name: &str, home: &str) -> Vec<Pro> {
+    let mut regions = vec![home.to_string()];
+    regions.extend(["euw", "kr", "na"].into_iter().filter(|r| *r != home).map(String::from));
+    let mut set = tokio::task::JoinSet::new();
+    for (i, region) in regions.into_iter().enumerate() {
+        let name = name.to_string();
+        set.spawn(async move { (i, pro(&name, &region).await) });
+    }
+    let mut found = set.join_all().await;
+    found.sort_by_key(|x| x.0);
+    let mut out: Vec<Pro> = vec![];
+    for p in found.into_iter().filter_map(|x| x.1) {
+        if out.iter().all(|o| (&o.0, &o.1) != (&p.0, &p.1)) {
+            out.push(p);
+        }
+    }
+    out
+}
+
+async fn pro(name: &str, region: &str) -> Option<Pro> {
     let v = ask("lol_get_pro_player_riot_id", json!({"player_name": name, "region": region, "return_suggestions": false})).await.ok()?;
-    let p = &v["data"]["player"];
+    let p = Some(&v["data"]["player"]).filter(|p| pro_named(p, name))?;
     let s = |v: &Value| v.as_str().unwrap_or_default().to_string();
     let team = s(&p["team"]["name"]);
     let label = if team.is_empty() { s(&p["nickname"]) } else { format!("{} · {team}", s(&p["nickname"])) };

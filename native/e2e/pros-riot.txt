@@ -1,0 +1,60 @@
+# Vrais joueurs connus, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:lol
+wait 2500
+type Rechercher|Caps
+wait 7000
+snap lol-Caps-liste
+key Return
+wait 7000
+expect Score Kairo
+expect G2 Caps
+snap lol-Caps
+type Rechercher|Canna
+wait 7000
+snap lol-Canna-liste
+key Return
+wait 7000
+expect Score Kairo
+snap lol-Canna
+type Rechercher|ShowMaker
+wait 7000
+snap lol-ShowMaker-liste
+key Return
+wait 7000
+expect Score Kairo
+snap lol-ShowMaker
+act game:valo
+wait 2500
+type Rechercher|Cryocells
+wait 6000
+snap valo-Cryocells-liste
+key Return
+wait 7000
+expect Score Kairo
+absent joueur caché
+absent Où tu touches
+snap valo-Cryocells
+type Rechercher|TenZ
+wait 6000
+snap valo-TenZ-liste
+key Return
+wait 7000
+expect Score Kairo
+snap valo-TenZ
+type Rechercher|aspas
+wait 6000
+snap valo-aspas-liste
+key Return
+wait 7000
+expect Score Kairo
+snap valo-aspas
+act game:tft
+wait 2500
+type Un pseudo|whyyoumadpro
+wait 6000
+snap tft-whyyoumadpro-liste
+key Return
+wait 7000
+expect Score Kairo
+snap tft-whyyoumadpro

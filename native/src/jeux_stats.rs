@@ -1368,10 +1368,20 @@ fn fields(v: &Value) -> Vec<(String, f64)> {
     out
 }
 
-const APEX_WORDS: [(&str, Tr); 14] = [("BR Kills", Tr("Kills", "Kills")), ("Kills", Tr("Kills", "Kills")), ("BR Damage", Tr("Dégâts", "Damage")), ("Damage", Tr("Dégâts", "Damage")), ("BR Wins", Tr("Victoires", "Wins")), ("Wins", Tr("Victoires", "Wins")), ("Games played", Tr("Parties", "Games")), ("Headshots", Tr("Tirs à la tête", "Headshots")), ("Top 3", Tr("Top 3", "Top 3")), ("Revives", Tr("Réanimations", "Revives")), ("Executions", Tr("Exécutions", "Executions")), ("KD", Tr("K/D", "K/D")), ("Arenas Kills", Tr("Kills en arène", "Arena kills")), ("Winning Kills", Tr("Kills gagnants", "Winning kills"))];
+const APEX_WORDS: [(&str, Tr); 9] = [("Kills", Tr("Kills", "Kills")), ("Damage", Tr("Dégâts", "Damage")), ("Wins", Tr("Victoires", "Wins")), ("Games played", Tr("Parties", "Games")), ("Headshots", Tr("Tirs à la tête", "Headshots")), ("Top 3", Tr("Top 3", "Top 3")), ("Revives", Tr("Réanimations", "Revives")), ("Executions", Tr("Exécutions", "Executions")), ("Winning Kills", Tr("Kills gagnants", "Winning kills"))];
 
-fn apex_word(name: &str) -> String {
-    APEX_WORDS.iter().find(|w| w.0.eq_ignore_ascii_case(name)).map(|w| w.1.to_string()).unwrap_or_else(|| name.to_string())
+fn apex_known(v: &Value) -> Vec<(&'static str, f64)> {
+    let mut l = fields(v);
+    l.sort_by_key(|x| !x.0.starts_with("Career "));
+    let mut out: Vec<(&'static str, f64)> = vec![];
+    for (name, n) in l {
+        let name = name.trim_start_matches("Career ").trim_start_matches("BR ");
+        let Some(word) = APEX_WORDS.iter().find(|w| w.0.eq_ignore_ascii_case(name)).map(|w| w.1.get()) else { continue };
+        if out.iter().all(|x| x.0 != word) {
+            out.push((word, n));
+        }
+    }
+    out
 }
 
 fn https(url: &str) -> String {
@@ -1396,28 +1406,18 @@ fn apex(out: &mut GsData, v: &Value) {
     let selected = v["realtime"]["selectedLegend"].as_str().unwrap_or(text(&v["legends"]["selected"]["LegendName"]));
     out.sub = ss(if selected.is_empty() { String::new() } else { tf!("Légende choisie : {selected}", "Selected legend: {selected}") });
     out.big = stat(fr(num(&g["level"]) as i64), tr!("Niveau", "Level"), 0);
-    let mut total = fields(&v["total"]);
-    total.retain(|x| x.1 >= 0.0);
-    let ratio = total.iter().find(|x| apex_word(&x.0) == "K/D").map(|x| x.1).filter(|x| *x > 0.0);
-    let points = Some(num(&r["rankScore"])).filter(|x| *x > 0.0);
-    let parts: Vec<f64> = ratio.map(|x| crate::score::part(x, 1.0)).into_iter().chain(points.map(|x| crate::score::part(x, 6000.0))).collect();
-    if !parts.is_empty() {
-        out.score = crate::score::badge(&parts);
+    let points = num(&r["rankScore"]);
+    if points > 0.0 {
+        out.score = crate::score::badge(&[crate::score::part(points, 9000.0)]);
     }
-    let mut seen: Vec<String> = vec![];
-    out.stats = ms(total.iter().filter_map(|(n, x)| {
-        let word = APEX_WORDS.iter().find(|w| w.0.eq_ignore_ascii_case(n))?.1.get();
-        if seen.iter().any(|s| s == word) {
-            return None;
-        }
-        seen.push(word.into());
-        Some(stat(if word == "K/D" { d2(*x) } else { fr(*x as i64) }, word, 0))
-    }).take(5).collect());
-    let mut legends: Vec<(f64, GsLine)> = v["legends"]["all"].as_object().into_iter().flatten().filter_map(|(name, l)| {
-        let f = fields(l);
-        let main = f.iter().find(|x| apex_word(&x.0) == "Kills").or(f.first())?;
-        let rest = f.iter().filter(|x| x.0 != main.0).take(3).map(|x| format!("{} {}", apex_word(&x.0), fr(x.1 as i64))).collect::<Vec<_>>().join(", ");
-        Some((main.1, GsLine { icon: ss(https(text(&l["ImgAssets"]["icon"]))), title: ss(name), sub: ss(rest), value: ss(fr(main.1 as i64)), note: ss(apex_word(&main.0)), ..Default::default() }))
+    out.stats = ms(apex_known(&v["total"]).into_iter().take(5).map(|(word, n)| stat(fr(n as i64), word, 0)).collect());
+    let mut legends: Vec<(f64, GsLine)> = v["legends"]["all"].as_object().into_iter().flatten().filter(|x| x.0 != "Global").filter_map(|(name, l)| {
+        let f = apex_known(l);
+        let kills = tr!("Kills", "Kills");
+        let main = f.iter().find(|x| x.0 == kills).or(f.first())?;
+        let rest = f.iter().filter(|x| x.0 != main.0).take(3).map(|x| format!("{} {}", x.0, fr(x.1 as i64))).collect::<Vec<_>>().join(", ");
+        let order = if main.0 == kills { 1e12 + main.1 } else { main.1 };
+        Some((order, GsLine { icon: ss(https(text(&l["ImgAssets"]["icon"]))), title: ss(name), sub: ss(rest), value: ss(fr(main.1 as i64)), note: ss(main.0), ..Default::default() }))
     }).collect();
     legends.sort_by(|x, y| y.0.total_cmp(&x.0));
     if !legends.is_empty() {
@@ -1592,8 +1592,8 @@ fn counter_strike(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, games: &[P
     } else {
         let (kills, deaths) = (at("total_kills"), at("total_deaths").max(1.0));
         out.sub = ss(match time {
-            Some((all, two)) => tf!("{} heures de jeu, dont {} ces 2 semaines", "{} hours played, including {} these 2 weeks", fr(all as i64), d1(two)),
-            None => tf!("{} manches jouées", "{} rounds played", fr(at("total_rounds_played") as i64)),
+            Some((all, two)) if all >= 1.0 => tf!("{} heures de jeu, dont {} ces 2 semaines", "{} hours played, including {} these 2 weeks", fr(all as i64), d1(two)),
+            _ => tf!("{} manches jouées", "{} rounds played", fr(at("total_rounds_played") as i64)),
         });
         let sane = cs_sane(&n);
         let mut stats = vec![stat(pct0(at("total_kills_headshot") / kills.max(1.0)), tr!("Tirs à la tête", "Headshots"), 0), stat(pct0(at("total_shots_hit") / at("total_shots_fired").max(1.0)), tr!("Précision", "Accuracy"), 0), stat(fr(at("total_mvps") as i64), "MVP", 0)];
@@ -1730,7 +1730,7 @@ pub fn banner(game: &str) -> String {
 fn build(st: &StatsState) -> GsData {
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();
     let game = st.game.as_str();
-    let mut out = GsData { title: ss(if st.other.is_some() { tr!("Stats du joueur", "Player stats") } else { tr!("Mes stats", "My stats") }), banner: ss(banner(game)), error: ss(if st.edit { "" } else { st.err.as_str() }), ..Default::default() };
+    let mut out = GsData { guest: st.other.is_some(), title: ss(if st.other.is_some() { tr!("Stats du joueur", "Player stats") } else { tr!("Mes stats", "My stats") }), banner: ss(banner(game)), error: ss(if st.edit { "" } else { st.err.as_str() }), ..Default::default() };
     let steam = get("steam");
     out.name = ss(steam["name"].as_str().unwrap_or(match game {
         "fortnite" => "Fortnite",
@@ -1765,7 +1765,7 @@ fn build(st: &StatsState) -> GsData {
         "wot" => crate::wot::stats(&mut out, &get("joueur")),
         "osu" => crate::osu::stats(&mut out, &get("joueur")),
         "wow" => crate::wow::stats(&mut out, &get("joueur")),
-        "minecraft" => crate::minecraft::stats(&mut out, &get),
+        "minecraft" => crate::minecraft::stats(&mut out, &get, st.other.is_none()),
         "tetrio" => crate::tetrio::stats(&mut out, &get),
         "echecs" => crate::echecs::stats(&mut out, &get("joueur"), &st.account().plat, st.other.is_none()),
         "apex" => apex(&mut out, &get("joueur")),
@@ -2018,6 +2018,8 @@ mod tests {
         assert_eq!((out.rank.as_str(), out.stats.row_count(), out.left.row_data(0).unwrap().lines.row_count()), ("Or 2", 1, 1));
         assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!(out.left.row_data(0).unwrap().lines.row_data(0).unwrap().icon, "https://x/i.png");
+        let total = json!({"career_kills": {"name": "Career Kills", "value": 5166}, "specialEvent_kills": {"name": "BR Kills", "value": 6000}, "kd": {"name": "KD", "value": "5.91"}, "games_played": {"name": "BR Games played", "value": 304}});
+        assert_eq!(apex_known(&total), vec![("Kills", 5166.0), ("Parties", 304.0)]);
     }
 
     #[test]

@@ -33,7 +33,7 @@ fn local_saves() -> Vec<(String, i64)> {
     out
 }
 
-pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
+pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>, mine: bool) {
     let p = get("joueur");
     let ver = get("versions");
     let id = text(&p["id"]);
@@ -49,12 +49,15 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
     let latest = text(&ver["latest"]["release"]);
     let snap = text(&ver["latest"]["snapshot"]);
     out.sub = ss(if latest.is_empty() { String::new() } else { tf!("Dernière version : {latest}", "Latest version: {latest}") });
-    let saves = if crate::net::faked() { vec![] } else { local_saves() };
-    out.big = stat(saves.len().to_string(), tr!("Mondes locaux", "Local worlds"), 0);
-    out.stats = ms(vec![
-        stat(if latest.is_empty() { "–" } else { latest }, tr!("Version stable", "Release"), 0),
-        stat(if snap.is_empty() { "–" } else { snap }, "Snapshot", 0),
-    ]);
+    let saves = if crate::net::faked() || !mine { vec![] } else { local_saves() };
+    if mine {
+        out.big = stat(saves.len().to_string(), tr!("Mondes locaux", "Local worlds"), 0);
+    }
+    let mut versions = vec![stat(if latest.is_empty() { "–" } else { latest }, tr!("Version stable", "Release"), 0)];
+    if !snap.is_empty() && snap != latest {
+        versions.push(stat(snap, "Snapshot", 0));
+    }
+    out.stats = ms(versions);
     let mut right = vec![];
     if !saves.is_empty() {
         right.push(GsList {
@@ -88,7 +91,7 @@ mod tests {
         assert!(valid("Notch") && valid("Rub_19") && !valid("a") && !valid("a/b"));
         let mut out = GsData::default();
         let get = |k: &str| Arc::new(if k == "joueur" { json!({"id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch"}) } else { json!({"latest": {"release": "1.21.4", "snapshot": "25w02a"}}) });
-        stats(&mut out, &get);
+        stats(&mut out, &get, true);
         assert_eq!((out.name.as_str(), out.stats.row_count()), ("Notch", 2));
         use slint::Model;
         assert_eq!(out.stats.row_data(0).unwrap().value.as_str(), "1.21.4");

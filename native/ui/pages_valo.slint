@@ -529,7 +529,7 @@ export component VProfileView inherits Rectangle {
                         VerticalLayout {
                             padding: 16px;
                             spacing: 12px;
-                            CardTitle { text: @tr("Où tu touches"); }
+                            CardTitle { text: Data.vprofile.own ? @tr("Où tu touches") : @tr("Zones touchées"); }
                             HorizontalLayout {
                                 spacing: 26px;
                                 padding-left: 14px;

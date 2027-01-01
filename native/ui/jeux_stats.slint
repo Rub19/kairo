@@ -433,7 +433,7 @@ export component GameStatsView inherits Rectangle {
         VerticalLayout {
             spacing: 16px;
             Head { }
-            if Data.wrap-year != "" && Data.view != "semaine" && Data.view != "defis" && Data.view != "matchs": WrapBanner { here: Data.wrap-here; game: Data.game; }
+            if Data.wrap-year != "" && !Data.gs.guest && Data.view != "semaine" && Data.view != "defis" && Data.view != "matchs": WrapBanner { here: Data.wrap-here; game: Data.game; }
             if Data.gs.tabs.length > 0: HorizontalLayout {
                 alignment: start;
                 spacing: 8px;
@@ -455,9 +455,14 @@ export component GameStatsView inherits Rectangle {
             if Data.gs.tip-title != "": Tip { }
             if Data.gs.setup: Setup { room: root.room; }
             if Data.gs.loading: Skeleton { rows: 5; row-height: 72px; }
-            if Data.gs.modes.length > 0: HorizontalLayout {
+            if Data.gs.modes.length > 0 && Data.gs.modes.length <= 4: HorizontalLayout {
                 spacing: 14px;
                 for m[i] in Data.gs.modes: ModeCard { m: m; first: i == 0; preferred-width: 200px; min-width: 0px; horizontal-stretch: i == 0 ? 1.4 : 1; }
+            }
+            if Data.gs.modes.length > 4: Rectangle {
+                property <length> card: (root.room - 28px) / 3;
+                height: ceil(Data.gs.modes.length / 3) * 186px - 14px;
+                for m[i] in Data.gs.modes: ModeCard { m: m; first: i == 0; x: mod(i, 3) * (parent.card + 14px); y: floor(i / 3) * 186px; width: parent.card; }
             }
             HorizontalLayout {
                 spacing: root.lone ? 0px : 16px;

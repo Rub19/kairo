@@ -223,10 +223,11 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
             let list = |region: String| {
                 let name = name.trim().to_string();
                 async move {
-                    let v = read(&format!("https://lol-api-summoner.op.gg/api/v3/{region}/summoners"), &[("riot_id", name.as_str())]).await;
+                    let v = summoners(&region, &name).await;
                     (region, v)
                 }
             };
+            let mut unranked: Vec<Found> = vec![];
             let known = async {
                 if game == "valo" {
                     let q = fold(name.trim());
@@ -236,7 +237,20 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
                 if !tag.is_empty() {
                     return vec![];
                 }
-                crate::public::pro(name.trim(), &home).await.map(|(n, t, label, r)| found(format!("riot:{r}:{n}#{t}"), &n, &t, label, "")).into_iter().collect()
+                let mut set = tokio::task::JoinSet::new();
+                for (i, (n, t, label, r)) in crate::public::pros(name.trim(), &home).await.into_iter().enumerate() {
+                    set.spawn(async move {
+                        let v = summoners(&r, &n).await;
+                        let hit = rows(&v["data"]).find(|p| fold(text(&p["game_name"])) == fold(&n) && fold(text(&p["tagline"])) == fold(&t)).cloned().unwrap_or(Value::Null);
+                        let tier = text(&hit["solo_tier_info"]["tier"]);
+                        let sub = if tier.is_empty() { format!("{label} · {}", r.to_uppercase()) } else { format!("{label} · {} · {}", r.to_uppercase(), crate::lol::title_tier(tier)) };
+                        (power(&hit), i, found(format!("riot:{r}:{n}#{t}"), &n, &t, sub, text(&hit["profile_image_url"])))
+                    });
+                }
+                let mut l = set.join_all().await;
+                l.sort_by_key(|x| (std::cmp::Reverse(x.0), x.1));
+                unranked = l.iter().filter(|x| x.0 == 0).map(|x| x.2.clone()).collect();
+                l.into_iter().filter(|x| x.0 > 0).map(|x| x.2).collect()
             };
             if game == "valo" {
                 let word = [("keyword", q)];
@@ -274,9 +288,24 @@ async fn fetch(game: &str, q: &str) -> Vec<Found> {
                     add(&mut out, riot(&v, game, &region, tag.trim()).into_iter().take(3).collect());
                 }
             }
+            out.truncate(7);
+            add(&mut out, unranked);
             out.truncate(8);
             out
         }
+    }
+}
+
+async fn summoners(region: &str, name: &str) -> Value {
+    read(&format!("https://lol-api-summoner.op.gg/api/v3/{region}/summoners"), &[("riot_id", name)]).await
+}
+
+fn power(p: &Value) -> i64 {
+    let s = &p["solo_tier_info"];
+    let n = |k: &str| s[k].as_i64().unwrap_or(0);
+    match crate::lol::tier_index(text(&s["tier"])) {
+        -1 => 0,
+        t => (t + 1) * 100_000 + (4 - n("division")).max(0) * 1000 + n("lp"),
     }
 }
 
@@ -316,7 +345,9 @@ fn card_url(id: &str) -> String {
 }
 
 fn valorant(v: &Value, rank: impl Fn(i64) -> String) -> Vec<Found> {
-    rows(v)
+    let mut l: Vec<&Value> = rows(v).collect();
+    l.sort_by_key(|p| std::cmp::Reverse(p["competitiveTier"].as_i64().filter(|t| *t > 2).unwrap_or(0)));
+    l.into_iter()
         .filter_map(|p| Some((p["gameName"].as_str().filter(|n| !n.is_empty())?, p["tagLine"].as_str().filter(|n| !n.is_empty())?, p)))
         .map(|(name, tag, p)| {
             let tier = p["competitiveTier"].as_i64().filter(|t| *t > 2).map(&rank).unwrap_or_default();
@@ -328,7 +359,11 @@ fn valorant(v: &Value, rank: impl Fn(i64) -> String) -> Vec<Found> {
 }
 
 fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
-    rows(&v["data"])
+    let mut l: Vec<&Value> = rows(&v["data"]).collect();
+    if game == "lol" {
+        l.sort_by_key(|p| std::cmp::Reverse(power(p)));
+    }
+    l.into_iter()
         .filter_map(|p| Some((p["game_name"].as_str().filter(|n| !n.is_empty())?, p["tagline"].as_str().filter(|n| !n.is_empty())?, p)))
         .filter(|x| fold(x.1).starts_with(&fold(tag)))
         .map(|(name, mark, p)| {
@@ -350,6 +385,12 @@ fn riot(v: &Value, game: &str, region: &str, tag: &str) -> Vec<Found> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranked_accounts_come_first() {
+        let v = json!({"data": [{"game_name": "Canna", "tagline": "1", "level": 78}, {"game_name": "Canna", "tagline": "2", "solo_tier_info": {"tier": "PLATINUM", "division": 1, "lp": 76}}, {"game_name": "Canna", "tagline": "3", "solo_tier_info": {"tier": "MASTER", "division": 1, "lp": 187}}]});
+        assert_eq!(riot(&v, "lol", "euw", "").iter().map(|f| f.opt.tag.to_string()).collect::<Vec<_>>(), ["3", "2", "1"]);
+    }
 
     #[test]
     fn valorant_players_show_their_card() {

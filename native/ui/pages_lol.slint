@@ -591,7 +591,7 @@ export component ProfilePage inherits Rectangle {
                                 value: Data.profile.wr;
                                 thick: 6px;
                                 fill: Theme.teal;
-                                track: Theme.loss;
+                                track: Data.profile.form-strip.length > 0 || Data.profile.wr > 0 ? Theme.loss : Theme.panel2;
                             }
                             Small { text: Data.profile.wr-text; }
                             if Data.profile.form-line != "": Text {

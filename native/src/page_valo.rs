@@ -626,7 +626,7 @@ fn day_heads(st: &ValoState, d: &VD) -> HashMap<String, VDayHead> {
                 hs: ss(format!("{} HS", pct(t.hs / t.g))),
                 rr: ss(if rr.is_empty() { String::new() } else { format!("{} RR", signed(sum)) }),
                 rr_tone: good(sum >= 0),
-                agents: ms(group(&list, &st.who, |_, p| p.character_id.to_lowercase()).into_iter().take(5).map(|(k, x)| VDayAgent { icon: ss(agent_icon(d, &k)), text: ss(x.record()) }).collect()),
+                agents: ms(group(&list, &st.who, |_, p| p.character_id.to_lowercase()).into_iter().take(3).map(|(k, x)| VDayAgent { icon: ss(agent_icon(d, &k)), text: ss(x.record()) }).collect()),
             };
             (id, head)
         })
@@ -700,10 +700,10 @@ fn v_row(a: &App, id: &str, d: &VD) -> VRowV {
         let (name, _) = name_of(a, &x.subject, &x.game_name, &x.tag_line);
         if name.is_empty() && (m.lite.is_some() || st.names.contains_key(&x.subject)) {
             let agent = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.clone()).unwrap_or_default();
-            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(hidden_label(&agent)), me: &x.subject == who, mate: false, route: ss("") };
+            return PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if agent.is_empty() { hidden_label("") } else { agent }), me: &x.subject == who, mate: false, route: ss("") };
         }
         let ag = d.agents.get(&x.character_id.to_lowercase()).map(|y| y.name.as_str()).unwrap_or_default();
-        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if name.is_empty() { hidden_label(ag) } else { name }), me: &x.subject == who, mate: teamed(x, p), route: ss(format!("v-profil/{}", x.subject)) }
+        PlayerChip { icon: ss(agent_icon(d, &x.character_id)), name: ss(if !name.is_empty() { name } else if ag.is_empty() { hidden_label("") } else { ag.to_string() }), me: &x.subject == who, mate: teamed(x, p), route: ss(format!("v-profil/{}", x.subject)) }
     };
     let team1: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id == p.team_id).take(5).map(chip).collect();
     let team2: Vec<PlayerChip> = m.players.iter().filter(|x| x.team_id != p.team_id).take(5).map(chip).collect();

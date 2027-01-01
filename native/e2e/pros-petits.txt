@@ -1,0 +1,92 @@
+# Vrais joueurs connus, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:echecs
+wait 2500
+type Un pseudo|nihalsarin
+wait 4000
+snap echecs-nihalsarin-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap echecs-nihalsarin
+type Un pseudo|Yarebore
+wait 4000
+snap echecs-Yarebore-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap echecs-Yarebore
+act game:tetrio
+wait 2500
+type Un pseudo|vexsery
+wait 1000
+snap tetrio-vexsery-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap tetrio-vexsery
+type Un pseudo|westl
+wait 1000
+snap tetrio-westl-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap tetrio-westl
+act game:osu
+wait 2500
+type Un pseudo|mrekk
+wait 1000
+snap osu-mrekk-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+expect Note A
+snap osu-mrekk
+type Un pseudo|WhiteCat
+wait 1000
+snap osu-WhiteCat-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap osu-WhiteCat
+act game:wot
+wait 2500
+type Un pseudo|Jove
+wait 1000
+snap wot-Jove-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap wot-Jove
+act game:wow
+wait 2500
+type Un pseudo|Tarren Mill-Asmon
+wait 1000
+snap wow-Tarren-Mill-Asmon-liste
+key Return
+wait 7000
+expect Asmon
+snap wow-Tarren-Mill-Asmon
+act game:minecraft
+wait 2500
+type Un pseudo|Notch
+wait 1000
+snap minecraft-Notch-liste
+key Return
+wait 7000
+absent Mondes locaux
+snap minecraft-Notch
+type Un pseudo|Dream
+wait 1000
+snap minecraft-Dream-liste
+key Return
+wait 7000
+expect Dream
+snap minecraft-Dream

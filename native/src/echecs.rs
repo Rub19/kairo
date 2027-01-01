@@ -213,7 +213,11 @@ pub fn stats(out: &mut GsData, v: &Value, site: &str, mine: bool) {
     out.big = stat(fr(int(&main["rating"])), tf!("Classement {}", "{} rating", speed(main["mode"].as_str().unwrap_or_default())), 0);
     if total > 0 {
         let wr = win as f64 / total as f64;
-        out.score = crate::score::badge(&[crate::score::part(int(&main["rating"]) as f64, if site == "lichess" { 1500.0 } else { 1000.0 }), (win as f64 + draw as f64 / 2.0) / total as f64 * 100.0]);
+        let mut parts = vec![crate::score::part(int(&main["rating"]) as f64, if site == "lichess" { 1500.0 } else { 1000.0 })];
+        if total >= 30 {
+            parts.push((win as f64 + draw as f64 / 2.0) / total as f64 * 100.0);
+        }
+        out.score = crate::score::badge(&parts);
         out.stats = ms(vec![stat(pct0(wr), tr!("Victoires", "Wins"), good(win >= loss)), stat(pct0(draw as f64 / total as f64), tr!("Nulles", "Draws"), 0), stat(pct0(loss as f64 / total as f64), tr!("Défaites", "Losses"), 0)]);
     }
     out.modes = ms(modes

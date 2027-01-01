@@ -1,0 +1,67 @@
+# Vrais joueurs connus, sans données d'essai (KAIRO_FAKE vide)
+wait 2500
+act game:apex
+wait 2500
+type Un pseudo|Unlucky
+wait 1500
+snap apex-Unlucky-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+expect 5 166
+absent K/D
+snap apex-Unlucky
+act game:fortnite
+wait 2500
+type Un pseudo|Bugha
+wait 1500
+snap fortnite-Bugha-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+expect Reload
+snap fortnite-Bugha
+type Un pseudo|Peterbot
+wait 1500
+snap fortnite-Peterbot-liste
+key Return
+wait 7000
+expect Joueur introuvable
+snap fortnite-Peterbot
+type Un pseudo|MrSavage
+wait 1500
+snap fortnite-MrSavage-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap fortnite-MrSavage
+act game:rivals
+wait 2500
+type Un pseudo|Necros
+wait 1500
+snap rivals-Necros-liste
+key Return
+wait 7000
+expect Profil privé
+snap rivals-Necros
+act game:pubg
+wait 2500
+type Un pseudo|TGLTN
+wait 1500
+snap pubg-TGLTN-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap pubg-TGLTN
+type Un pseudo|chocoTaco
+wait 1500
+snap pubg-chocoTaco-liste
+key Return
+wait 7000
+expect Score Kairo
+absent Ton Wrapped 2026
+snap pubg-chocoTaco

@@ -1053,6 +1053,9 @@ msgstr "Overlay in VALORANT"
 msgid "Où tu as touché"
 msgstr "Where you hit"
 
+msgid "Zones touchées"
+msgstr "Where the shots land"
+
 msgid "Où tu touches"
 msgstr "Where you hit"
 
@@ -1521,8 +1524,8 @@ msgstr "Your best champions"
 msgid "Tes parties"
 msgstr "Your games"
 
-msgid "Tes parties récentes s'afficheront ici."
-msgstr "Your recent games will show up here."
+msgid "Les parties récentes s'afficheront ici."
+msgstr "Recent games will show up here."
 
 msgid "Tes records"
 msgstr "Your records"
