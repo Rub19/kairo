@@ -11,6 +11,12 @@ Dernière mise à jour : 1 janvier 2027.
 - **Outils annoncés en 0.10.0 mais reliés à rien** : `lol_tft_tools.rs`, `social_tools.rs`, `jeux_tools.rs`, `share_card.rs` et `sync_bundle.rs` retirés (encore dans l'historique Git, commit `026c0fe`). La « sync chiffrée » utilisait un mot de passe écrit dans le code et ne restaurait rien. Notes de version corrigées.
 - **Refaits avec de vraies données** : classe Call of Duty au hasard, distinctions sur l'accueil VALORANT, XP de la dernière partie dans Objectifs, copie de la page ouverte en image.
 - **Bugs corrigés** : bouton « Mini fenêtre » de League cassé par le mode compact, commandes de la recherche sans effet, heure de synchro des comptes inventée au démarrage, Ctrl+Maj+S et Ctrl+Maj+M pris à tous les logiciels.
+- **Toutes les pages ouvertes et regardées** : parcours `native/e2e/vue-*.txt` (une photo par page, 7 fichiers, chaque jeu et les réglages). Corrigés : textes coupés (accueil VALORANT, objectifs, armes Call of Duty), bouton qui dépassait sur l'échiquier, vide sur Dota 2, carte Fortnite sans message de chargement, consigne WoW illisible, 9 textes sans traduction anglaise.
+- **Infos fausses retirées** : le conseil « Éco prochaine manche » utilisait toujours 1900 crédits ; l'alerte de souhait VALORANT s'affichait sans souhait ; les textes des Team-ups Marvel Rivals étaient traduits mot à mot, ils restent en anglais officiel.
+- **Alertes Windows** (`native/src/notify.rs`) : Kairo s'enregistre auprès de Windows, sinon rien ne s'affichait.
+- **Score Kairo** (`native/src/score.rs`) ajouté à Call of Duty, Apex Legends, échecs, TETR.IO, Slay the Spire 2, osu! et World of Tanks. Pas de score pour WoW et Minecraft : pas de résultats de parties. Les valeurs de référence sont des estimations, à ajuster avec de vrais joueurs.
+- **Compiler sans remplir le disque** : `cargo rustc -j 1 --features e2e -- -C codegen-units=256` demande moins de mémoire que `cargo build`, qui a échoué sur ce PC avec 21 Go libres.
+- **À essayer pour de vrai** : un vrai fichier Activision, la détection de Black Ops 7 et Modern Warfare 4, une alerte Windows.
 
 ### 30 décembre 2026 (lot 17 — 0.8.5 : file League Discord, chronologie solde, helpers VALORANT + iOS final)
 - **Kairo Desktop `0.8.5`** :
