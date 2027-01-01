@@ -278,6 +278,7 @@ fn valid_key(key: &str) -> bool {
     (8..=200).contains(&key.len()) && key.bytes().all(|b| b.is_ascii_graphic())
 }
 
+#[derive(Clone)]
 enum Job {
     Keep(String),
     Json(reqwest::Url, Option<(&'static str, String)>),
@@ -511,6 +512,10 @@ async fn run(job: Job) -> Result<Value, String> {
     }
 }
 
+fn passing(e: &str) -> bool {
+    matches!(e.split(' ').next().unwrap_or_default(), "500" | "502" | "503" | "504" | "520" | "522" | "524")
+}
+
 fn explain(game: &str, e: &str) -> String {
     match e.split(' ').next().unwrap_or_default() {
         "401" => tr!("Le service des stats a refusé l'accès. Réessaie plus tard.", "The stats service refused access. Try again later.").into(),
@@ -578,7 +583,14 @@ fn load(a: &mut App) {
         for s in list {
             set.spawn(async move {
                 let own = !matches!(s.job, Job::Keep(_) | Job::Heroes);
-                let got = run(s.job).await;
+                let mut got = run(s.job.clone()).await;
+                for wait in [2, 5] {
+                    if !s.must || !got.as_ref().is_err_and(|e| passing(e)) {
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                    got = run(s.job.clone()).await;
+                }
                 if let (true, Ok(v)) = (own, &got) {
                     let (path, v) = (crate::images::disk(&s.disk), v.clone());
                     let _ = tokio::task::spawn_blocking(move || crate::net::write_json(&path, &v)).await;
@@ -2007,6 +2019,11 @@ mod tests {
         let mut out = GsData::default();
         fortnite(&mut out, &json!({"data": {"account": {"name": "Joueur"}, "battlePass": {"level": 42}, "stats": {"all": {"overall": m, "solo": m, "duo": null}, "gamepad": {"overall": m}, "touch": null}}}), "");
         assert_eq!((out.name.as_str(), out.rank.as_str(), out.big.value.as_str(), out.modes.row_count(), out.left.row_count()), ("Joueur", "Niveau 42", "10", 1, 1));
+    }
+
+    #[test]
+    fn only_passing_failures_are_tried_again() {
+        assert!(passing("502 Bad Gateway") && passing("503") && !passing("501") && !passing("404 Not Found") && !passing("429") && !passing("format"));
     }
 
     #[test]

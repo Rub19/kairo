@@ -47,6 +47,13 @@ key Return
 wait 7000
 expect Profil privé
 snap rivals-Necros
+type Un pseudo|Shroud
+wait 1500
+key Return
+wait 9000
+absent Stats indisponibles
+expect Shroud
+snap rivals-Shroud
 act game:pubg
 wait 2500
 type Un pseudo|TGLTN

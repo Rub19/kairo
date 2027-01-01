@@ -104,8 +104,19 @@ const STEAM = "https://api.steampowered.com/";
 const NAME = /^[^\p{C}]{1,64}$/u;
 
 const TRACKER = "https://api.rivalstracker.com/api/";
-async function tracker(path, body) {
-  const r = await fetch(TRACKER + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { "content-type": "application/json", "user-agent": "Kairo" }, redirect: "manual", signal: AbortSignal.timeout(20000) });
+async function tracker(path, body, tries = 2) {
+  const again = async (e) => {
+    if (tries < 1) throw e;
+    await new Promise((ok) => setTimeout(ok, 700));
+    return tracker(path, body, tries - 1);
+  };
+  let r;
+  try {
+    r = await fetch(TRACKER + path, { method: body ? "POST" : "GET", body: body && JSON.stringify(body), headers: { "content-type": "application/json", "user-agent": "Kairo" }, redirect: "manual", signal: AbortSignal.timeout(8000) });
+  } catch {
+    return again(new Up(504));
+  }
+  if (r.status >= 500) return again(new Up(502));
   if (!r.ok) throw new Up([404, 429].includes(r.status) ? r.status : 502);
   return r.json();
 }

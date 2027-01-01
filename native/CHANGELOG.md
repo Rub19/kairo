@@ -9,7 +9,7 @@ Nouvelle page « Mes stats » pour Call of Duty. Activision ne donne pas les sta
 Ta note sur 100 arrive sur Call of Duty, Apex Legends, les échecs, TETR.IO, Slay the Spire 2, osu! et World of Tanks. Elle est calculée avec tes propres chiffres. World of Warcraft et Minecraft n'en ont pas : ils ne donnent pas de résultats de parties.
 
 ### Essayé avec de vrais joueurs
-Pour un pro de League, Kairo ouvre maintenant son compte classé, et les comptes les mieux classés passent en premier. Apex montre les totaux de toute la carrière, et ne montre plus un K/D faux. Les modes Fortnite sont lisibles même quand il y en a six. Les pages des autres joueurs ne parlent plus de toi.
+Pour un pro de League, Kairo ouvre maintenant son compte classé, et les comptes les mieux classés passent en premier. Apex montre les totaux de toute la carrière, et ne montre plus un K/D faux. Les modes Fortnite sont lisibles même quand il y en a six. Les pages des autres joueurs ne parlent plus de toi. Si un site de stats a une coupure passagère, Kairo réessaie tout seul.
 
 ### Chaque Call of Duty reconnu
 <!-- w-accueil -->
