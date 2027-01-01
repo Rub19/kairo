@@ -1677,6 +1677,7 @@ pub fn action(a: &mut App, key: &str) -> bool {
             }
             "share" => share_image(a),
             "page-copy" => {
+                use slint::ComponentHandle;
                 let done = a.ui.window().take_snapshot().map_err(|e| e.to_string()).and_then(|b| copy_rgba(b.width() as usize, b.height() as usize, b.as_bytes()));
                 a.toast(done.map_or_else(|e| tf!("Image impossible : {e}", "Image failed: {e}"), |_| tr!("Image copiée, colle-la sur Discord", "Image copied, paste it on Discord").into()));
             }

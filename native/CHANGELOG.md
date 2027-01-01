@@ -14,7 +14,7 @@ Le bouton « Au hasard » dans Mes classes tire une classe parmi les armes, atou
 
 ### Mini fenêtre, raccourcis et recherche corrigés
 <!-- profil -->
-La mini fenêtre de session League s'ouvre à nouveau, avec le bouton ou Ctrl+Maj+M dans Kairo. Ctrl+Maj+S lance le vrai minuteur du Spike, seulement pendant une partie de VALORANT : le raccourci ne gêne plus les autres logiciels. Les commandes de la recherche qui ne faisaient rien marchent, et « Copier cette page en image » met la page ouverte dans le presse-papier.
+La mini fenêtre de session League s'ouvre à nouveau, avec le bouton ou Ctrl+Maj+M dans Kairo. Ctrl+Maj+S lance le vrai minuteur du Spike, seulement pendant une partie de VALORANT : le raccourci ne gêne plus les autres logiciels. Les alertes Windows s'affichent au nom de Kairo. Les commandes de la recherche qui ne faisaient rien marchent, et « Copier cette page en image » met la page ouverte dans le presse-papier.
 
 ### Distinctions et XP VALORANT affichées
 <!-- v-accueil -->

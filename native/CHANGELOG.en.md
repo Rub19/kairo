@@ -14,7 +14,7 @@ The “Random” button in My classes picks a class from the weapons, perks and 
 
 ### Mini window, shortcuts and search fixed
 <!-- profil -->
-The League session mini window opens again, with its button or Ctrl+Shift+M inside Kairo. Ctrl+Shift+S starts the real Spike timer, only during a VALORANT game: the shortcut no longer gets in the way of other software. Search commands that did nothing now work, and “Copy this page as an image” puts the open page in your clipboard.
+The League session mini window opens again, with its button or Ctrl+Shift+M inside Kairo. Ctrl+Shift+S starts the real Spike timer, only during a VALORANT game: the shortcut no longer gets in the way of other software. Windows alerts show up under the Kairo name. Search commands that did nothing now work, and “Copy this page as an image” puts the open page in your clipboard.
 
 ### VALORANT highlights and XP shown
 <!-- v-accueil -->

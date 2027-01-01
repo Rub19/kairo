@@ -7,6 +7,16 @@ use std::time::{Duration, Instant};
 static LAST: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
 const COOLDOWN: Duration = Duration::from_secs(60);
 
+fn register() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let root = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
+        if let Ok((k, _)) = root.create_subkey(r"Software\Classes\AppUserModelId\Kairo") {
+            let _ = k.set_value("DisplayName", &"Kairo");
+        }
+    });
+}
+
 fn escape(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('\'', "''").replace('\r', " ").replace('\n', " ")
 }
@@ -28,6 +38,7 @@ pub fn send(title: &str, body: &str) {
     if !allowed(title, Instant::now()) {
         return;
     }
+    register();
     let (t, b) = (escape(title), escape(body));
     let script = format!(
         "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] > $null; $x = New-Object Windows.Data.Xml.Dom.XmlDocument; $x.LoadXml('<toast><visual><binding template=\"ToastGeneric\"><text>{t}</text><text>{b}</text></binding></visual></toast>'); [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('Kairo').Show([Windows.UI.Notifications.ToastNotification]::new($x))"

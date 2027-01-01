@@ -1247,6 +1247,91 @@ pub fn kills_by_round(m: &VMatch, me: &str) -> Vec<(i64, usize, bool)> {
         .collect()
 }
 
+pub fn entry_duels(matches: &[&VMatch], me: &str) -> (usize, usize, usize, usize) {
+    let (mut atk_fk, mut atk_fd, mut def_fk, mut def_fd) = (0usize, 0usize, 0usize, 0usize);
+    for m in matches {
+        let Some(p) = m.players.iter().find(|p| p.subject == me) else { continue };
+        let half = half_of(&m.match_info.queue_id).unwrap_or(12);
+        let start_blue = p.team_id == "Blue";
+        for r in m.round_results.iter().flatten() {
+            let mut first: Option<(i64, &str, &str)> = None;
+            for ps in &r.player_stats {
+                if let Some(ks) = &ps.kills {
+                    for k in ks {
+                        if first.is_none_or(|f| k.round_time < f.0) {
+                            first = Some((k.round_time, k.killer.as_str(), k.victim.as_str()));
+                        }
+                    }
+                }
+            }
+            let Some((_, killer, victim)) = first else { continue };
+            let attacking = if (r.round_num as usize) < half { !start_blue } else { start_blue };
+            if killer == me {
+                if attacking { atk_fk += 1 } else { def_fk += 1 }
+            } else if victim == me {
+                if attacking { atk_fd += 1 } else { def_fd += 1 }
+            }
+        }
+    }
+    (atk_fk, atk_fd, def_fk, def_fd)
+}
+
+pub fn wins_to_goal(rr_now: i64, rr_goal: i64, avg_gain: i64) -> usize {
+    if rr_goal <= rr_now || avg_gain <= 0 {
+        return 0;
+    }
+    ((rr_goal - rr_now) as usize).div_ceil(avg_gain as usize)
+}
+
+pub fn session_recap(matches: &[&VMatch], me: &str) -> (usize, usize, usize, i64, i64, i64) {
+    let (mut wins, mut losses, mut kills, mut deaths, mut assists) = (0, 0, 0, 0, 0);
+    for m in matches {
+        let Some(p) = m.players.iter().find(|p| p.subject == me) else { continue };
+        if let Some(st) = &p.stats {
+            kills += st.kills;
+            deaths += st.deaths;
+            assists += st.assists;
+        }
+        if m.teams.iter().flatten().any(|t| t.team_id == p.team_id && t.won) {
+            wins += 1;
+        } else {
+            losses += 1;
+        }
+    }
+    (matches.len(), wins, losses, kills, deaths, assists)
+}
+
+pub fn v_economy(m: &VMatch, team: &str) -> Vec<(i64, &'static str)> {
+    let members: HashSet<&str> = m.players.iter().filter(|p| p.team_id == team).map(|p| p.subject.as_str()).collect();
+    let half = half_of(&m.match_info.queue_id);
+    m.round_results
+        .iter()
+        .flatten()
+        .map(|r| {
+            let v: i64 = match &r.player_economies {
+                Some(e) => e.iter().filter(|x| members.contains(x.subject.as_str())).map(|x| x.loadout_value).sum(),
+                None => r.player_stats.iter().filter(|p| members.contains(p.subject.as_str())).map(|p| p.economy.as_ref().map(|e| e.loadout_value).unwrap_or(0)).sum(),
+            };
+            let kind = if r.round_num == 0 || Some(r.round_num as usize) == half {
+                tr!("Pistolet", "Pistol")
+            } else if v < 5000 {
+                tr!("Éco", "Eco")
+            } else if v < 10000 {
+                tr!("Semi-éco", "Semi-eco")
+            } else if v < 20000 {
+                "Semi"
+            } else {
+                "Full"
+            };
+            (v, kind)
+        })
+        .collect()
+}
+
+pub fn hex_color(h: &str) -> slint::Color {
+    slint::Color::from_argb_encoded(0xff000000 | u32::from_str_radix(h, 16).unwrap_or(0xeef0f7))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
