@@ -754,6 +754,7 @@ export component AnalysesView inherits Rectangle {
                         if Data.an.share: Ghost { label: @tr("Copier l'image"); clicked => { Act.act("bande-copy"); } }
                         if Data.an.share: Ghost { label: @tr("Enregistrer l'image"); clicked => { Act.act("bande-save"); } }
                     }
+                    if Data.an.more-text != "": Small { text: Data.an.more-text; wrap: word-wrap; }
                     CardGrid { cards: Data.an.more; per: root.narrow ? 2 : 3; }
                 }
                 TablesView { }

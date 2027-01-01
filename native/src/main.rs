@@ -576,17 +576,6 @@ impl App {
         d.set_search_hint(ss(if tft || autre { tr!("Un pseudo", "A player") } else { tr!("Rechercher", "Search") }));
         let connected = if valo { self.vopen } else { self.phase.is_some() };
         d.set_client_on(connected);
-        d.set_client_text(ss(if valo {
-            if self.vopen {
-                tr!("VALORANT ouvert", "VALORANT open")
-            } else {
-                tr!("VALORANT fermé", "VALORANT closed")
-            }
-        } else if self.phase.is_none() {
-            tr!("Client fermé", "Client closed")
-        } else {
-            tr!("Connexion…", "Connecting…")
-        }));
         let acc = self.account();
         d.set_has_account(acc.is_some());
         if let Some((name, sub, pic, menu)) = acc {
