@@ -1,3 +1,80 @@
+## 0.10.2, 1 janvier 2027
+
+### Tes vraies stats Call of Duty
+Nouvelle page « Mes stats » pour Call of Duty. Activision ne donne pas les stats aux applications, mais t'envoie tes parties quand tu les demandes : choisis ce fichier dans Kairo et tu vois ton K/D, tes victoires, ta précision, tes cartes, tes armes, tes records et tes parties une par une, pour chaque Call of Duty du fichier. Rien ne quitte ton PC.
+
+### Chaque Call of Duty reconnu
+Kairo sait maintenant quel Call of Duty est ouvert, Black Ops 7 et Modern Warfare 4 compris, et ouvre sa page. Un jeu qui prépare seulement ses shaders en arrière-plan ne compte plus comme une partie.
+
+### Classe au hasard avec les vraies armes
+Le bouton « Au hasard » dans Mes classes tire une classe parmi les armes, atouts et équipements du jeu choisi. Tu peux ensuite la changer, l'enregistrer et partager son code.
+
+### Mini fenêtre, raccourcis et recherche corrigés
+La mini fenêtre de session League s'ouvre à nouveau, avec le bouton ou Ctrl+Maj+M dans Kairo. Ctrl+Maj+S lance le vrai minuteur du Spike, seulement pendant une partie de VALORANT : le raccourci ne gêne plus les autres logiciels. Les alertes Windows s'affichent au nom de Kairo. Les commandes de la recherche qui ne faisaient rien marchent, et « Copier cette page en image » met la page ouverte dans le presse-papier.
+
+### Distinctions et XP VALORANT affichées
+Ton profil montre tes MVP, tes parties à 20 éliminations, tes manches à 3 éliminations ou plus et tes aces. Les objectifs du compte détaillent l'XP de ta dernière partie.
+
+### Synchro des comptes plus honnête
+L'âge affiché à côté d'un compte correspond à sa vraie dernière synchro. L'export « sync chiffrée » est retiré : il ne protégeait pas vraiment le fichier et ne restaurait rien. Pour passer d'un PC à l'autre, utilise « Sauvegarder mes données ».
+
+## 0.10.1, 31 décembre 2026
+
+### Bannière VALORANT du compte en bas à gauche
+L'avatar du compte VALORANT en bas à gauche affiche maintenant automatiquement la bannière in-game équipée du compte actif (mémorisée par compte via le profil, la partie en direct et Mon compte → Équipement), même lorsque le jeu est fermé ou après changement de compte.
+
+## 0.10.0, 31 décembre 2026
+
+### Duels 5×5 et éliminations par manche
+Ajout de la matrice des duels 5×5 et des éliminations par manche sur les parties VALORANT, du raccourci Ctrl+Maj+O pour cacher ou remettre les overlays, et du surnom des comptes. Les autres outils annoncés ce jour-là n'étaient pas encore reliés à l'application : ils ont été retirés ou refaits dans la 0.10.2.
+
+## 0.9.1, 31 décembre 2026
+
+### Surnom de compte, synchro en direct et nouveaux indicateurs VALORANT
+Ajout d'une carte Surnom du compte dans Paramètres → Compte pour nommer le compte actif (ex. Main, Smurf, Duo), visible dans le menu en bas à gauche avec l'âge de la dernière synchronisation (désormais mis à jour automatiquement). Sur le profil VALORANT : affichage des FK/FD Attaque et Défense, estimation du nombre de victoires jusqu'au rang suivant et bilan K/D/A de la session du jour. Sur Mon compte VALORANT : valeur estimée en VP des skins possédés au prix observé en boutique et alerte de souhaits reliée à la boutique du jour.
+
+## 0.9.0, 31 décembre 2026
+
+### Multi-comptes, parties en direct à distance et pseudos cachés
+Chaque compte sauvegardé non actif affiche désormais un bouton × pour le retirer du menu en bas à gauche (LoL, TFT, VALORANT et autres jeux), la limite passe de 6 à 12 comptes, et chaque ligne peut afficher son surnom et l'âge de sa dernière synchro. Sur VALORANT, l'équipement est aussi mis en cache par puuid, les comptes connectés via Riot Web détectent la partie en direct même jeu fermé, et les joueurs cachés dans l'historique récupèrent leur pseudo en cache ou affichent Agent (joueur caché) au lieu de « … ».
+
+### Discord personnalisable, Ctrl+K rapide et mode économie batterie
+Paramètres → Discord permet maintenant d'afficher ou masquer séparément le rang, le score, la carte/file et le chronomètre (LoL et VALORANT). La recherche Ctrl+K propose des raccourcis directs (nouveautés, matchs pro, logo, données, discord, boutique VALORANT/Fortnite, groupe, semaine). Ajout du mode économie batterie dans Paramètres → Apparence → Animations et des helpers FK/FD attaque/défense, objectif RR, total VP possédés et détection des souhaits en boutique.
+
+## 0.8.10, 31 décembre 2026
+
+### Prévisualisation des logos, pastilles de couleur et données protégées
+Dans Paramètres → Apparence, le menu déroulant Logo de Kairo est remplacé par une grille visuelle des 7 logos C · Esport (plus un bouton Choisir une image), et la couleur principale devient une rangée de 8 pastilles cliquables. Dans Données, ajout d'un bouton Ouvrir pour le dossier de données local. Le nettoyage et la taille du cache d'images ignorent désormais les fichiers JSON hors ligne (amis, défis, collection, historique, pseudos cachés).
+
+## 0.8.9, 31 décembre 2026
+
+### Correctif clignotement bannière et photo de profil
+Correction d'un bug introduit en 0.8.6 : le nettoyage forcé du cache d'images (`trim_hard` et `trim_away` sur second écran) supprimait des images encore affichées à l'écran, provoquant un clignotement de la bannière de carte et de la photo de profil en partie. Les images visibles ne sont désormais jamais évincées tant que la fenêtre reste affichée.
+
+## 0.8.8, 30 décembre 2026
+
+### Nouveau logo Kairo Esport
+Nouveau logo K vectoriel angulaire et symétrique (coupes parallèles à 45°, liseré subtil) déployé sur toute l'application Windows, le site web, la barre des tâches, la zone de notification et les 6 variantes de couleur (Orange, Clair, Bleu, Violet, Vert, Noir et blanc).
+
+## 0.8.7, 30 décembre 2026
+
+### Refonte complète de la page Nouveautés
+La page Nouveautés a été entièrement redessinée pour plus de symétrie et de lisibilité : cartes pleine largeur parfaitement alignées, pastilles Nouveau / Amélioration / Correctif centrées sans texte coupé, filtre des jeux sur une ligne dédiée sans débordement, hero compact de 102 px, navigation Précédente / Suivante corrigée, indicateur Installée uniquement sur la version active et badges/logos corrigés (priorité au titre et logo Kairo uniforme).
+
+## 0.8.6, 30 décembre 2026
+
+### Nouvelle page Nouveautés
+La page Nouveautés fait peau neuve avec une timeline verticale de toutes les versions, une carte mise en avant pour la dernière mise à jour, une recherche instantanée, des filtres par catégorie (Nouveau, Amélioration, Correctif) et par jeu, des boutons Précédente / Suivante et une mise en page pleine largeur quand une version a peu de notes.
+
+### Correctif Matchs pro et cache serveur multi-jeux
+Remplacement des 5 cartes vides par un vrai sélecteur de jeu cliquable (LoL, CS2, VALORANT, Dota 2, Rocket League) avec logo, filtre ligues adapté en menu déroulant au-delà de 6 ligues et bordure en direct. Correctif du cache relais serveur qui mélangeait les jeux esport et autres routes filtrées.
+
+### Amis et Défis disponibles client fermé
+Kairo sauvegarde désormais localement ta liste d'amis Riot (League, TFT et VALORANT) ainsi que tes défis League : ils restent visibles hors ligne même quand le jeu est fermé, et les statuts en direct reprennent dès l'ouverture.
+
+### Mémoire et cache disque allégés
+Cache d'images mémoire divisé par deux (24 Mo, plafond dur 48 Mo), fonds larges limités à 1600 px, libération automatique à 8 Mo quand la fenêtre est minimisée ou en jeu, plafonds sur les caches internes League et OP.GG, et nettoyage automatique du cache disque au-delà de 200 Mo ou 30 jours.
+
 ## 0.8.5, 30 décembre 2026
 
 ### File League sur Discord, Chronologie du solde et helpers VALORANT

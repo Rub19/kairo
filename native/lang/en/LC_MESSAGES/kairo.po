@@ -2378,3 +2378,30 @@ msgstr "Remove this account"
 
 msgid "Au hasard"
 msgstr "Random"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Importer"
+msgstr "Import"
+
+msgid "Copier PGN"
+msgstr "Copy PGN"
+
+msgid "Ajoute un nom court (par exemple Main ou Smurf) pour reconnaître ce compte dans le menu en bas à gauche."
+msgstr "Add a short name (such as Main or Smurf) to spot this account in the bottom left menu."
+
+msgid "Effacer"
+msgstr "Clear"
+
+msgid "Ex. Main, Smurf, Duo…"
+msgstr "E.g. Main, Smurf, Duo…"
+
+msgid "Surnom du compte"
+msgstr "Account nickname"
+
+msgid "Spike 45 s"
+msgstr "Spike 45s"
+
+msgid "Planificateur Riot"
+msgstr "Riot planner"
