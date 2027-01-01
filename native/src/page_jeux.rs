@@ -948,7 +948,7 @@ pub fn render(a: &mut App) {
         return a.data().set_jeux(out);
     }
     if crate::achats::is(&st.view) {
-        let out = crate::achats::page(a, &st.cat, st.wait, &st.err);
+        let out = crate::achats::page(&st.cat, st.wait, &st.err);
         return a.data().set_jeux(out);
     }
     let get = |k: &str| st.data.get(k).cloned().unwrap_or_default();

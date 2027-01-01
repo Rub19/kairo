@@ -104,7 +104,7 @@ fn totals(l: &[Paid]) -> Vec<(String, f64)> {
     all.into_iter().collect()
 }
 
-pub fn page(a: &App, cat: &str, busy: bool, err: &str) -> JeuxData {
+pub fn page(cat: &str, busy: bool, err: &str) -> JeuxData {
     let mut out = JeuxData { title: ss(tr!("Achats", "Purchases")), ..Default::default() };
     let Some(me) = who().filter(|_| !crate::offscreen() || crate::net::faked()).or_else(|| crate::net::faked().then(Default::default)) else {
         out.empty = ss(tr!("Connecte ton compte Riot", "Sign in to your Riot account"));
