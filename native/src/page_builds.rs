@@ -476,7 +476,7 @@ pub fn load_builds(a: &mut App) {
         };
         let map = if mode == "aram" { 12 } else { 11 };
         let (b, picked_role): (Result<Option<Build>, String>, Option<String>) = match src.as_str() {
-            _ if mode == "chaos" => (crate::chaos::build(&d, champ).await, None),
+            _ if mode == "chaos" => (Ok(None), None),
             "opgg" if mode == "aram" => (opgg_build(&d, champ, Some("mid"), "aram", "all").await, None),
             "opgg" => {
                 let p = if role.is_empty() { main_position(&d, champ).await.ok() } else { Some(role.clone()) };
@@ -508,9 +508,6 @@ pub fn load_builds(a: &mut App) {
                 Ok(Some(x)) => {
                     if !x.players.is_empty() {
                         a.builds.msg = tf!("Rune principale seulement, pas importée. Joueurs : {}", "Keystone only, not imported. Players: {}", x.players.join(", "));
-                    }
-                    if x.source == crate::chaos::LENT {
-                        a.builds.msg = tr!("Trop peu de parties dans l'ARAM du chaos pour ce champion : voici les objets de l'ARAM classique.", "Too few ARAM: Mayhem games for this champion: here are the classic ARAM items.").into();
                     }
                     a.builds.b = Some(x);
                     a.builds.loaded = true;
@@ -655,8 +652,7 @@ pub fn render_builds(a: &mut App) {
         splash: ss(c.map(|x| img_splash(&x.id)).unwrap_or_default()),
         route: ss(format!("champion/{}/{}", st.champ, st.role)),
         sources: ms(sources),
-        modes: ms(vec![opt("bmode:ranked", tr!("Faille", "Rift"), !aram), opt("bmode:aram", "ARAM", aram && !chaos), opt("bmode:chaos", tr!("ARAM du chaos", "ARAM: Mayhem"), chaos)]),
-        no_runes: chaos,
+        modes: ms(vec![opt("bmode:ranked", tr!("Faille", "Rift"), !aram), opt("bmode:aram", "ARAM", aram && !chaos)]),
         roles: ms(roles),
         ranks: ms(ranks),
         msg: ss(&st.msg),
@@ -788,7 +784,7 @@ pub fn render_builds(a: &mut App) {
         kind: "build".into(),
         route: data.route.to_string(),
         title: data.name.to_string(),
-        sub: if chaos { tr!("Build ARAM du chaos", "ARAM: Mayhem build").into() } else if aram { tr!("Build ARAM", "ARAM build").into() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) },
+        sub: if chaos { tr!("Augments de l'ARAM du chaos", "ARAM: Mayhem augments").into() } else if aram { tr!("Build ARAM", "ARAM build").into() } else { tf!("Build {}", "{} build", pos_label(&a.builds.role)) },
         icon: data.champ.to_string(),
     });
     a.data().set_builds(data);
@@ -1186,7 +1182,7 @@ pub fn render_live(a: &mut App) {
         title: ss(if cs_phase { tr!("Sélection des champions", "Champion select") } else { tr!("Partie en cours", "Game in progress") }),
         tabs: ms(crate::live_draft::tabs(a, cs_phase)),
         tab: ss(if a.draft.tab.is_empty() { "draft" } else { a.draft.tab.as_str() }),
-        show_build: cs_phase && a.live.mine.0 != 0,
+        show_build: cs_phase && a.live.mine.0 != 0 && a.builds.mode != "chaos",
         build_hint: cs_phase && a.live.mine.0 == 0,
         dmg1: damage(&t[0], &d, tr!("Dégâts de ton équipe (estimés)", "Your team's damage (estimated)")),
         dmg2: if t[1].iter().any(|x| x.champion != 0) { damage(&t[1], &d, tr!("Dégâts adverses (estimés)", "Enemy damage (estimated)")) } else { DmgBar::default() },
@@ -1323,11 +1319,13 @@ fn auto_import(a: &mut App, s: crate::store::Settings) {
             let cell = sess["localPlayerCellId"].as_i64();
             let pos = sess["myTeam"].as_array().into_iter().flatten().find(|m| m["cellId"].as_i64() == cell).and_then(|m| m["assignedPosition"].as_str()).unwrap_or_default().to_string();
             let flow = net::get("/lol-gameflow/v1/session").await.unwrap_or_default();
+            if crate::chaos::mode(&flow) {
+                return Ok(String::new());
+            }
             let map = flow["map"]["id"].as_i64().or(flow["gameData"]["queue"]["mapId"].as_i64()).unwrap_or(11);
             let key = position_key(&pos);
             let name = dd.champs.get(&champ).map(|c| c.name.clone()).unwrap_or_default();
-            let found = if crate::chaos::mode(&flow) { crate::chaos::build(&dd, champ).await? } else { best_build(&dd, champ, key, map, &s.source).await };
-            let Some(b) = found else {
+            let Some(b) = best_build(&dd, champ, key, map, &s.source).await else {
                 return Ok(tf!("Pas de build trouvé pour {name}", "No build found for {name}"));
             };
             let sent = apply_build(&dd, champ, &b, ApplyOpts { runes: s.auto_runes, spells: s.auto_spells, items: s.auto_items, flash_left: s.flash_left, role: if key == "NONE" { "" } else { key }, aram: map == 12 }).await;
@@ -1338,7 +1336,6 @@ fn auto_import(a: &mut App, s: crate::store::Settings) {
             let origin = match b.source {
                 "toi" => tf!("tes {} parties", "your {} games", b.games),
                 "opgg" => tr!("méta OP.GG", "OP.GG meta").to_string(),
-                crate::chaos::LENT => tr!("objets de l'ARAM classique", "classic ARAM items").to_string(),
                 "otp" if s.auto_runes && b.perks.len() >= 9 => tr!("spécialistes, runes de la source Auto", "specialists, runes from the Auto source").to_string(),
                 "otp" => tr!("spécialistes", "specialists").to_string(),
                 _ => tr!("reco Riot", "Riot picks").to_string(),
@@ -1356,6 +1353,9 @@ fn auto_import(a: &mut App, s: crate::store::Settings) {
             return;
         }
         let msg = r.unwrap_or_else(|e| tf!("Import impossible : {e}", "Import failed: {e}"));
+        if msg.is_empty() {
+            return;
+        }
         on_ui(move |a| {
             a.toast(msg);
             if s.focus_lock {

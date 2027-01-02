@@ -1,22 +1,16 @@
-## 0.10.3, January 2, 2027
+## 0.10.2, January 1, 2027
+
+### ARAM and ARAM: Mayhem split apart
+<!-- champions -->
+ARAM: Mayhem has no runes, and classic builds don't work there: Kairo no longer suggests or imports any in this mode. Its tab on each champion page shows the best augments. In game, the S, A or B letter under each augment is now on by default.
 
 ### The menu no longer drops clicks
 <!-- v-partie -->
 When VALORANT opened, a click in the menu could be ignored just as "Party" appeared. Fixed.
 
-### A build for every champion in ARAM: Mayhem
-<!-- champions -->
-When a champion is played too little in this mode, like Yorick, Kairo shows the classic ARAM items and tells you so. The imported build no longer says "0 games".
-
 ### Lighter tables
 <!-- tierlist -->
 The meta and the other large tables ask less of your PC when you scroll them.
-
-## 0.10.2, January 1, 2027
-
-### ARAM and ARAM: Mayhem split apart
-<!-- champions -->
-ARAM: Mayhem has no runes: Kairo no longer suggests or imports any in this mode. It has its own tab on each champion page, with its augments, spells, items and skill order. In game, the S, A or B letter under each augment is now on by default.
 
 ### Marvel Rivals answers better
 <!-- r-stats -->

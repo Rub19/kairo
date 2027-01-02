@@ -2510,7 +2510,7 @@ component SavedRow inherits Rectangle {
 
 export component BuildsBody inherits Rectangle {
     property <bool> two-rows: Data.builds.compact || Theme.win-w < 1640px;
-    property <bool> show-build: Data.builds.compact || Data.builds.ctab == "build" || Data.builds.ctab == "aram" || Data.builds.ctab == "chaos";
+    property <bool> show-build: Data.builds.compact || Data.builds.ctab == "build" || Data.builds.ctab == "aram";
     VerticalLayout {
         spacing: 16px;
         if !Data.builds.compact: Rectangle {
@@ -2692,7 +2692,7 @@ export component BuildsBody inherits Rectangle {
             }
             HorizontalLayout {
                 spacing: 16px;
-                if !Data.builds.no-runes: Reveal {
+                Reveal {
                     min-height: rc.preferred-height;
                     Card {
                         rc := VerticalLayout {

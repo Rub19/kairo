@@ -1,7 +1,13 @@
 ## 0.10.2, 1 janvier 2027
 
 ### ARAM et ARAM du chaos séparés
-L'ARAM du chaos n'a pas de runes : Kairo ne t'en propose plus et n'en importe plus dans ce mode. Il a son propre onglet sur la page de chaque champion, avec ses augments, ses sorts, ses objets et l'ordre des compétences. En jeu, la lettre S, A ou B sous chaque augment est maintenant activée de base.
+L'ARAM du chaos n'a pas de runes, et les builds classiques n'y marchent pas : Kairo n'en propose plus et n'importe plus rien dans ce mode. Son onglet, sur la page de chaque champion, montre les meilleurs augments. En jeu, la lettre S, A ou B sous chaque augment est maintenant activée de base.
+
+### Le menu ne perd plus de clic
+À l'ouverture de VALORANT, un clic dans le menu pouvait être ignoré au moment où « Groupe » apparaissait. C'est corrigé.
+
+### Des tableaux plus légers
+La méta et les autres grands tableaux demandent moins de travail à ton PC quand tu les fais défiler.
 
 ### Marvel Rivals répond mieux
 Quand le serveur de Kairo est refusé par RivalsTracker, l'app demande les stats directement. Le rang des joueurs console s'affiche aussi.

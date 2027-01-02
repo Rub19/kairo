@@ -5,38 +5,41 @@ waitfor Enregistrer dans Mes builds|25000
 act ctab:aram
 wait 6000
 expect Runes
+expect Importer dans le client
 absent Prismatique
 snap 1-aram
 act ctab:chaos
 waitfor Prismatique|20000
 wait 3000
 absent Runes
-snap 2-chaos
-scrollto Bottes|700,600
-wait 800
-expect Ordre d'achat
-expect Bottes
-absent Runes
-snap 3-chaos-objets
+absent Ordre d'achat
+absent Importer dans le client
+absent Pas encore de build
+absent Méta OP.GG
+snap 2-ahri
 act ctab:build
 wait 3000
 expect Runes
+expect Importer dans le client
 go champion/62
 wait 3000
 act ctab:chaos
 waitfor Prismatique|20000
 wait 3000
-scrollto Bottes|700,600
-wait 800
-expect Ordre d'achat
 absent Runes
-snap 4-wukong
+absent Ordre d'achat
+absent Importer dans le client
+absent Pas encore de build
+absent Méta OP.GG
+snap 3-wukong
 go champion/83
 wait 3000
 act ctab:chaos
-waitfor Trop peu de parties|20000
-wait 2000
-snap 5-yorick
-scrollto Bottes|700,600
-wait 800
-expect Ordre d'achat
+waitfor Prismatique|20000
+wait 3000
+absent Runes
+absent Ordre d'achat
+absent Importer dans le client
+absent Pas encore de build
+absent Méta OP.GG
+snap 4-yorick

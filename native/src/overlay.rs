@@ -1321,8 +1321,7 @@ pub fn start() {
                     let aram = map == 12;
                     let pos = g["allPlayers"].as_array().and_then(|l| l.iter().find(|p| p["riotId"] == g["activePlayer"]["riotId"])).and_then(|p| p["position"].as_str()).unwrap_or_default().to_string();
                     let chaos = aram && g["gameData"]["gameMode"].as_str().is_some_and(crate::chaos::playing);
-                    let b = if chaos { crate::chaos::build(dd, champ).await.ok().flatten() } else { None };
-                    let b = if b.is_some() { b } else { opgg_build(dd, champ, if aram { Some("mid") } else if pos.is_empty() { None } else { Some(&pos) }, if aram { "aram" } else { "ranked" }, &settings().rank_filter).await.ok().flatten() };
+                    let b = opgg_build(dd, champ, if aram { Some("mid") } else if pos.is_empty() { None } else { Some(&pos) }, if aram { "aram" } else { "ranked" }, &settings().rank_filter).await.ok().flatten();
                     let b = match b {
                         None if same.is_some_and(|s| s.items.is_empty()) => crate::build_data::my_build(dd, champ, map).await.ok().flatten(),
                         b => b,
@@ -1331,15 +1330,15 @@ pub fn start() {
                     let before = skills.take().filter(|s| s.key == key);
                     skills = Some(match b {
                         Some(b) => {
-                            let (first, then) = if ["opgg", crate::chaos::LENT].contains(&b.source) { (&b.order, &b.core) } else { (&b.core, &b.order) };
+                            let (first, then) = if b.source == "opgg" { (&b.order, &b.core) } else { (&b.core, &b.order) };
                             let mut items: Vec<i64> = first.first().copied().into_iter().collect();
                             items.extend(b.extra.as_ref().and_then(|x| x.boots.first()).copied());
                             items.extend(first.iter().skip(1));
                             items.extend(then.iter().filter(|i| dd.items.get(i).is_some_and(|x| x.total >= 2000)));
                             let mut seen = std::collections::HashSet::new();
-                            items.retain(|i| seen.insert(*i));
+                            items.retain(|i| !chaos && seen.insert(*i));
                             let pool = b.extra.iter().flat_map(|x| x.fourth.iter().chain(&x.fifth).chain(&x.sixth)).flat_map(|o| o.ids.iter().copied()).chain(b.extra.iter().flat_map(|x| x.boots.iter().copied())).filter(|i| dd.items.contains_key(i)).collect();
-                            Skills { key: key.clone(), order: b.skills.clone(), items, pool, tries, again }
+                            Skills { key: key.clone(), order: b.skills.clone(), items, pool: if chaos { vec![] } else { pool }, tries, again }
                         }
                         None => Skills { key, tries, again, ..before.unwrap_or_default() },
                     });
