@@ -51,6 +51,10 @@ mod ecran;
 mod ov_extra;
 #[cfg(feature = "e2e")]
 mod bench;
+#[cfg(not(feature = "e2e"))]
+mod bench {
+    pub fn step(_: &str) {}
+}
 #[cfg(feature = "e2e")]
 mod e2e;
 mod favs;
@@ -369,6 +373,7 @@ impl App {
         self.game = g.to_string();
         joueurs::clear(self);
         store::set("rw-game", g.to_string());
+        meta_tabs::prepare(g);
         self.ui.global::<Theme>().set_game(ss(g));
         self.data().set_game(ss(g));
         page_misc::render_games(self);
@@ -939,7 +944,11 @@ fn breathe(a: &App) {
     let w = a.ui.window();
     let focused = w.with_winit_window(|x: &winit::window::Window| x.has_focus()).unwrap_or(false);
     let playing = matches!(a.phase.as_deref(), Some("GameStart" | "InProgress" | "Reconnect")) || a.vph.as_deref() == Some("INGAME") || jeu_lance::PLAYING.load(Ordering::SeqCst);
-    a.ui.global::<Motion>().set_awake(lively(focused, w.is_visible() && !w.is_minimized(), playing, TOUCHED.get().elapsed()));
+    let awake = lively(focused, w.is_visible() && !w.is_minimized(), playing, TOUCHED.get().elapsed());
+    if a.ui.global::<Motion>().get_awake() && !awake {
+        std::thread::spawn(tray::free_heap);
+    }
+    a.ui.global::<Motion>().set_awake(awake);
     let away = !focused && (playing || w.is_minimized());
     if away && !AWAY.replace(away) {
         if w.is_minimized() || !w.is_visible() {
@@ -1095,6 +1104,7 @@ fn install_img(ui: &AppWindow) {
 }
 
 fn main() {
+    bench::step("debut");
     let init_cfg = store::settings();
     if init_cfg.soft_render && std::env::var_os("SLINT_BACKEND").is_none() {
         std::env::set_var("SLINT_BACKEND", "winit-software");
@@ -1117,7 +1127,9 @@ fn main() {
         })
         .select()
         .unwrap();
+    bench::step("moteur");
     let ui = AppWindow::new().unwrap();
+    bench::step("fenetre");
     install_img(&ui);
     let saved = store::settings();
     lang::select(&saved.lang);
@@ -1198,7 +1210,9 @@ fn main() {
         update::after_update(a);
         onboard::start(a, false);
         welcome::enter(a);
+        meta_tabs::prepare(&a.game);
     });
+    bench::step("pages");
     poll_lcu();
     page_valo::poll();
     jeu_lance::start();
@@ -1215,8 +1229,7 @@ fn main() {
     discord::start();
     if !offscreen() {
         spawn(async {
-            tokio::time::sleep(Duration::from_secs(1)).await;
-            meta_tabs::warm().await;
+            tokio::time::sleep(Duration::from_secs(3)).await;
             patch::remember().await;
             let _ = tokio::task::spawn_blocking(images::prune_disk_cache).await;
             tray::free_heap();
@@ -1312,6 +1325,7 @@ fn main() {
         ui.window().set_maximized(p.4);
     }
     ui.show().unwrap();
+    bench::step("affichage");
     #[cfg(feature = "e2e")]
     bench::start(&ui);
     #[cfg(feature = "e2e")]

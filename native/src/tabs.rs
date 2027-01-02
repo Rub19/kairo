@@ -78,6 +78,7 @@ fn load(a: &mut App, i: usize) {
         a.game = owner.to_string();
         crate::joueurs::clear(a);
         store::set("rw-game", owner.to_string());
+        crate::meta_tabs::prepare(owner);
         a.ui.global::<Theme>().set_game(ss(owner));
         a.data().set_game(ss(owner));
         crate::page_misc::render_games(a);

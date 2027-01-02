@@ -6,6 +6,14 @@ use std::io::Write;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+pub fn step(name: &str) {
+    static FIRST: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+    let first = FIRST.get_or_init(Instant::now);
+    if std::env::var_os("KAIRO_BENCH").is_some() {
+        let _ = writeln!(std::io::stdout(), "etape {name:<12} {:>6.0} ms", millis(*first));
+    }
+}
+
 #[derive(Default)]
 struct Run {
     last: Option<Instant>,
@@ -28,6 +36,8 @@ pub fn start(ui: &AppWindow) {
         match s {
             RenderingState::BeforeRendering => r.begin = Some(Instant::now()),
             RenderingState::AfterRendering => {
+                static DRAWN: std::sync::Once = std::sync::Once::new();
+                DRAWN.call_once(|| step("dessin"));
                 if let Some(b) = r.begin.take() {
                     r.frames.push(millis(b));
                 }

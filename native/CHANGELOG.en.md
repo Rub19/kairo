@@ -1,5 +1,9 @@
 ## 0.10.3, January 2, 2027
 
+### A lighter startup
+<!-- accueil -->
+Kairo no longer prepares all League data at launch if you play another game: it does so when you open League or TFT. It also gives memory back to your PC when you're not using it.
+
 ### osu!, World of Tanks and World of Warcraft show more
 <!-- x-stats -->
 osu! shows your best rank, places gained in 90 days, longest combo and grades. World of Tanks compares your wins by tank type. World of Warcraft shows this week's Mythic+ keys, your latest raid and your gear.

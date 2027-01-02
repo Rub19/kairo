@@ -205,7 +205,20 @@ async fn load_duos(d: &Arc<DD>, rows: &[MetaRow]) -> Vec<Duo> {
     set.join_all().await.into_iter().flatten().collect()
 }
 
-pub async fn warm() {
+pub fn prepare(game: &str) {
+    static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let quiet = crate::offscreen() && std::env::var_os("KAIRO_BENCH").is_none();
+    if quiet || !["lol", "tft"].contains(&game) || DONE.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return;
+    }
+    spawn(async {
+        tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+        warm().await;
+        crate::tray::free_heap();
+    });
+}
+
+async fn warm() {
     let Ok(d) = crate::lol::ddragon().await else { return };
     let Ok(rows) = crate::opgg::meta(&d).await else { return };
     let _ = tokio::join!(crate::page_matchups::warm(&d), crate::collection::catalog(), load_duos(&d, &rows), call("tft_list_meta_decks", json!({"lang": crate::lang::riot()})), call("valorant_list_agent_statistics", json!({})));

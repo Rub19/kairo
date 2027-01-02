@@ -66,7 +66,7 @@ fn fresh(p: &PathBuf) -> bool {
 }
 
 fn weapon_art(id: &str) -> Option<Vec<u8>> {
-    static ALL: OnceLock<HashMap<String, String>> = OnceLock::new();
+    static ALL: OnceLock<HashMap<&str, &str>> = OnceLock::new();
     let all = ALL.get_or_init(|| serde_json::from_str(include_str!("../assets/armes.json")).unwrap_or_default());
     base64::engine::general_purpose::STANDARD.decode(all.get(id).or_else(|| all.get("i-own-att"))?).ok()
 }
