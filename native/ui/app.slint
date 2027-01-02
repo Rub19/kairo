@@ -1031,7 +1031,8 @@ component NavItem inherits Rectangle {
     in property <bool> open;
     callback tap;
     in property <bool> roomy;
-    height: root.sub ? (root.roomy ? 38px : 32px) : root.roomy ? 42px : 38px;
+    in property <bool> tight;
+    height: root.tight && !root.roomy && !root.sub ? 34px : root.sub ? (root.roomy ? 38px : 32px) : root.roomy ? 42px : 38px;
     border-radius: 10px;
     background: root.on ? Theme.accent.transparentize(0.86) : np.hover ? Theme.ink.with-alpha(0.039) : transparent;
     animate background { duration: Motion.xfast; }
@@ -1116,6 +1117,21 @@ component NavItem inherits Rectangle {
     }
 }
 
+component SettingsItem inherits NavItem {
+    label: @tr("Paramètres");
+    icon: "M8 10.2a2.2 2.2 0 1 0 0-4.4a2.2 2.2 0 1 0 0 4.4M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4";
+    on: Data.view == "reglages" && !Data.set-open;
+    fold: true;
+    open: Data.set-open;
+    tap => {
+        if (Data.view != "reglages") {
+            Act.act("go:reglages");
+        } else {
+            Data.set-open = !Data.set-open;
+        }
+    }
+}
+
 component Sidebar inherits Rectangle {
     in property <bool> slim;
     in-out property <bool> account;
@@ -1179,6 +1195,7 @@ component Sidebar inherits Rectangle {
                         live: t.sub == "live";
                         sub: t.sub == "sub";
                         slim: root.slim;
+                        tight: Data.tabs.length > 15;
                         roomy: root.height >= 1000px;
                     }
                 }
@@ -1193,21 +1210,9 @@ component Sidebar inherits Rectangle {
                         }
                     }
                 }
-                NavItem {
-                    label: @tr("Paramètres");
-                    icon: "M8 10.2a2.2 2.2 0 1 0 0-4.4a2.2 2.2 0 1 0 0 4.4M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4";
-                    on: Data.view == "reglages" && !Data.set-open;
+                if Data.set-open: SettingsItem {
                     slim: root.slim;
-                        roomy: root.height >= 1000px;
-                    fold: true;
-                    open: Data.set-open;
-                    tap => {
-                        if (Data.view != "reglages") {
-                            Act.act("go:reglages");
-                        } else {
-                            Data.set-open = !Data.set-open;
-                        }
-                    }
+                    roomy: root.height >= 1000px;
                 }
                 if Data.set-open: VerticalLayout {
                     spacing: 0px;
@@ -1222,6 +1227,10 @@ component Sidebar inherits Rectangle {
                     }
                 }
             }
+        }
+        if !Data.set-open: SettingsItem {
+            slim: root.slim;
+            roomy: root.height >= 1000px;
         }
         Rectangle {
             height: 13px;
