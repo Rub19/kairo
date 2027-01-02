@@ -29,8 +29,12 @@ export async function wowProfile(ask, region, realm, name) {
   const r = encodeURIComponent(String(realm || "").toLowerCase().trim());
   const n = encodeURIComponent(String(name || "").toLowerCase().trim());
   const host = `https://${reg}.api.blizzard.com`;
-  const v = await ask(`${host}/profile/wow/character/${r}/${n}?namespace=profile-${reg}&locale=fr_FR`);
+  const page = (path) => ask(`${host}/profile/wow/character/${r}/${n}${path}?namespace=profile-${reg}&locale=fr_FR`);
+  const v = await page("");
   if (!v?.name) throw new Error("joueur");
+  const [keys, raids, gear] = await Promise.all(["/mythic-keystone-profile", "/encounters/raids", "/equipment"].map((p) => page(p).catch(() => null)));
+  const last = (x) => (Array.isArray(x) && x.length ? x[x.length - 1] : null);
+  const raid = last(last(raids?.expansions)?.instances);
   return {
     game: "wow",
     name: String(v.name),
@@ -44,6 +48,15 @@ export async function wowProfile(ask, region, realm, name) {
     spec: String(v.active_spec?.name || ""),
     guild: String(v.guild?.name || ""),
     achievementPoints: num(v.achievement_points),
+    mythic: Math.round(num(keys?.current_mythic_rating?.rating)),
+    runs: (keys?.current_period?.best_runs || []).slice(0, 8).map((x) => ({
+      name: String(x?.dungeon?.name || ""),
+      level: num(x?.keystone_level),
+      seconds: Math.round(num(x?.duration) / 1000),
+      timed: Boolean(x?.is_completed_within_time),
+    })),
+    raid: raid ? { name: String(raid.instance?.name || ""), modes: (raid.modes || []).slice(0, 5).map((m) => ({ name: String(m?.difficulty?.name || ""), done: num(m?.progress?.completed_count), total: num(m?.progress?.total_count) })) } : null,
+    gear: (gear?.equipped_items || []).slice(0, 20).map((i) => ({ slot: String(i?.slot?.name || ""), name: String(i?.name || ""), level: num(i?.level?.value) })),
   };
 }
 

@@ -120,13 +120,31 @@ pub fn stats(out: &mut GsData, v: &Value) {
                 stat(text(&v["race"]), tr!("Race", "Race"), 0),
                 stat(text(&v["faction"]), "Faction", 0),
             ]);
+            let mut left = vec![];
+            let runs: Vec<GsLine> = v["runs"].as_array().into_iter().flatten().map(|r| {
+                let s = num(&r["seconds"]) as i64;
+                GsLine { title: ss(text(&r["name"])), sub: ss(format!("{}:{:02}", s / 60, s % 60)), value: ss(format!("+{}", num(&r["level"]) as i64)), note: ss(if r["timed"] == true { tr!("Dans les temps", "In time") } else { tr!("Hors délai", "Over time") }), ..Default::default() }
+            }).collect();
+            if !runs.is_empty() {
+                left.push(GsList { title: ss(tr!("Tes clés de la semaine", "Your keys this week")), note: ss(""), lines: ms(runs) });
+            }
+            let raid: Vec<GsLine> = v["raid"]["modes"].as_array().into_iter().flatten().filter(|m| num(&m["total"]) > 0.0).map(|m| {
+                let (d, t) = (num(&m["done"]), num(&m["total"]));
+                GsLine { title: ss(text(&m["name"])), value: ss(format!("{}/{}", d as i64, t as i64)), bar: (d / t) as f32, ..Default::default() }
+            }).collect();
+            if !raid.is_empty() {
+                left.push(GsList { title: ss(text(&v["raid"]["name"])), note: ss(tr!("Boss vaincus dans ton dernier raid.", "Bosses defeated in your latest raid.")), lines: ms(raid) });
+            }
+            out.left = ms(left);
+            out.games_title = ss(tr!("Ton équipement", "Your gear"));
+            out.games = ms(v["gear"].as_array().into_iter().flatten().map(|i| GsGame { title: ss(text(&i["name"])), sub: ss(text(&i["slot"])), kda: ss(tf!("Niv. {}", "Lv. {}", num(&i["level"]) as i64)), ..Default::default() }).collect());
             out.right = ms(vec![GsList {
                 title: ss(tr!("Fiche personnage", "Character sheet")),
                 note: ss(""),
-                lines: ms([
+                lines: ms((num(&v["mythic"]) > 0.0).then(|| line(tr!("Cote Mythique+", "Mythic+ rating"), fr(num(&v["mythic"]) as i64))).into_iter().chain([
                     line(tr!("Points de hauts faits", "Achievement points"), fr(num(&v["achievementPoints"]) as i64)),
                     line(tr!("Royaume", "Realm"), text(&v["realm"]).into()),
-                ].into_iter().chain((!text(&v["guild"]).is_empty()).then(|| line(tr!("Guilde", "Guild"), text(&v["guild"]).into()))).collect()),
+                ]).chain((!text(&v["guild"]).is_empty()).then(|| line(tr!("Guilde", "Guild"), text(&v["guild"]).into()))).collect()),
             }]);
         }
     }
@@ -155,5 +173,14 @@ mod tests {
         let mut d3 = GsData::default();
         stats(&mut d3, &json!({"game": "d3", "name": "Hero#1234", "region": "eu", "paragon": 850, "monstersKilled": 50000}));
         assert_eq!((d3.name.as_str(), d3.rank.as_str()), ("Hero#1234", "Parangon 850"));
+    }
+
+    #[test]
+    fn shows_keys_raid_and_gear() {
+        use slint::Model;
+        let mut out = GsData::default();
+        stats(&mut out, &json!({"game": "wow", "name": "a", "mythic": 2500, "runs": [{"name": "Donjon", "level": 12, "seconds": 1805, "timed": true}], "raid": {"name": "Raid", "modes": [{"name": "Héroïque", "done": 4, "total": 8}]}, "gear": [{"slot": "Tête", "name": "Casque", "level": 640}]}));
+        let keys = out.left.row_data(0).unwrap().lines.row_data(0).unwrap();
+        assert_eq!((out.left.row_count(), out.games.row_count(), keys.sub.as_str(), keys.value.as_str()), (2, 1, "30:05", "+12"));
     }
 }

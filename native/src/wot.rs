@@ -1,5 +1,5 @@
 use crate::text::{d1, fr, pct1};
-use crate::{good, ms, ss, stat, GsData, GsGame, GsLine, GsList};
+use crate::{good, ms, ss, stat, GsData, GsGame, GsLine, GsList, GsMode};
 use serde_json::Value;
 
 pub fn valid(name: &str) -> bool {
@@ -57,12 +57,25 @@ pub fn stats(out: &mut GsData, v: &Value) {
         title: ss(tr!("Tes records", "Your records")),
         note: ss(""),
         lines: ms(vec![
-            line(tr!("Dégâts max", "Max damage"), fr(num(&v["maxDamage"]) as i64)),
+            line(tr!("Dégâts max", "Max damage"), if num(&v["maxDamage"]) > 0.0 { fr(num(&v["maxDamage"]) as i64) } else { "–".into() }),
             line(tr!("Détruits max", "Max kills"), fr(num(&v["maxFrags"]) as i64)),
             line(tr!("XP max", "Max XP"), fr(num(&v["maxXp"]) as i64)),
             line(tr!("Précision", "Hit rate"), pct1(num(&v["hits"]) / 100.0)),
+            line(tr!("Chars joués", "Tanks played"), fr(num(&v["owned"]) as i64)),
+            line(tr!("Maître artilleur", "Ace Tanker"), fr(num(&v["aces"]) as i64)),
         ]),
     }]);
+    let mut types: Vec<(f64, GsMode)> = ["lightTank", "mediumTank", "heavyTank", "AT-SPG", "SPG"]
+        .iter()
+        .filter_map(|k| {
+            let t = &v["types"][*k];
+            let b = num(&t["battles"]);
+            let w = num(&t["wins"]) / b.max(1.0);
+            (b >= 1.0).then(|| (b, GsMode { title: ss(kind(k)), sub: ss(tf!("{} batailles", "{} battles", fr(b as i64))), value: ss(pct1(w)), label: ss(tr!("de victoires", "win rate")), tone: good(w >= 0.5), bar: w as f32, stats: ms(vec![stat(fr(num(&t["tanks"]) as i64), tr!("Chars", "Tanks"), 0)]), ..Default::default() }))
+        })
+        .collect();
+    types.sort_by(|x, y| y.0.total_cmp(&x.0));
+    out.modes = ms(types.into_iter().map(|x| x.1).collect());
     out.games_title = ss(tr!("Tes chars", "Your tanks"));
     out.games = ms(v["tanks"]
         .as_array()
@@ -104,5 +117,12 @@ mod tests {
         assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!(out.games.row_data(0).unwrap().title.as_str(), "IS-7");
         assert!(valid("Rub_19") && !valid("ab") && !valid("a/b"));
+    }
+
+    #[test]
+    fn groups_tanks_by_type() {
+        let mut out = GsData::default();
+        stats(&mut out, &json!({"name": "a", "battles": 30, "wins": 15, "types": {"SPG": {"battles": 10, "wins": 6, "tanks": 1}, "heavyTank": {"battles": 20, "wins": 9, "tanks": 2}}}));
+        assert_eq!((out.modes.row_count(), out.modes.row_data(0).unwrap().title.as_str(), out.modes.row_data(1).unwrap().value.as_str()), (2, "Lourd", "60,0%"));
     }
 }

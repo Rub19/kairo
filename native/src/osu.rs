@@ -61,6 +61,14 @@ pub fn stats(out: &mut GsData, v: &Value) {
         stat(fr(num(&v["playCount"]) as i64), tr!("Parties", "Games"), 0),
         stat(format!("{} h", fr(hours)), tr!("Temps de jeu", "Play time"), 0),
     ]);
+    let line = |title: &str, value: f64| (value > 0.0).then(|| GsLine { title: ss(title), value: ss(fr(value as i64)), ..Default::default() });
+    let (before, grades) = (num(&v["rankBefore"]) as i64, &v["grades"]);
+    let mut extra: Vec<GsLine> = vec![];
+    if rank > 0 && before > 0 && before != rank {
+        let moved = fr((before - rank).abs());
+        extra.push(GsLine { title: ss(tr!("Sur 90 jours", "Over 90 days")), value: ss(if before > rank { tf!("{moved} places gagnées", "Up {moved} places") } else { tf!("{moved} places perdues", "Down {moved} places") }), ..Default::default() });
+    }
+    extra.extend([line(tr!("Meilleur rang", "Best rank"), num(&v["bestRank"])), line(tr!("Plus long combo", "Longest combo"), num(&v["combo"])), line(tr!("Notes SS", "SS grades"), num(&grades["ss"])), line(tr!("Notes S", "S grades"), num(&grades["s"])), line(tr!("Notes A", "A grades"), num(&grades["a"]))].into_iter().flatten());
     let map_row = |s: &Value| {
         let mods = s["mods"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("");
         let sub = if mods.is_empty() {
@@ -92,9 +100,14 @@ pub fn stats(out: &mut GsData, v: &Value) {
             ..Default::default()
         })
         .collect();
-    if !recent.is_empty() {
-        out.right = ms(vec![GsList { title: ss(tr!("Tes derniers scores", "Your latest scores")), note: ss(""), lines: ms(recent) }]);
+    let mut right = vec![];
+    if !extra.is_empty() {
+        right.push(GsList { title: ss(tr!("En bref", "At a glance")), note: ss(""), lines: ms(extra) });
     }
+    if !recent.is_empty() {
+        right.push(GsList { title: ss(tr!("Tes derniers scores", "Your latest scores")), note: ss(""), lines: ms(recent) });
+    }
+    out.right = ms(right);
 }
 
 #[cfg(test)]
@@ -111,5 +124,13 @@ mod tests {
         assert!((1..=100).contains(&out.score.score.parse::<i64>().unwrap()));
         assert_eq!((out.name.as_str(), out.rank.as_str(), out.games.row_count(), out.right.row_count()), ("peppy", "#5", 1, 1));
         assert!(valid("Rub 19") && !valid("a") && !valid("a/b"));
+    }
+
+    #[test]
+    fn shows_grades_and_moves() {
+        let mut out = GsData::default();
+        stats(&mut out, &json!({"name": "a", "pp": 1, "rank": 90, "rankBefore": 100, "bestRank": 80, "combo": 2000, "grades": {"ss": 3, "s": 0, "a": 9}}));
+        let l = out.right.row_data(0).unwrap().lines;
+        assert_eq!((l.row_count(), l.row_data(0).unwrap().value.as_str()), (5, "10 places gagnées"));
     }
 }

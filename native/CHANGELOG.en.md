@@ -1,5 +1,9 @@
 ## 0.10.3, January 2, 2027
 
+### osu!, World of Tanks and World of Warcraft show more
+<!-- x-stats -->
+osu! shows your best rank, places gained in 90 days, longest combo and grades. World of Tanks compares your wins by tank type. World of Warcraft shows this week's Mythic+ keys, your latest raid and your gear.
+
 ### Minecraft becomes a real page
 <!-- m-stats -->
 Your profile shows your play time, deaths, mob kills and mined blocks, read from your single-player worlds. Kairo also finds CurseForge, Modrinth and Prism Launcher worlds. Nothing leaves your PC.

@@ -28,10 +28,12 @@ export async function osu(ask, name, mode) {
   const id = String(u?.id || "");
   if (!/^\d{1,16}$/.test(id)) throw new Error("joueur");
   const [best, recent] = await Promise.all([
-    ask(`https://osu.ppy.sh/api/v2/users/${id}/scores/best?mode=${m}&limit=5`).catch(() => []),
-    ask(`https://osu.ppy.sh/api/v2/users/${id}/scores/recent?mode=${m}&include_fails=0&limit=5`).catch(() => []),
+    ask(`https://osu.ppy.sh/api/v2/users/${id}/scores/best?mode=${m}&limit=10`).catch(() => []),
+    ask(`https://osu.ppy.sh/api/v2/users/${id}/scores/recent?mode=${m}&include_fails=0&limit=8`).catch(() => []),
   ]);
   const s = u.statistics || {};
+  const g = s.grade_counts || {};
+  const past = Array.isArray(u.rank_history?.data) ? u.rank_history.data.map(num).filter((x) => x > 0) : [];
   const mapScore = (x) => ({
     title: String(x?.beatmapset?.title || ""),
     artist: String(x?.beatmapset?.artist || ""),
@@ -57,6 +59,10 @@ export async function osu(ask, name, mode) {
     playCount: num(s.play_count),
     playTime: num(s.play_time),
     level: num(s.level?.current),
+    combo: num(s.maximum_combo),
+    bestRank: num(u.rank_highest?.rank),
+    rankBefore: past.length ? past[0] : 0,
+    grades: { ss: num(g.ss) + num(g.ssh), s: num(g.s) + num(g.sh), a: num(g.a) },
     best: Array.isArray(best) ? best.map(mapScore) : [],
     recent: Array.isArray(recent) ? recent.map(mapScore) : [],
   };

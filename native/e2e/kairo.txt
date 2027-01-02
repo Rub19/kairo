@@ -4,6 +4,9 @@ key Ctrl+1
 waitfor Testeur|20000
 expect Classé Solo/Duo
 expect Or II 40 LP
+click Profil
+waitfor Session du jour|20000
+wait 1500
 expect Tendances
 click Mini fenêtre
 expect Mini fenêtre ouverte
@@ -145,6 +148,8 @@ key Alt+Right
 key Ctrl+2
 waitfor TesteurV|20000
 expect Platine 1
+click Profil
+wait 3000
 click Agents
 wait 1000
 snap 06-valo-agents

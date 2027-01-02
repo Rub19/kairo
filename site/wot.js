@@ -16,13 +16,23 @@ export async function wot(ask, name, region) {
   const p = info?.data?.[id];
   if (!p) throw new Error("joueur");
   const all = p.statistics?.all || {};
-  const best = (tanks?.data?.[id] || [])
+  const garage = tanks?.data?.[id] || [];
+  const best = garage
     .slice()
     .sort((a, b) => num(b.statistics?.battles) - num(a.statistics?.battles))
-    .slice(0, 8);
+    .slice(0, 100);
   const ids = best.map((t) => t.tank_id).filter((x) => /^\d+$/.test(String(x)));
   const enc = ids.length ? await ask(host + "encyclopedia/vehicles/", { tank_id: ids.join(","), fields: "name,tier,type,nation" }).catch(() => null) : null;
   const meta = enc?.data || {};
+  const types = {};
+  for (const t of best) {
+    const k = String(meta[String(t.tank_id)]?.type || "");
+    if (!k) continue;
+    const x = (types[k] ||= { battles: 0, wins: 0, tanks: 0 });
+    x.battles += num(t.statistics?.battles);
+    x.wins += num(t.statistics?.wins);
+    x.tanks += 1;
+  }
   return {
     id,
     name: String(p.nickname || me.nickname || name),
@@ -39,7 +49,10 @@ export async function wot(ask, name, region) {
     maxFrags: num(all.max_frags),
     maxDamage: num(all.max_damage),
     hits: num(all.hits_percents),
-    tanks: best.map((t) => {
+    owned: garage.length,
+    aces: garage.filter((t) => num(t.mark_of_mastery) === 4).length,
+    types,
+    tanks: best.slice(0, 12).map((t) => {
       const m = meta[String(t.tank_id)] || {};
       return {
         id: num(t.tank_id),
