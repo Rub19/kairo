@@ -105,7 +105,7 @@ fn pick<'a>(open: &[(&'a str, i64)], lol: &str, valo: &str) -> Option<(&'a str, 
         .or_else(|| find("lol"))
 }
 
-static QUEUE: Mutex<(String, bool)> = Mutex::new((String::new(), false));
+static QUEUE: Mutex<Option<(String, bool)>> = Mutex::new(None);
 
 pub fn lol_queue_label(id: i64) -> &'static str {
     match id {
@@ -144,13 +144,16 @@ fn lol_state(phase: &str) -> &'static str {
 
 fn lol(a: &App, phase: &str) -> Show {
     let busy = LOL_BUSY.contains(&phase);
-    let (mode, tft) = if busy { QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clone() } else { Default::default() };
+    let known = QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let (mode, tft) = known.unwrap_or_default();
     let mut s = Show { title: if tft { "Teamfight Tactics" } else { "League of Legends" }.into(), mode, state: lol_state(phase).into(), key: phase.into(), ..Default::default() };
-    if busy {
+    if !busy {
+        *QUEUE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    } else {
         spawn(async {
-            if let Ok(v) = crate::net::get("/lol-gameflow/v1/session").await {
-                *QUEUE.lock().unwrap_or_else(|e| e.into_inner()) = queue_of(&v);
-            }
+            let got = crate::net::get("/lol-gameflow/v1/session").await.map(|v| queue_of(&v));
+            let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+            *q = got.ok().or(q.take()).or(Some(Default::default()));
         });
     }
     s.art = if tft { game_art("tft").into() } else { LOL_ART.into() };
@@ -263,12 +266,13 @@ fn wanted(a: &App) -> Option<Show> {
     };
     let valo_phase = a.vph.as_deref().filter(|_| a.vopen).unwrap_or_default();
     let (game, at) = pick(&open, lol_phase, valo_phase)?;
+    let first = game == "lol" && QUEUE.lock().unwrap_or_else(|e| e.into_inner()).is_none();
     let mut s = match game {
         "lol" => lol(a, lol_phase),
         "valo" => valo(a, valo_phase),
         g => other(g),
     };
-    if !richer(game, if game == "lol" { lol_phase } else { valo_phase }, &s) {
+    if !richer(game, if game == "lol" { lol_phase } else { valo_phase }, &s) || first {
         return None;
     }
     s.key = format!("{game} {}", s.key);
