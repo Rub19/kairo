@@ -5,6 +5,10 @@ Dernière mise à jour : 2 janvier 2027.
 
 ## Journal des modifications
 
+### 2 janvier 2027 (lot 22 — 0.10.5 : icône des serveurs Minecraft)
+
+- Statut Discord : les icônes de serveurs Minecraft viennent d'un service plus fiable (`discord.rs`).
+
 ### 2 janvier 2027 (lot 21 — 0.10.4 : partie VALORANT sur le téléphone, statut Discord)
 
 - **Téléphone** : la partie VALORANT en direct s'affiche sur la même page que League (`telephone.rs`, `site/telephone.js`). Les pseudos cachés ne sont pas envoyés.

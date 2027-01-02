@@ -195,7 +195,7 @@ fn valo(a: &App, phase: &str) -> Show {
     s
 }
 
-fn minecraft(title: &str, server: &str) -> Show {
+fn minecraft(title: &str, server: &str, icon: Option<String>) -> Show {
     let clean = title.replace('*', "");
     let (name, mode) = clean.split_once(" - ").unwrap_or((&clean, ""));
     let version = name.split_whitespace().find(|w| w.starts_with(|c: char| c.is_ascii_digit()) && w.contains('.')).unwrap_or_default();
@@ -205,7 +205,10 @@ fn minecraft(title: &str, server: &str) -> Show {
     if !server.is_empty() {
         let short = ["play.", "mc.", "www."].iter().find_map(|p| server.strip_prefix(p)).filter(|x| x.contains('.')).unwrap_or(server);
         s.state = if mode.is_empty() { tr!("Multijoueur", "Multiplayer").into() } else { mode.into() };
-        (s.mode, s.art, s.small) = (short.into(), format!("https://eu.mc-api.net/v3/server/favicon/{server}"), steve.into());
+        s.mode = short.into();
+        if let Some(icon) = icon {
+            (s.art, s.small) = (icon, steve.into());
+        }
     }
     s
 }
@@ -227,7 +230,7 @@ fn other(game: &str) -> Show {
         }
         "minecraft" => {
             let (title, server) = crate::jeu_lance::minecraft_now();
-            s = minecraft(&title, &server);
+            s = minecraft(&title, &server, Some(&server).filter(|x| !x.is_empty()).and_then(|x| crate::minecraft::icon(x)));
         }
         _ => {}
     }
@@ -418,11 +421,13 @@ mod tests {
         let q = |id: i64, mode: &str, text: &str| queue_of(&json!({"gameData": {"queue": {"id": id, "gameMode": mode, "description": text}}}));
         assert_eq!((q(420, "CLASSIC", ""), q(1100, "TFT", "")), (("Classé Solo/Duo".into(), false), ("Classée".into(), true)));
         assert_eq!((q(900, "URF", "ARURF"), q(0, "", "")), (("ARURF".into(), false), (String::new(), false)));
-        let m = minecraft("Minecraft* 1.21.4 - Multijoueur (serveur tiers)", "mc.hypixel.net");
-        assert_eq!((m.title.as_str(), m.mode.as_str(), m.state.as_str(), m.art.as_str()), ("Minecraft 1.21.4", "hypixel.net", "Multijoueur", "https://eu.mc-api.net/v3/server/favicon/mc.hypixel.net"));
+        let m = minecraft("Minecraft* 1.21.4 - Multijoueur (serveur tiers)", "mc.hypixel.net", Some("https://x/mc.hypixel.net".into()));
+        assert_eq!((m.title.as_str(), m.mode.as_str(), m.state.as_str(), m.art.as_str()), ("Minecraft 1.21.4", "hypixel.net", "Multijoueur", "https://x/mc.hypixel.net"));
+        let bare = minecraft("Minecraft 1.21.4", "play.exemple.fr", None);
+        assert!(bare.mode == "exemple.fr" && bare.small.is_empty() && bare.art == game_art("minecraft"));
         let h = hide(Show { key: "minecraft x".into(), ..m }, &crate::store::Settings { discord_show_map: false, ..Default::default() });
         assert!(h.mode.is_empty() && h.small.is_empty() && !h.art.contains("hypixel"));
-        let (solo, lunar) = (minecraft("Minecraft 1.21.4 - Solo", ""), minecraft("Lunar Client 1.8.9 (v2)", ""));
+        let (solo, lunar) = (minecraft("Minecraft 1.21.4 - Solo", "", None), minecraft("Lunar Client 1.8.9 (v2)", "", None));
         assert_eq!((solo.mode.as_str(), lunar.title.as_str(), lunar.mode.as_str()), ("Solo", "Minecraft 1.8.9", ""));
         let (cod, cs2) = (Show::default(), Show { mode: "Premier".into(), ..Default::default() });
         assert!(!richer("cod", "", &cod) && !richer("fortnite", "", &cod) && !richer("cs2", "", &cod) && richer("cs2", "", &cs2));

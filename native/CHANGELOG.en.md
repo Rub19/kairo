@@ -1,3 +1,9 @@
+## 0.10.5, January 2, 2027
+
+### The right icon for Minecraft servers
+<!-- reglages/discord -->
+On Discord, Hypixel's icon sometimes turned into a grey picture. Kairo now uses a more reliable service, and keeps Steve's head when the server has no icon.
+
 ## 0.10.4, January 2, 2027
 
 ### Your VALORANT game on your phone

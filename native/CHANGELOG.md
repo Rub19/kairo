@@ -1,3 +1,9 @@
+## 0.10.5, 2 janvier 2027
+
+### La bonne icône pour les serveurs Minecraft
+<!-- reglages/discord -->
+Sur Discord, l'icône d'Hypixel devenait parfois une image grise. Kairo utilise maintenant un service plus fiable, et garde la tête de Steve si le serveur n'a pas d'icône.
+
 ## 0.10.4, 2 janvier 2027
 
 ### Ta partie VALORANT sur ton téléphone

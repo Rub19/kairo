@@ -184,6 +184,26 @@ fn shown_host(host: &str) -> bool {
     named && !HOME_HOSTS.iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
+static ICONS: Mutex<Option<HashMap<String, bool>>> = Mutex::new(None);
+
+pub fn icon(server: &str) -> Option<String> {
+    let url = format!("https://eu.mc-api.net/v3/server/favicon/{server}");
+    let mut known = ICONS.lock().unwrap_or_else(|e| e.into_inner());
+    let known = known.get_or_insert_with(HashMap::new);
+    if let Some(ok) = known.get(server) {
+        return ok.then_some(url);
+    }
+    known.insert(server.into(), false);
+    let server = server.to_string();
+    crate::spawn(async move {
+        let got = crate::net::net().web.get(url).send().await;
+        if got.is_ok_and(|r| r.status().is_success()) {
+            ICONS.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(server, true);
+        }
+    });
+    None
+}
+
 pub fn server() -> String {
     use std::io::{Read, Seek, SeekFrom};
     let newest = journals().into_iter().filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p))).max_by_key(|x| x.0);
