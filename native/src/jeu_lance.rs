@@ -9,6 +9,10 @@ static OPEN: Mutex<Vec<(&str, i64)>> = Mutex::new(vec![]);
 static MINECRAFT: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
 
 pub fn open_games() -> Vec<(&'static str, i64)> {
+    #[cfg(feature = "e2e")]
+    if let Ok(g) = std::env::var("KAIRO_OPEN") {
+        return PROGRAMS.iter().filter(|x| x.1 == g).map(|x| (x.1, 1_700_000_000)).take(1).collect();
+    }
     OPEN.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
