@@ -26,6 +26,16 @@ pub fn on() -> bool {
     linked().is_some()
 }
 
+#[cfg(feature = "e2e")]
+fn trial() -> Option<String> {
+    std::env::var("KAIRO_TEL").ok().filter(|s| s.starts_with("http://localhost:"))
+}
+
+#[cfg(not(feature = "e2e"))]
+fn trial() -> Option<String> {
+    None
+}
+
 fn address(id: &str) -> String {
     format!("{SITE}/tel#{id}")
 }
@@ -187,7 +197,7 @@ fn game(d: &VLiveData, masked: &[String]) -> Value {
 
 async fn tell_game(id: &str, body: &str) -> bool {
     let body = if body.is_empty() { "null" } else { body };
-    let r = net::net().web.post(format!("{SITE}/api/tel/valo?id={id}")).header("content-type", "application/json").body(body.to_string()).send().await;
+    let r = net::net().web.post(format!("{}/api/tel/valo?id={id}", trial().unwrap_or_else(|| SITE.into()))).header("content-type", "application/json").body(body.to_string()).send().await;
     r.is_ok_and(|r| r.status().is_success())
 }
 
@@ -206,7 +216,7 @@ fn forget() {
 }
 
 pub fn on_valo(d: Option<&VLiveData>, masked: &[String]) {
-    if crate::offscreen() || net::readonly() {
+    if (crate::offscreen() || net::readonly()) && trial().is_none() {
         return;
     }
     let Some(id) = linked() else { return };
