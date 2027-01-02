@@ -22,7 +22,7 @@ wait 500
 expect Publier mon annonce
 go telephone
 wait 800
-expect Ton téléphone n'est pas relié
+expect Relier mon téléphone
 snap 03-telephone
 click Relier mon téléphone
 wait 2500
@@ -30,7 +30,7 @@ expect Ne plus relier
 snap 04-telephone-code
 click Ne plus relier
 wait 600
-expect Ton téléphone n'est pas relié
+expect Relier mon téléphone
 act game:valo
 go v-telephone
 wait 800

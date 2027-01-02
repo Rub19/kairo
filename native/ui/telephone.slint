@@ -1,0 +1,160 @@
+import { Theme, Act, Pic, Card, Ghost, Primary, Page } from "theme.slint";
+import { Data, PhoneRow } from "data.slint";
+
+component Step inherits HorizontalLayout {
+    in property <int> n;
+    in property <string> text;
+    spacing: 14px;
+    VerticalLayout {
+        alignment: start;
+        Rectangle {
+            width: 30px;
+            height: 30px;
+            border-radius: 15px;
+            background: Theme.panel2;
+            border-width: 1px;
+            border-color: Theme.line;
+            Text { text: root.n; font-family: Theme.num; font-size: 16px; font-weight: 700; color: Theme.accent; }
+        }
+    }
+    Text { text: root.text; horizontal-stretch: 1; min-width: 120px; min-height: 30px; font-size: 15px; color: Theme.text; wrap: word-wrap; vertical-alignment: center; }
+}
+
+component Line inherits Rectangle {
+    in property <PhoneRow> r;
+    height: 46px;
+    background: r.me ? #33201f : transparent;
+    Rectangle { y: 0px; height: 1px; background: #2b2633; }
+    Pic { x: 10px; width: 30px; height: 30px; radius: 7px; url: r.image; back: #2b2633; fit: contain; }
+    Text { x: 48px; y: 6px; width: 90px; text: r.name; font-size: 12.5px; font-weight: 700; color: #f3eee8; overflow: elide; }
+    Text { x: 48px; y: 23px; width: 90px; text: r.sub; font-size: 11px; color: #b8b0bd; overflow: elide; }
+    Text { x: parent.width - self.width - 10px; width: 84px; text: r.rank; font-size: 11.5px; font-weight: 600; color: r.color; horizontal-alignment: right; overflow: elide; }
+}
+
+component Game inherits VerticalLayout {
+    padding: 12px;
+    padding-top: 34px;
+    spacing: 10px;
+    alignment: start;
+    Rectangle {
+        height: 122px;
+        border-radius: 12px;
+        clip: true;
+        background: #1b1820;
+        Pic { width: 100%; height: 100%; url: Data.jeux.phone.splash; dim: 0.45; }
+        VerticalLayout {
+            padding: 12px;
+            spacing: 1px;
+            alignment: center;
+            Text { text: Data.jeux.phone.top; font-size: 11.5px; color: #d8d1db; }
+            Text { text: Data.jeux.phone.map; font-size: 18px; font-weight: 700; color: #f3eee8; }
+            Text { text: Data.jeux.phone.score; font-size: 24px; font-weight: 700; color: #f3eee8; }
+            HorizontalLayout {
+                alignment: start;
+                Rectangle { background: #5a2027; border-radius: 6px; width: sd.preferred-width + 14px; height: 22px; sd := Text { text: Data.jeux.phone.side; font-size: 11.5px; font-weight: 600; color: #f3eee8; } }
+            }
+        }
+    }
+    Rectangle {
+        border-radius: 12px;
+        clip: true;
+        background: #1b1820;
+        border-width: 1px;
+        border-color: #2b2633;
+        VerticalLayout {
+            Text { height: 36px; text: "   " + Data.jeux.phone.team; font-size: 13.5px; font-weight: 700; color: #f3eee8; vertical-alignment: center; }
+            for r in Data.jeux.phone.rows: Line { r: r; }
+        }
+    }
+}
+
+component Found inherits VerticalLayout {
+    padding: 18px;
+    spacing: 12px;
+    alignment: center;
+    HorizontalLayout { alignment: center; Image { source: @image-url("../assets/logo-256.png"); width: 46px; height: 46px; } }
+    Text { text: Data.jeux.phone.top; font-size: 21px; font-weight: 700; color: #f3eee8; horizontal-alignment: center; wrap: word-wrap; }
+    Text { text: Data.jeux.phone.score; font-size: 15px; font-weight: 700; color: #f3eee8; horizontal-alignment: center; }
+    Rectangle { height: 96px; border-radius: 13px; background: #ff8a3d; Text { text: Data.jeux.phone.side; font-size: 20px; font-weight: 700; color: #1a0f06; } }
+}
+
+component Phone inherits Rectangle {
+    width: 272px;
+    height: 500px;
+    border-radius: 38px;
+    background: #050507;
+    border-width: 2px;
+    border-color: #3a3442;
+    Rectangle {
+        x: 8px;
+        y: 8px;
+        width: parent.width - 16px;
+        height: parent.height - 16px;
+        border-radius: 31px;
+        background: #0d0c10;
+        clip: true;
+        if Data.jeux.phone.valo: Game { width: 100%; height: 100%; }
+        if !Data.jeux.phone.valo: Found { width: 100%; height: 100%; }
+        Rectangle { y: 9px; width: 70px; height: 16px; border-radius: 8px; background: #000000; }
+    }
+}
+
+export component PhoneView inherits Rectangle {
+    property <bool> wide: root.width > 820px;
+    property <bool> linked: Data.jeux.phone.qr != "";
+    Page { top-key: Data.view;
+        width: 100%;
+        height: 100%;
+        Card {
+            HorizontalLayout {
+                padding: 32px;
+                spacing: 48px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 22px;
+                    VerticalLayout {
+                        spacing: 6px;
+                        Text { text: Data.jeux.title; font-family: Theme.num; font-size: 32px; font-weight: 700; color: Theme.text; wrap: word-wrap; }
+                        Text { text: Data.jeux.text; font-size: 15px; color: Theme.muted; wrap: word-wrap; }
+                    }
+                    HorizontalLayout {
+                        spacing: 28px;
+                        if root.linked: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 220px;
+                                height: 220px;
+                                border-radius: 18px;
+                                background: #ffffff;
+                                Pic { x: 4px; y: 4px; width: 212px; height: 212px; url: Data.jeux.phone.qr; fit: contain; }
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 16px;
+                            for s[i] in Data.jeux.phone.steps: Step { n: i + 1; text: s; }
+                        }
+                    }
+                    if !root.linked: HorizontalLayout {
+                        alignment: start;
+                        Primary { label: Data.jeux.button; clicked => { Act.act(Data.jeux.key); } }
+                    }
+                    if Data.jeux.actions.length > 0: HorizontalLayout {
+                        alignment: start;
+                        spacing: 10px;
+                        for o in Data.jeux.actions: Ghost { label: o.label; clicked => { Act.act(o.key); } }
+                    }
+                    if Data.jeux.foot != "": Text { text: Data.jeux.foot; font-size: 13px; color: Theme.muted; wrap: word-wrap; }
+                }
+                if root.wide: VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Phone { }
+                    Text { text: Data.jeux.phone.example; font-size: 13px; color: Theme.muted; horizontal-alignment: center; }
+                }
+            }
+        }
+    }
+}

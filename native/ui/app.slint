@@ -20,6 +20,7 @@ import { ChessView, ReviewView, ProblemView } from "echiquier.slint";
 import { VShopView, VLookView, VPartyView, VMasteryView, VQuestView, VPassView, VAimView } from "valo_compte.slint";
 import { OvG, OvScene, OverlaysView } from "overlay.slint";
 import { JeuxView } from "jeux.slint";
+import { PhoneView } from "telephone.slint";
 import { CodView } from "cod.slint";
 import { GameStatsView } from "jeux_stats.slint";
 import { AnalysesView } from "analyses.slint";
@@ -1855,7 +1856,8 @@ export component AppWindow inherits Window {
                     if Data.view == "champion": BuildsView { width: 100%; height: 100%; }
                     if Data.view == "partie": LiveView { width: 100%; height: 100%; }
                     if Data.view == "overlays" || Data.view == "v-overlays": OverlaysView { width: 100%; height: 100%; }
-                    if Data.jeu-view: JeuxView { width: 100%; height: 100%; }
+                    if Data.jeu-view && !Data.jeux.phone.on: JeuxView { width: 100%; height: 100%; }
+                    if Data.jeu-view && Data.jeux.phone.on: PhoneView { width: 100%; height: 100%; }
                     if Data.cod-view: CodView { width: 100%; height: 100%; }
                     if Data.pals-view: PalsView { width: 100%; height: 100%; }
                     if Data.view == "v-groupe" && Data.vgear.open: VGearPanel { width: 100%; height: 100%; z: 5; }

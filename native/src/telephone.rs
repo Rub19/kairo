@@ -1,5 +1,5 @@
 use crate::page_builds::unanswered;
-use crate::{ms, net, on_ui, opt, spawn, ss, store, App, JeuxData, VLiveData};
+use crate::{ms, net, on_ui, opt, spawn, ss, store, App, JeuxData, PhoneData, PhoneRow, VLiveData};
 use serde_json::{json, Value};
 use slint::Model;
 use std::sync::Mutex;
@@ -51,29 +51,73 @@ pub fn picture(id: &str) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
+fn sample(valo: bool) -> PhoneData {
+    let example = ss(tr!("Exemple de ce que ton téléphone affiche", "Example of what your phone shows"));
+    if !valo {
+        return PhoneData { on: true, top: ss(tr!("Partie trouvée !", "Game found!")), score: ss(tr!("8 secondes", "8 seconds")), side: ss(tr!("Accepter", "Accept")), example, ..Default::default() };
+    }
+    let row = |id: &str, name: &str, sub: String, rank: &str, color: u32, me: bool| PhoneRow {
+        image: ss(format!("https://media.valorant-api.com/agents/{id}/displayicon.png")),
+        name: ss(name),
+        sub: ss(sub),
+        rank: ss(rank),
+        color: slint::Color::from_rgb_u8((color >> 16) as u8, (color >> 8) as u8, color as u8),
+        me,
+    };
+    let (plat, diamond) = (tr!("Platine 2", "Platinum 2"), tr!("Diamant 1", "Diamond 1"));
+    let wins = |n: i64| tf!("{n} % de victoires", "{n}% wins");
+    PhoneData {
+        on: true,
+        valo,
+        splash: ss("https://media.valorant-api.com/maps/2bee0dc9-4ffe-519b-1cbd-7fbe763a6047/splash.png"),
+        top: ss(tr!("En partie, Compétition", "In game, Competitive")),
+        map: ss("Haven"),
+        score: ss("7 – 5"),
+        side: ss(tr!("En attaque", "Attacking")),
+        team: ss(tr!("Ton équipe", "Your team")),
+        rows: ms(vec![
+            row("add6443a-41bd-e414-f6ad-e58d267f4e95", tr!("Toi", "You"), wins(56), plat, 0x4fb3bf, true),
+            row("569fdd95-4d10-43ab-ca70-79becc718b46", "Sage", wins(51), plat, 0x4fb3bf, false),
+            row("8e253930-4c05-31dd-1b6c-968525494517", "Omen", wins(48), diamond, 0xd58be8, false),
+            row("320b2a48-4d9b-a075-30f1-1f93a9b638fa", "Sova", wins(53), plat, 0x4fb3bf, false),
+            row("a3bfb853-43b2-7238-a4f1-ad90e9e46bcc", "Reyna", wins(60), diamond, 0xd58be8, false),
+        ]),
+        example,
+        ..Default::default()
+    }
+}
+
 pub fn page(view: &str) -> JeuxData {
     let valo = view == "v-telephone";
-    let title = if valo { tr!("Ta partie sur ton téléphone", "Your game on your phone") } else { tr!("Accepter depuis ton téléphone", "Accept from your phone") };
-    let mut out = JeuxData { title: ss(title), ..Default::default() };
-    let Some(id) = linked() else {
-        out.empty = ss(tr!("Ton téléphone n'est pas relié", "Your phone isn't linked"));
-        out.error = ss(if valo { tr!("Relie-le avec un code à scanner. Pendant ta partie, il montre la carte, le score, les agents et les rangs. Rien à installer.", "Link it by scanning a code. During your game, it shows the map, score, agents and ranks. Nothing to install.") } else { tr!("Relie-le avec un code à scanner. Quand une partie League ou TFT est trouvée, il sonne et tu acceptes d'un appui. Rien à installer.", "Link it by scanning a code. When a League or TFT game is found, it rings and you accept with one tap. Nothing to install.") });
-        out.button = ss(tr!("Relier mon téléphone", "Link my phone"));
-        out.key = ss("tel-relier");
-        return out;
-    };
+    let id = linked();
     let auto = store::settings().auto_accept;
-    out.text = ss(if valo { tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte : ta partie s'affiche dès la sélection des agents. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open: your game shows up from agent select. Don't show this code to anyone.") } else { tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte pendant la recherche de partie. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open while you queue. Don't show this code to anyone.") });
-    out.flat = true;
-    out.picture = ss(format!("qr:{id}"));
+    let steps = [
+        if id.is_some() { tr!("Scanne ce code avec l'appareil photo de ton téléphone.", "Scan this code with your phone's camera.") } else { tr!("Clique sur « Relier mon téléphone », puis scanne le code affiché.", "Click \"Link my phone\", then scan the code shown.") },
+        tr!("Appuie sur « Activer le son » et garde la page ouverte.", "Turn the sound on and keep the page open."),
+        if valo { tr!("Lance une partie : elle s'affiche dès la sélection des agents.", "Start a game: it shows up from agent select.") } else { tr!("Partie trouvée : ton téléphone sonne, accepte d'un appui.", "Game found: your phone rings, accept with one tap.") },
+    ];
+    let mut out = JeuxData {
+        title: ss(if valo { tr!("Ta partie sur ton téléphone", "Your game on your phone") } else { tr!("Accepter depuis ton téléphone", "Accept from your phone") }),
+        text: ss(if valo { tr!("La carte, le score, les agents et les rangs, sans quitter ton jeu. Rien à installer.", "The map, score, agents and ranks, without leaving your game. Nothing to install.") } else { tr!("Pour tes parties League et TFT, même loin de ton PC. Rien à installer.", "For your League and TFT games, even away from your PC. Nothing to install.") }),
+        phone: PhoneData { qr: ss(id.as_ref().map(|id| format!("qr:{id}")).unwrap_or_default()), steps: ms(steps.iter().map(|s| ss(*s)).collect()), ..sample(valo) },
+        ..Default::default()
+    };
+    if id.is_none() {
+        (out.button, out.key) = (ss(tr!("Relier mon téléphone", "Link my phone")), ss("tel-relier"));
+        return out;
+    }
     let mut actions = vec![opt("tel-relier", tr!("Changer le code", "Change the code"), false), opt("tel-couper", tr!("Ne plus relier", "Unlink"), false)];
     if !valo {
         actions.insert(0, opt("tel-auto", if auto { tr!("Acceptation automatique : oui", "Auto accept: on") } else { tr!("Acceptation automatique : non", "Auto accept: off") }, false));
     }
     out.actions = ms(actions);
     out.foot = ss(if valo {
-        tr!("Ta partie passe par le serveur de Kairo et s'efface à la fin. Le pseudo des joueurs qui le cachent dans VALORANT n'est pas envoyé.", "Your game goes through Kairo's server and is erased when it ends. Names of players who hide them in VALORANT aren't sent.")
-    } else if auto { tr!("L'acceptation automatique est activée : Kairo accepte déjà à ta place au bout de 2 secondes. Coupe-la pour décider depuis ton téléphone.", "Auto accept is on: Kairo already accepts for you after 2 seconds. Turn it off to decide from your phone.") } else { "" });
+        tr!("Ne montre ce code à personne. Ta partie passe par le serveur de Kairo et s'efface à la fin ; les pseudos cachés dans VALORANT ne sont pas envoyés.", "Don't show this code to anyone. Your game goes through Kairo's server and is erased when it ends; names hidden in VALORANT aren't sent.")
+    } else if auto {
+        tr!("Ne montre ce code à personne. L'acceptation automatique est activée : Kairo accepte déjà à ta place au bout de 2 secondes. Coupe-la pour décider depuis ton téléphone.", "Don't show this code to anyone. Auto accept is on: Kairo already accepts for you after 2 seconds. Turn it off to decide from your phone.")
+    } else {
+        tr!("Ne montre ce code à personne : il permet d'accepter tes parties.", "Don't show this code to anyone: it lets them accept your games.")
+    });
     out
 }
 
