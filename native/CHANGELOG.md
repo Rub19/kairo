@@ -2,7 +2,7 @@
 
 ### Un démarrage plus léger
 <!-- accueil -->
-Kairo ne prépare plus toutes les données de League au lancement si tu joues à un autre jeu : il le fait quand tu ouvres League ou TFT. Le pilote graphique n'est plus chargé deux fois, donc la fenêtre s'affiche bien plus vite : environ 0,2 seconde au lieu d'une seconde sur notre PC d'essai. Kairo rend aussi de la mémoire à ton PC quand tu ne l'utilises pas.
+Kairo ne prépare plus toutes les données de League au lancement si tu joues à un autre jeu : il le fait quand tu ouvres League ou TFT. Le pilote graphique n'est plus chargé deux fois, donc la fenêtre s'affiche bien plus vite : environ 0,2 seconde au lieu d'une seconde sur notre PC d'essai.
 
 ### osu!, World of Tanks et World of Warcraft plus complets
 <!-- x-stats -->
