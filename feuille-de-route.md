@@ -14,7 +14,9 @@ Dernière mise à jour : 2 janvier 2027.
 - **Marvel Rivals** : l'app demande les stats directement si le relais est refusé (`rivals.rs`).
 - **Menu** : « Paramètres » reste toujours visible en bas.
 
-**À faire, avec l'accord de Rub19 : mettre le site en ligne.** Le téléphone et le duo ne marchent pas avant. Dans `site/` : appliquer `migrations/0002_annonces.sql` à la base D1, puis `wrangler deploy` (crée aussi le Durable Object `SALONS`).
+**Site en ligne depuis le 2 janvier 2027** : table `annonces` ajoutée, objet `SALONS` créé. Essais réels réussis sur kairo.ethone.dev : page du téléphone, réponse « accepter », annonce publiée puis retirée.
+
+**Augments et builds de l'ARAM du chaos** : contrôlés sur les 173 champions. Tous ont des augments. Yorick n'a presque pas de données de build chez OP.GG.
 
 **À surveiller** : `valo-direct` a raté une fois sur sept le clic sur « Partie en direct », juste au chargement de la page VALORANT. Cause non trouvée, pas reproduit ensuite.
 
