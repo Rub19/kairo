@@ -1,3 +1,17 @@
+## 0.10.3, January 2, 2027
+
+### The menu no longer drops clicks
+<!-- v-partie -->
+When VALORANT opened, a click in the menu could be ignored just as "Party" appeared. Fixed.
+
+### A build for every champion in ARAM: Mayhem
+<!-- champions -->
+When a champion is played too little in this mode, like Yorick, Kairo shows the classic ARAM items and tells you so. The imported build no longer says "0 games".
+
+### Lighter tables
+<!-- tierlist -->
+The meta and the other large tables ask less of your PC when you scroll them.
+
 ## 0.10.2, January 1, 2027
 
 ### ARAM and ARAM: Mayhem split apart

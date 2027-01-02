@@ -1,3 +1,17 @@
+## 0.10.3, 2 janvier 2027
+
+### Le menu ne perd plus de clic
+<!-- v-partie -->
+À l'ouverture de VALORANT, un clic dans le menu pouvait être ignoré au moment où « Groupe » apparaissait. C'est corrigé.
+
+### Un build pour chaque champion en ARAM du chaos
+<!-- champions -->
+Quand un champion est trop peu joué dans ce mode, comme Yorick, Kairo montre les objets de l'ARAM classique et te le dit. Le build importé n'affiche plus « 0 parties ».
+
+### Des tableaux plus légers
+<!-- tierlist -->
+La méta et les autres grands tableaux demandent moins de travail à ton PC quand tu les fais défiler.
+
 ## 0.10.2, 1 janvier 2027
 
 ### ARAM et ARAM du chaos séparés

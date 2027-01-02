@@ -509,6 +509,9 @@ pub fn load_builds(a: &mut App) {
                     if !x.players.is_empty() {
                         a.builds.msg = tf!("Rune principale seulement, pas importée. Joueurs : {}", "Keystone only, not imported. Players: {}", x.players.join(", "));
                     }
+                    if x.source == crate::chaos::LENT {
+                        a.builds.msg = tr!("Trop peu de parties dans l'ARAM du chaos pour ce champion : voici les objets de l'ARAM classique.", "Too few ARAM: Mayhem games for this champion: here are the classic ARAM items.").into();
+                    }
                     a.builds.b = Some(x);
                     a.builds.loaded = true;
                     render_builds(a);
@@ -1335,6 +1338,7 @@ fn auto_import(a: &mut App, s: crate::store::Settings) {
             let origin = match b.source {
                 "toi" => tf!("tes {} parties", "your {} games", b.games),
                 "opgg" => tr!("méta OP.GG", "OP.GG meta").to_string(),
+                crate::chaos::LENT => tr!("objets de l'ARAM classique", "classic ARAM items").to_string(),
                 "otp" if s.auto_runes && b.perks.len() >= 9 => tr!("spécialistes, runes de la source Auto", "specialists, runes from the Auto source").to_string(),
                 "otp" => tr!("spécialistes", "specialists").to_string(),
                 _ => tr!("reco Riot", "Riot picks").to_string(),

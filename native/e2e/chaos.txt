@@ -31,3 +31,12 @@ wait 800
 expect Ordre d'achat
 absent Runes
 snap 4-wukong
+go champion/83
+wait 3000
+act ctab:chaos
+waitfor Trop peu de parties|20000
+wait 2000
+snap 5-yorick
+scrollto Bottes|700,600
+wait 800
+expect Ordre d'achat

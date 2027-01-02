@@ -209,6 +209,8 @@ pub fn item_blocks(b: &Build) -> Value {
         blocks.push(block(tr!("Départ", "Starter").into(), &b.start));
     }
     let title = match b.source {
+        crate::chaos::LENT => tr!("Build de l'ARAM classique", "Classic ARAM build").into(),
+        "opgg" if b.games == 0 => tr!("Build méta OP.GG", "OP.GG meta build").into(),
         "opgg" => tf!("Build méta OP.GG ({} parties)", "OP.GG meta build ({} games)", fr(b.games)),
         "otp" => tf!("Build des spécialistes ({} parties)", "Specialist build ({} games)", b.games),
         "perso" => tr!("Ton build", "Your build").into(),

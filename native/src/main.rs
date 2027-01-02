@@ -156,9 +156,32 @@ pub fn ms<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
 }
 
+fn squeeze<T: Clone + PartialEq + 'static>(old: &ModelRc<T>, v: &[T]) -> bool {
+    let Some(rows) = old.as_any().downcast_ref::<VecModel<T>>() else { return false };
+    let now: Vec<T> = rows.iter().collect();
+    let least = now.len().min(v.len());
+    let head = now.iter().zip(v).take_while(|(a, b)| a == b).count();
+    let tail = now.iter().rev().zip(v.iter().rev()).take(least - head).take_while(|(a, b)| a == b).count();
+    let (gone, fresh) = (now.len() - head - tail, &v[head..v.len() - tail]);
+    if head + tail == 0 || gone.min(fresh.len()) > 3 || gone.abs_diff(fresh.len()) > 4 {
+        return false;
+    }
+    for (i, x) in fresh.iter().enumerate() {
+        if i >= gone {
+            rows.insert(head + i, x.clone());
+        } else if now[head + i] != *x {
+            rows.set_row_data(head + i, x.clone());
+        }
+    }
+    for _ in fresh.len()..gone {
+        rows.remove(head + fresh.len());
+    }
+    true
+}
+
 pub fn refill<T: Clone + PartialEq + 'static>(old: ModelRc<T>, v: Vec<T>) -> ModelRc<T> {
     if old.row_count() != v.len() {
-        return ms(v);
+        return if squeeze(&old, &v) { old } else { ms(v) };
     }
     for (i, x) in v.into_iter().enumerate() {
         if old.row_data(i).as_ref() != Some(&x) {
@@ -1316,6 +1339,17 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lists_grow_in_place() {
+        let list = |m: &ModelRc<i32>| m.iter().collect::<Vec<_>>();
+        let first = ms(vec![1, 2, 3, 4, 5]);
+        for (want, kept) in [(vec![1, 2, 9, 3, 4, 5], true), (vec![1, 2, 3, 4, 5], true), (vec![1, 2, 8, 7, 4, 5], true), (vec![1, 5], true), (vec![1, 6, 5, 5], true), (vec![], false), (vec![7, 8], false)] {
+            let next = refill(first.clone(), want.clone());
+            assert_eq!((list(&next), next == first), (want, kept));
+        }
+        assert_eq!(list(&refill(ms(vec![1, 2, 3, 4, 5]), vec![9; 12])), vec![9; 12]);
+    }
 
     #[test]
     fn small_windows_shrink_the_content() {

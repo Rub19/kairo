@@ -1331,7 +1331,7 @@ pub fn start() {
                     let before = skills.take().filter(|s| s.key == key);
                     skills = Some(match b {
                         Some(b) => {
-                            let (first, then) = if b.source == "opgg" { (&b.order, &b.core) } else { (&b.core, &b.order) };
+                            let (first, then) = if ["opgg", crate::chaos::LENT].contains(&b.source) { (&b.order, &b.core) } else { (&b.core, &b.order) };
                             let mut items: Vec<i64> = first.first().copied().into_iter().collect();
                             items.extend(b.extra.as_ref().and_then(|x| x.boots.first()).copied());
                             items.extend(first.iter().skip(1));

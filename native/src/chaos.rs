@@ -2,6 +2,7 @@ use crate::lol::DD;
 use crate::opgg::Build;
 
 const SITE: &str = "https://op.gg/lol/modes/aram-mayhem";
+pub const LENT: &str = "aram";
 
 pub fn mode(flow: &serde_json::Value) -> bool {
     let queue = &flow["gameData"]["queue"];
@@ -61,16 +62,43 @@ fn read(d: &DD, html: &str) -> Option<Build> {
     Some(Build { source: "opgg", start: first("Items"), boots: first("Boots"), order, core, spells, skills, ..Default::default() })
 }
 
+fn thin(b: &Build) -> bool {
+    b.order.iter().chain(&b.core).filter(|i| !b.boots.contains(i)).count() < 2
+}
+
+fn borrow(found: Option<Build>, classic: Option<Build>) -> Option<Build> {
+    let Some(c) = classic else { return found };
+    let b = found.unwrap_or_default();
+    let or = |a: Vec<i64>, b: Vec<i64>| if a.is_empty() { b } else { a };
+    Some(Build { source: LENT, start: or(b.start, c.start), boots: or(b.boots, c.boots), order: c.order, core: c.core, spells: or(b.spells, c.spells), skills: or(b.skills, c.skills), ..Default::default() })
+}
+
 pub async fn build(d: &DD, champ: i64) -> Result<Option<Build>, String> {
     let Some(c) = d.champs.get(&champ) else { return Ok(None) };
     let url = reqwest::Url::parse(&format!("{SITE}/{}/build", c.id.to_lowercase())).map_err(|_| "format".to_string())?;
     let html = crate::jeux_stats::ask(url, None).await?;
-    Ok(read(d, &html).map(|b| Build { title: format!("{}, {}", c.name, tr!("ARAM du chaos", "ARAM: Mayhem")), ..b }))
+    let title = format!("{}, {}", c.name, tr!("ARAM du chaos", "ARAM: Mayhem"));
+    let found = read(d, &html);
+    if found.as_ref().is_some_and(|b| !thin(b)) {
+        return Ok(found.map(|b| Build { title, ..b }));
+    }
+    let classic = crate::opgg::opgg_build(d, champ, Some("mid"), "aram", "all").await.ok().flatten();
+    Ok(borrow(found, classic).map(|b| Build { title, ..b }))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rare_champions_borrow_classic_items() {
+        let poor = Build { source: "opgg", boots: vec![3111, 3047], order: vec![3111], core: vec![3047], skills: vec![1; 15], ..Default::default() };
+        let rich = Build { source: "opgg", boots: vec![3020], order: vec![3118, 4645], ..Default::default() };
+        assert!(thin(&poor) && !thin(&rich));
+        let b = borrow(Some(poor), Some(Build { spells: vec![4, 32], perks: vec![8010], ..rich.clone() })).unwrap();
+        assert_eq!((b.source, b.boots.len(), b.order, b.spells, b.skills.len(), b.perks.len()), (LENT, 2, vec![3118, 4645], vec![4, 32], 15, 0));
+        assert!(borrow(None, None).is_none() && borrow(None, Some(rich)).is_some_and(|b| b.boots == [3020]));
+    }
 
     #[test]
     fn the_page_gives_items_without_runes() {

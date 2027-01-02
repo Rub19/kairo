@@ -1110,7 +1110,7 @@ export component Table inherits Rectangle {
                 }
             }
             for r[ri] in root.rows: Rectangle {
-                property <bool> near: self.absolute-position.y > -400px && self.absolute-position.y < Theme.win-h + 400px;
+                property <bool> near: self.absolute-position.y > -220px && self.absolute-position.y < Theme.win-h + 220px;
                 height: r.header ? 40px : Theme.compact ? max(36px, root.row-height * 0.74) : root.row-height;
                 border-radius: root.framed && ri == root.rows.length - 1 ? 16px : 0px;
                 background: r.me ? Theme.accent.transparentize(0.92) : rp.hover && r.route != "" ? Theme.panel2 : transparent;
