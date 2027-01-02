@@ -6,7 +6,7 @@ In VALORANT, open "Phone", scan the code and keep the page open. From agent sele
 
 ### Discord shows your real game
 <!-- reglages/discord -->
-Your Discord status no longer follows the page open in Kairo. During a game it shows the mode, and the score for League, VALORANT, Counter-Strike 2 and Rocket League (the last two must be linked to Kairo). The rest of the time, and for other games such as Call of Duty, Kairo makes way for the game's own status.
+Your Discord status no longer follows the page open in Kairo. During a game it shows the mode, and the score for League, VALORANT, Counter-Strike 2 and Rocket League (the last two must be linked to Kairo). Minecraft shows the server's icon and name, except for IP addresses and small servers between friends. The rest of the time, and for other games such as Call of Duty, Kairo makes way for the game's own status.
 
 ## 0.10.3, January 2, 2027
 

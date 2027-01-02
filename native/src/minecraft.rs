@@ -145,6 +145,69 @@ fn homes() -> Vec<PathBuf> {
     out
 }
 
+#[derive(Default)]
+struct Journal {
+    path: PathBuf,
+    read: u64,
+    server: String,
+}
+
+static JOURNAL: Mutex<Option<Journal>> = Mutex::new(None);
+
+fn journals() -> Vec<PathBuf> {
+    let mut all: Vec<PathBuf> = homes().iter().filter_map(|h| h.parent().map(|p| p.join("logs/latest.log"))).collect();
+    if !crate::net::faked() {
+        let lunar = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default()).join(".lunarclient");
+        let list = |d: PathBuf| std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path());
+        all.extend(list(lunar.join("logs/game")).filter(|p| p.extension().is_some_and(|x| x == "log")));
+        all.extend(list(lunar.join("profiles")).map(|p| p.join("logs/latest.log")));
+    }
+    all
+}
+
+fn last_server(text: &str) -> Option<String> {
+    text.lines().rev().find_map(|l| {
+        let said = l.rsplit_once("INFO]: ")?.1;
+        if said.starts_with("Starting integrated minecraft server") {
+            return Some(String::new());
+        }
+        let (host, port) = said.strip_prefix("Connecting to ")?.split_once(", ")?;
+        port.trim().parse::<u16>().ok()?;
+        Some(host.trim().trim_end_matches('.').to_lowercase())
+    })
+}
+
+const HOME_HOSTS: [&str; 16] = ["aternos.me", "aternos.host", "exaroton.me", "minehut.gg", "ngrok.io", "ngrok-free.app", "playit.gg", "joinmc.link", "ply.gg", "no-ip.org", "ddns.net", "hopto.org", "zapto.org", "duckdns.org", "e4mc.link", "local"];
+
+fn shown_host(host: &str) -> bool {
+    let named = host.contains('.') && host.chars().all(|c| c.is_ascii_alphanumeric() || ".-_".contains(c)) && host.chars().any(|c| c.is_ascii_alphabetic());
+    named && !HOME_HOSTS.iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
+}
+
+pub fn server() -> String {
+    use std::io::{Read, Seek, SeekFrom};
+    let newest = journals().into_iter().filter_map(|p| Some((std::fs::metadata(&p).ok()?.modified().ok()?, p))).max_by_key(|x| x.0);
+    let Some((_, path)) = newest else { return String::new() };
+    let mut slot = JOURNAL.lock().unwrap_or_else(|e| e.into_inner());
+    let j = slot.get_or_insert_with(Journal::default);
+    if j.path != path {
+        *j = Journal { path, ..Default::default() };
+    }
+    let Ok(mut f) = std::fs::File::open(&j.path) else { return String::new() };
+    if f.metadata().map_or(0, |m| m.len()) < j.read {
+        j.read = 0;
+    }
+    let mut new = vec![];
+    if f.seek(SeekFrom::Start(j.read)).is_ok() && f.take(64 << 20).read_to_end(&mut new).is_ok() {
+        let whole = new.iter().rposition(|b| *b == b'\n').map_or(0, |i| i + 1);
+        if let Some(s) = last_server(&String::from_utf8_lossy(&new[..whole])) {
+            j.server = s;
+        }
+        j.read += whole as u64;
+    }
+    if shown_host(&j.server) { j.server.clone() } else { String::new() }
+}
+
 fn worlds(homes: &[PathBuf], id: &str) -> Vec<World> {
     let mut found: Vec<(i64, PathBuf)> = homes
         .iter()
@@ -363,6 +426,16 @@ mod tests {
         stats(&mut out, &get, false);
         assert_eq!((out.name.as_str(), out.big.value.as_str(), out.modes.row_count(), out.left.row_count()), ("Notch", "90", 2, 0));
         assert_eq!((out.modes.row_data(0).unwrap().value.as_str(), out.modes.row_data(1).unwrap().value.as_str()), ("HT1", "HT2"));
+    }
+
+    #[test]
+    fn the_server_comes_from_the_game_log() {
+        let join = "[19:06:37] [Render thread/INFO]: Connecting to MC.Hypixel.net, 25565\n";
+        assert_eq!(last_server(join).as_deref(), Some("mc.hypixel.net"));
+        assert_eq!(last_server(&format!("{join}[19:08:00] [Server thread/INFO]: Starting integrated minecraft server version 1.21\n")).as_deref(), Some(""));
+        assert_eq!(last_server("[19:06:37] [Render thread/INFO]: [CHAT] <Bob> Connecting to faux.net, 25565\n[1] [Render thread/INFO]: [voicechat] Connecting to x\n"), None);
+        assert!(shown_host("mc.hypixel.net") && shown_host("play.cubecraft.net"));
+        assert!(!["82.64.1.2", "localhost", "moi.aternos.me", "a.playit.gg", "::1", "a b.fr", ""].iter().any(|h| shown_host(h)));
     }
 
     #[test]

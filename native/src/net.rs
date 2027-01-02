@@ -101,7 +101,20 @@ pub fn window_programs() -> Vec<String> {
     list.into_inner()
 }
 
-pub fn window_title(exe: &str, starts: &[&str]) -> Option<String> {
+fn far_ports(table: &[u32], pid: u32) -> Vec<u16> {
+    let rows = table.first().map_or(0, |n| *n as usize);
+    table.get(1..).unwrap_or_default().chunks_exact(6).take(rows).filter(|r| r[0] == 5 && r[5] == pid && r[3].to_le_bytes()[0] != 127).map(|r| u16::from_be(r[4] as u16)).collect()
+}
+
+pub fn in_online_game(pid: u32) -> bool {
+    use windows_sys::Win32::NetworkManagement::IpHelper::GetExtendedTcpTable;
+    let mut table = vec![0u32; 32768];
+    let mut size = (table.len() * 4) as u32;
+    let code = unsafe { GetExtendedTcpTable(table.as_mut_ptr().cast(), &mut size, 0, 2, 4, 0) };
+    code == 0 && far_ports(&table, pid).iter().any(|p| ![80, 443].contains(p))
+}
+
+pub fn window_title(exe: &str, starts: &[&str]) -> Option<(u32, String)> {
     use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
     use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
     unsafe extern "system" fn each(h: HWND, out: LPARAM) -> BOOL {
@@ -115,7 +128,7 @@ pub fn window_title(exe: &str, starts: &[&str]) -> Option<String> {
     }
     let mut all: Vec<(u32, String)> = vec![];
     unsafe { EnumWindows(Some(each), &mut all as *mut Vec<(u32, String)> as LPARAM) };
-    all.into_iter().find(|(pid, t)| starts.iter().any(|s| t.starts_with(s)) && process_name(*pid).is_some_and(|n| n.eq_ignore_ascii_case(exe))).map(|x| x.1)
+    all.into_iter().find(|(pid, t)| starts.iter().any(|s| t.starts_with(s)) && process_name(*pid).is_some_and(|n| n.eq_ignore_ascii_case(exe)))
 }
 
 pub fn process_running(name: &str) -> bool {
@@ -494,6 +507,15 @@ pub fn open_web(url: &str) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_open_far_links_of_the_game_count() {
+        let row = |state: u32, ip: [u8; 4], port: u16, pid: u32| [state, 0, 0, u32::from_le_bytes(ip), u32::from(port.to_be()), pid];
+        let mut t = vec![4u32];
+        t.extend([row(5, [1, 2, 3, 4], 25565, 7), row(5, [127, 0, 0, 1], 5000, 7), row(8, [1, 2, 3, 4], 25566, 7), row(5, [1, 2, 3, 4], 443, 8)].concat());
+        t.extend([0; 12]);
+        assert_eq!((far_ports(&t, 7), far_ports(&t, 8), far_ports(&[], 7)), (vec![25565], vec![443], vec![]));
+    }
 
     #[test]
     fn only_known_and_plain_links_open() {

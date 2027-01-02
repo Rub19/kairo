@@ -6,7 +6,7 @@ use std::time::Duration;
 pub static PLAYING: AtomicBool = AtomicBool::new(false);
 static LEAGUE: AtomicBool = AtomicBool::new(false);
 static OPEN: Mutex<Vec<(&str, i64)>> = Mutex::new(vec![]);
-static MINECRAFT: Mutex<String> = Mutex::new(String::new());
+static MINECRAFT: Mutex<(String, String)> = Mutex::new((String::new(), String::new()));
 
 pub fn open_games() -> Vec<(&'static str, i64)> {
     OPEN.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -16,7 +16,7 @@ pub fn league_match() -> bool {
     LEAGUE.load(Ordering::SeqCst)
 }
 
-pub fn minecraft_title() -> String {
+pub fn minecraft_now() -> (String, String) {
     MINECRAFT.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
@@ -31,9 +31,12 @@ fn note_open(list: &mut Vec<(&'static str, i64)>, now: &[&'static str], at: i64)
 
 fn also_open(names: &[String]) -> Vec<&'static str> {
     let has = |exe: &str| names.iter().any(|n| n.eq_ignore_ascii_case(exe));
-    let title = if has("javaw.exe") { crate::net::window_title("javaw.exe", &["Minecraft", "Lunar Client", "Badlion"]) } else { None };
-    let minecraft = title.is_some() || has("Minecraft.Windows.exe");
-    *MINECRAFT.lock().unwrap_or_else(|e| e.into_inner()) = title.unwrap_or_default();
+    let window = if has("javaw.exe") { crate::net::window_title("javaw.exe", &["Minecraft", "Lunar Client", "Badlion"]) } else { None };
+    let minecraft = window.is_some() || has("Minecraft.Windows.exe");
+    *MINECRAFT.lock().unwrap_or_else(|e| e.into_inner()) = window.map(|(pid, title)| {
+        let online = title.contains(" - ") || crate::net::in_online_game(pid);
+        (title, if online { crate::minecraft::server() } else { String::new() })
+    }).unwrap_or_default();
     [(minecraft, "minecraft"), (has("TETR.IO.exe"), "tetrio"), (league_match(), "lol")].into_iter().filter(|x| x.0).map(|x| x.1).collect()
 }
 

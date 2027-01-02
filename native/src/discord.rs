@@ -192,12 +192,19 @@ fn valo(a: &App, phase: &str) -> Show {
     s
 }
 
-fn minecraft(title: &str) -> (String, String) {
+fn minecraft(title: &str, server: &str) -> Show {
     let clean = title.replace('*', "");
     let (name, mode) = clean.split_once(" - ").unwrap_or((&clean, ""));
-    let name = name.split(" (").next().unwrap_or_default().trim();
+    let version = name.split_whitespace().find(|w| w.starts_with(|c: char| c.is_ascii_digit()) && w.contains('.')).unwrap_or_default();
     let mode = mode.split(" (").next().unwrap_or_default().trim();
-    (if name.starts_with("Minecraft") { name.into() } else { "Minecraft".into() }, mode.into())
+    let steve = game_art("minecraft");
+    let mut s = Show { title: format!("Minecraft {version}").trim().into(), mode: mode.into(), state: tr!("En jeu", "Playing").into(), art: steve.into(), key: server.into(), ..Default::default() };
+    if !server.is_empty() {
+        let short = ["play.", "mc.", "www."].iter().find_map(|p| server.strip_prefix(p)).filter(|x| x.contains('.')).unwrap_or(server);
+        s.state = if mode.is_empty() { tr!("Multijoueur", "Multiplayer").into() } else { mode.into() };
+        (s.mode, s.art, s.small) = (short.into(), format!("https://api.mcstatus.io/v2/icon/{server}"), steve.into());
+    }
+    s
 }
 
 fn other(game: &str) -> Show {
@@ -215,7 +222,10 @@ fn other(game: &str) -> Show {
                 (s.mode, s.map, s.score, s.state) = (mode, map, score, tr!("En partie", "In game").into());
             }
         }
-        "minecraft" => (s.title, s.mode) = minecraft(&crate::jeu_lance::minecraft_title()),
+        "minecraft" => {
+            let (title, server) = crate::jeu_lance::minecraft_now();
+            s = minecraft(&title, &server);
+        }
         _ => {}
     }
     s
@@ -238,6 +248,9 @@ fn hide(mut s: Show, set: &crate::store::Settings) -> Show {
     }
     if !set.discord_show_map {
         (s.mode, s.map, s.small) = Default::default();
+        if s.key.starts_with("minecraft") {
+            (s.art, s.state) = (game_art("minecraft").into(), tr!("En jeu", "Playing").into());
+        }
     }
     s
 }
@@ -401,8 +414,12 @@ mod tests {
         let q = |id: i64, mode: &str, text: &str| queue_of(&json!({"gameData": {"queue": {"id": id, "gameMode": mode, "description": text}}}));
         assert_eq!((q(420, "CLASSIC", ""), q(1100, "TFT", "")), (("Classé Solo/Duo".into(), false), ("Classée".into(), true)));
         assert_eq!((q(900, "URF", "ARURF"), q(0, "", "")), (("ARURF".into(), false), (String::new(), false)));
-        assert_eq!(minecraft("Minecraft* 1.21.4 - Multijoueur (serveur tiers)"), ("Minecraft 1.21.4".into(), "Multijoueur".into()));
-        assert_eq!((minecraft(""), minecraft("Lunar Client 1.8.9 (v2)")), (("Minecraft".into(), String::new()), ("Minecraft".into(), String::new())));
+        let m = minecraft("Minecraft* 1.21.4 - Multijoueur (serveur tiers)", "mc.hypixel.net");
+        assert_eq!((m.title.as_str(), m.mode.as_str(), m.state.as_str(), m.art.as_str()), ("Minecraft 1.21.4", "hypixel.net", "Multijoueur", "https://api.mcstatus.io/v2/icon/mc.hypixel.net"));
+        let h = hide(Show { key: "minecraft x".into(), ..m }, &crate::store::Settings { discord_show_map: false, ..Default::default() });
+        assert!(h.mode.is_empty() && h.small.is_empty() && !h.art.contains("hypixel"));
+        let (solo, lunar) = (minecraft("Minecraft 1.21.4 - Solo", ""), minecraft("Lunar Client 1.8.9 (v2)", ""));
+        assert_eq!((solo.mode.as_str(), lunar.title.as_str(), lunar.mode.as_str()), ("Solo", "Minecraft 1.8.9", ""));
         let (cod, cs2) = (Show::default(), Show { mode: "Premier".into(), ..Default::default() });
         assert!(!richer("cod", "", &cod) && !richer("fortnite", "", &cod) && !richer("cs2", "", &cod) && richer("cs2", "", &cs2));
         assert!(!richer("lol", "Lobby", &cs2) && richer("lol", "InProgress", &cod) && !richer("valo", "MENUS", &cs2) && richer("valo", "INGAME", &cod));

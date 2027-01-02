@@ -6,7 +6,7 @@ Dans VALORANT, ouvre « Téléphone », scanne le code et garde la page ouverte.
 
 ### Discord montre ta vraie partie
 <!-- reglages/discord -->
-Ton statut Discord ne suit plus la page ouverte dans Kairo. Pendant une partie, il affiche le mode, et le score pour League, VALORANT, Counter-Strike 2 et Rocket League (ces deux derniers doivent être reliés à Kairo). Le reste du temps, et pour les autres jeux comme Call of Duty, Kairo laisse la place au statut du jeu.
+Ton statut Discord ne suit plus la page ouverte dans Kairo. Pendant une partie, il affiche le mode, et le score pour League, VALORANT, Counter-Strike 2 et Rocket League (ces deux derniers doivent être reliés à Kairo). Minecraft montre l'icône et le nom du serveur, sauf pour une adresse IP ou un petit serveur entre amis. Le reste du temps, et pour les autres jeux comme Call of Duty, Kairo laisse la place au statut du jeu.
 
 ## 0.10.3, 2 janvier 2027
 
