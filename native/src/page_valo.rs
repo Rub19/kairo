@@ -157,10 +157,12 @@ pub fn poll() {
                         a.vph = None;
                         crate::hotkey::in_valo(false);
                         a.valo.live = None;
+                        crate::telephone::on_valo(None, &[]);
                     }
                 });
             }
-            if game == "valo" || (settings().ov_valo && running) {
+            let follow = settings().ov_valo || crate::telephone::on();
+            if game == "valo" || (follow && running) {
                 let s = valo("session", "GET", "", None).await.ok();
                 let puuid = s.as_ref().and_then(|v| v["puuid"].as_str().map(String::from)).filter(|x| !x.is_empty());
                 let seen = match &puuid {
@@ -229,7 +231,7 @@ pub fn poll() {
                     }
                     a.valo.ticks = a.valo.ticks.wrapping_add(1);
                     let busy = matches!(a.vph.as_deref(), Some("PREGAME" | "INGAME"));
-                    let due = busy && settings().ov_valo && a.page() != "v-partie" && (a.vph.as_deref() == Some("PREGAME") || a.valo.ticks % 5 == 0);
+                    let due = busy && follow && a.page() != "v-partie" && (a.vph.as_deref() == Some("PREGAME") || a.valo.ticks % 5 == 0);
                     let lost = a.vph.as_deref() == Some("INGAME") && a.valo.last.is_empty();
                     if changed || due || lost {
                         match a.valo.d.is_some() {
@@ -2353,6 +2355,9 @@ pub fn render_live(a: &mut App) {
     let active = phase == "PREGAME" || phase == "INGAME";
     let (Some(game), Some(d)) = (&st.live, &st.d) else {
         crate::overlay::show_valo(None, false);
+        if !active {
+            crate::telephone::on_valo(None, &[]);
+        }
         let mine = own(a);
         let rank = match (&st.d, &st.rank, &mine) {
             (Some(d), Some(r), Some(_)) => tier_rank(d, r.tier, Some(r.rr), "", String::new()),
@@ -2532,6 +2537,8 @@ pub fn render_live(a: &mut App) {
         }),
         teams: steady(&old, tlist),
     };
+    let masked: Vec<String> = game.players.iter().filter(|p| p.incognito).map(|p| p.puuid.clone()).collect();
+    crate::telephone::on_valo(Some(&data).filter(|_| !range(&game.map)), &masked);
     crate::overlay::show_valo(Some(data.clone()).filter(|_| !range(&game.map)), pre);
     a.data().set_vlive(data);
 }

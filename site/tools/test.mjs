@@ -1,6 +1,7 @@
 import assert from "node:assert";
 import { CHOICES, read } from "../duo.js";
 import { valid } from "../mesure.js";
+import { clean } from "../telephone.js";
 import { keyOf, life, state } from "../reserve.js";
 import worker, { parse, rank, relay, rivalsView } from "../worker.js";
 
@@ -213,4 +214,8 @@ assert.ok(CHOICES.jeu.length === 3);
 assert.equal((await call("duo?game=lol&region=euw")).status, 501);
 assert.equal((await call("tel/reponse?id=court")).status, 400);
 assert.equal((await call("tel/reponse?id=" + ad.cle)).status, 501);
+const play = clean({ map: "Haven", splash: "https://ailleurs.fr/x.png", tone: 9, secret: 1, teams: [{ title: "Ton équipe", rows: [{ name: "a".repeat(99), color: "red", tint: "#12ab34", face: "https://media.valorant-api.com/a.png" }, null] }] });
+assert.ok(play.splash === "" && play.tone === 0 && !("secret" in play) && play.teams[0].rows.length === 1);
+assert.ok(play.teams[0].rows[0].name.length === 24 && play.teams[0].rows[0].color === "" && play.teams[0].rows[0].tint === "#12ab34" && play.teams[0].rows[0].face);
+assert.ok(clean({}) === null && clean([]) === null && clean("x") === null);
 console.log("ok");

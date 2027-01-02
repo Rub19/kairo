@@ -32,6 +32,17 @@ click Ne plus relier
 wait 600
 expect Ton téléphone n'est pas relié
 act game:valo
+go v-telephone
+wait 800
+expect Ta partie sur ton téléphone
+snap 04b-telephone-valo
+click Relier mon téléphone
+wait 2500
+expect Ne plus relier
+absent Acceptation automatique
+snap 04c-telephone-valo-code
+click Ne plus relier
+wait 600
 go v-duo
 waitfor Aucune annonce|8000
 expect Mon rang : Non précisé

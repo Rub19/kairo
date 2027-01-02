@@ -1,3 +1,9 @@
+## 0.10.4, January 2, 2027
+
+### Your VALORANT game on your phone
+<!-- v-telephone -->
+In VALORANT, open "Phone", scan the code and keep the page open. From agent select, your phone rings and shows the map, score, agents and ranks. Names of players who hide them in the game aren't sent, and everything is erased when the game ends.
+
 ## 0.10.3, January 2, 2027
 
 ### A lighter startup

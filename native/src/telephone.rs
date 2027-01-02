@@ -1,13 +1,15 @@
 use crate::page_builds::unanswered;
-use crate::{ms, net, on_ui, opt, spawn, ss, store, App, JeuxData};
+use crate::{ms, net, on_ui, opt, spawn, ss, store, App, JeuxData, VLiveData};
 use serde_json::{json, Value};
-use std::time::Duration;
+use slint::Model;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 const SITE: &str = "https://kairo.ethone.dev";
 const KEY: &str = "rw-telephone";
 
 pub fn is(view: &str) -> bool {
-    view == "telephone"
+    ["telephone", "v-telephone"].contains(&view)
 }
 
 pub fn key() -> String {
@@ -18,6 +20,10 @@ pub fn key() -> String {
 
 fn linked() -> Option<String> {
     store::get(KEY).filter(|k| k.len() == 32)
+}
+
+pub fn on() -> bool {
+    linked().is_some()
 }
 
 fn address(id: &str) -> String {
@@ -35,29 +41,36 @@ pub fn picture(id: &str) -> Option<Vec<u8>> {
     Some(out.into_inner())
 }
 
-pub fn page() -> JeuxData {
-    let mut out = JeuxData { title: ss(tr!("Accepter depuis ton téléphone", "Accept from your phone")), ..Default::default() };
+pub fn page(view: &str) -> JeuxData {
+    let valo = view == "v-telephone";
+    let title = if valo { tr!("Ta partie sur ton téléphone", "Your game on your phone") } else { tr!("Accepter depuis ton téléphone", "Accept from your phone") };
+    let mut out = JeuxData { title: ss(title), ..Default::default() };
     let Some(id) = linked() else {
         out.empty = ss(tr!("Ton téléphone n'est pas relié", "Your phone isn't linked"));
-        out.error = ss(tr!("Relie-le avec un code à scanner. Quand une partie League ou TFT est trouvée, il sonne et tu acceptes d'un appui. Rien à installer.", "Link it by scanning a code. When a League or TFT game is found, it rings and you accept with one tap. Nothing to install."));
+        out.error = ss(if valo { tr!("Relie-le avec un code à scanner. Pendant ta partie, il montre la carte, le score, les agents et les rangs. Rien à installer.", "Link it by scanning a code. During your game, it shows the map, score, agents and ranks. Nothing to install.") } else { tr!("Relie-le avec un code à scanner. Quand une partie League ou TFT est trouvée, il sonne et tu acceptes d'un appui. Rien à installer.", "Link it by scanning a code. When a League or TFT game is found, it rings and you accept with one tap. Nothing to install.") });
         out.button = ss(tr!("Relier mon téléphone", "Link my phone"));
         out.key = ss("tel-relier");
         return out;
     };
     let auto = store::settings().auto_accept;
-    out.text = ss(tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte pendant la recherche de partie. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open while you queue. Don't show this code to anyone."));
+    out.text = ss(if valo { tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte : ta partie s'affiche dès la sélection des agents. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open: your game shows up from agent select. Don't show this code to anyone.") } else { tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte pendant la recherche de partie. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open while you queue. Don't show this code to anyone.") });
     out.flat = true;
     out.picture = ss(format!("qr:{id}"));
-    out.actions = ms(vec![
-        opt("tel-auto", if auto { tr!("Acceptation automatique : oui", "Auto accept: on") } else { tr!("Acceptation automatique : non", "Auto accept: off") }, false),
-        opt("tel-relier", tr!("Changer le code", "Change the code"), false),
-        opt("tel-couper", tr!("Ne plus relier", "Unlink"), false),
-    ]);
-    out.foot = ss(if auto { tr!("L'acceptation automatique est activée : Kairo accepte déjà à ta place au bout de 2 secondes. Coupe-la pour décider depuis ton téléphone.", "Auto accept is on: Kairo already accepts for you after 2 seconds. Turn it off to decide from your phone.") } else { "" });
+    let mut actions = vec![opt("tel-relier", tr!("Changer le code", "Change the code"), false), opt("tel-couper", tr!("Ne plus relier", "Unlink"), false)];
+    if !valo {
+        actions.insert(0, opt("tel-auto", if auto { tr!("Acceptation automatique : oui", "Auto accept: on") } else { tr!("Acceptation automatique : non", "Auto accept: off") }, false));
+    }
+    out.actions = ms(actions);
+    out.foot = ss(if valo {
+        tr!("Ta partie passe par le serveur de Kairo et s'efface à la fin. Le pseudo des joueurs qui le cachent dans VALORANT n'est pas envoyé.", "Your game goes through Kairo's server and is erased when it ends. Names of players who hide them in VALORANT aren't sent.")
+    } else if auto { tr!("L'acceptation automatique est activée : Kairo accepte déjà à ta place au bout de 2 secondes. Coupe-la pour décider depuis ton téléphone.", "Auto accept is on: Kairo already accepts for you after 2 seconds. Turn it off to decide from your phone.") } else { "" });
     out
 }
 
 pub fn action(a: &mut App, act: &str) -> bool {
+    if ["tel-relier", "tel-couper"].contains(&act) {
+        forget();
+    }
     match act {
         "tel-relier" => store::set(KEY, key()),
         "tel-couper" => store::remove(&[KEY.to_string()]),
@@ -116,9 +129,145 @@ pub fn on_phase(old: Option<&str>, now: Option<&str>) {
     });
 }
 
+#[derive(Default)]
+struct Sender {
+    want: (String, String),
+    sent: (String, String),
+    at: Option<Instant>,
+    hold: Option<Instant>,
+    busy: bool,
+}
+
+const SPACE: Duration = Duration::from_secs(3);
+const AGAIN: Duration = Duration::from_secs(300);
+const HOLD: Duration = Duration::from_secs(30);
+
+static SENDER: Mutex<Sender> = Mutex::new(Sender { want: (String::new(), String::new()), sent: (String::new(), String::new()), at: None, hold: None, busy: false });
+
+impl Sender {
+    fn due(&self) -> bool {
+        if self.hold.is_some_and(|t| t.elapsed() < HOLD) {
+            return false;
+        }
+        if self.want.1.is_empty() {
+            return !self.sent.1.is_empty() && self.want.0 == self.sent.0;
+        }
+        self.want != self.sent || self.at.is_none_or(|t| t.elapsed() > AGAIN)
+    }
+}
+
+fn hex(c: slint::Color) -> String {
+    let c = c.to_argb_u8();
+    if c.alpha == 0 { String::new() } else { format!("#{:02x}{:02x}{:02x}", c.red, c.green, c.blue) }
+}
+
+fn game(d: &VLiveData, masked: &[String]) -> Value {
+    let teams: Vec<Value> = d
+        .teams
+        .iter()
+        .map(|t| {
+            let rows: Vec<Value> = t
+                .rows
+                .iter()
+                .map(|r| {
+                    let quiet = r.hidden || (!r.me && masked.iter().any(|m| m == r.id.as_str()));
+                    let (name, tag) = if quiet { (tr!("Pseudo masqué", "Hidden name").to_string(), String::new()) } else { (r.name.to_string(), r.tag.to_string()) };
+                    json!({
+                        "me": r.me, "name": name, "tag": tag, "agent": r.sub.as_str(), "face": r.face.as_str(), "locked": r.locked || !d.pre,
+                        "level": r.level.as_str(), "rank": if r.loaded { r.rank.as_str() } else { "" }, "icon": if r.loaded { r.rank_icon.as_str() } else { "" }, "color": hex(r.rank_color),
+                        "wr": r.wr.as_str(), "games": r.games.as_str(), "kd": r.kd.as_str(), "hs": r.hs.as_str(), "party": r.party.as_str(), "tint": hex(r.party_color),
+                    })
+                })
+                .collect();
+            json!({"title": t.title.as_str(), "mine": t.mine, "avg": t.avg.as_str(), "icon": t.avg_icon.as_str(), "rows": rows})
+        })
+        .collect();
+    json!({"pre": d.pre, "phase": d.phase.as_str(), "map": d.map.as_str(), "splash": d.splash.as_str(), "queue": d.queue.as_str(), "ours": d.ours.as_str(), "theirs": d.theirs.as_str(), "side": d.side.as_str(), "tone": d.side_tone, "teams": teams})
+}
+
+async fn tell_game(id: &str, body: &str) -> bool {
+    let body = if body.is_empty() { "null" } else { body };
+    let r = net::net().web.post(format!("{SITE}/api/tel/valo?id={id}")).header("content-type", "application/json").body(body.to_string()).send().await;
+    r.is_ok_and(|r| r.status().is_success())
+}
+
+fn forget() {
+    let old = {
+        let mut s = SENDER.lock().unwrap();
+        let old = std::mem::take(&mut s.sent);
+        s.want = Default::default();
+        old
+    };
+    if !old.1.is_empty() {
+        spawn(async move {
+            tell_game(&old.0, "").await;
+        });
+    }
+}
+
+pub fn on_valo(d: Option<&VLiveData>, masked: &[String]) {
+    if crate::offscreen() || net::readonly() {
+        return;
+    }
+    let Some(id) = linked() else { return };
+    let want = (id, d.map(|d| game(d, masked).to_string()).unwrap_or_default());
+    {
+        let mut s = SENDER.lock().unwrap();
+        s.want = want;
+        if s.busy || !s.due() {
+            return;
+        }
+        s.busy = true;
+    }
+    spawn(async {
+        loop {
+            let next = {
+                let mut s = SENDER.lock().unwrap();
+                if !s.due() {
+                    s.busy = false;
+                    return;
+                }
+                s.want.clone()
+            };
+            let done = tell_game(&next.0, &next.1).await;
+            {
+                let mut s = SENDER.lock().unwrap();
+                if done && s.want.0 == next.0 {
+                    (s.sent, s.at, s.hold) = (next, Some(Instant::now()), None);
+                } else if !done {
+                    s.hold = Some(Instant::now());
+                }
+            }
+            tokio::time::sleep(SPACE).await;
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_game_goes_out_once_and_hidden_names_stay_home() {
+        let row = |id: &str, me: bool| crate::VLiveRow { id: ss(id), me, name: ss(format!("Nom{id}")), tag: ss("EUW"), loaded: true, rank: ss("Or 2"), ..Default::default() };
+        let team = crate::VLiveTeam { title: ss("Ton équipe"), mine: true, rows: ms(vec![row("a", true), row("b", false), row("c", false)]), ..Default::default() };
+        let d = VLiveData { pre: true, map: ss("Haven"), teams: ms(vec![team]), ..Default::default() };
+        let v = game(&d, &["a".to_string(), "b".to_string()]);
+        let rows = &v["teams"][0]["rows"];
+        assert_eq!((rows[0]["name"].as_str(), rows[2]["name"].as_str(), rows[1]["tag"].as_str()), (Some("Noma"), Some("Nomc"), Some("")));
+        assert!(!v.to_string().contains("Nomb") && rows[1]["rank"] == "Or 2");
+        let pair = |x: &str| ("id".to_string(), x.to_string());
+        let mut s = Sender::default();
+        assert!(!s.due());
+        s.want = pair("1");
+        assert!(s.due());
+        (s.sent, s.at) = (pair("1"), Some(Instant::now()));
+        assert!(!s.due());
+        s.want = pair("");
+        assert!(s.due());
+        s.hold = Some(Instant::now());
+        assert!(!s.due());
+    }
 
     #[test]
     fn the_code_is_private_and_can_be_scanned() {

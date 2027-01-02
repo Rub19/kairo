@@ -1,10 +1,10 @@
 const $ = (id) => document.getElementById(id);
 const id = location.hash.slice(1);
 const TIME = 12;
-let ws, wait = 1000, phase = "", sound, timer, beat, lock;
+let ws, wait = 1000, phase = "", sound, timer, beat, lock, valo = null, last = {};
 
 const words = {
-  fin: ["Téléphone relié", "Lance une recherche de partie sur ton PC. Garde cette page ouverte."],
+  fin: ["Téléphone relié", "Lance une partie sur ton PC et garde cette page ouverte. League et TFT : tu acceptes ici. VALORANT : ta partie s'affiche ici."],
   attente: ["Recherche en cours", "Ton téléphone sonnera quand une partie sera trouvée."],
   trouvee: ["Partie trouvée !", ""],
   envoye: ["Accepté", "Ton PC accepte la partie."],
@@ -25,6 +25,76 @@ const ring = () => {
   }
 };
 
+const el = (tag, name, text) => {
+  const e = document.createElement(tag);
+  if (name) e.className = name;
+  if (text) e.textContent = text;
+  return e;
+};
+
+const image = (src, name, size) => {
+  const e = el("img", name);
+  e.alt = "";
+  e.width = e.height = size;
+  if (src) e.src = src;
+  else e.style.visibility = "hidden";
+  return e;
+};
+
+function player(r) {
+  const row = el("li", r.me ? "moi" : "");
+  const who = el("div", "qui"), name = el("b", "", r.name || "…");
+  if (r.tag) name.append(el("i", "", `#${r.tag}`));
+  who.append(name, el("span", "", [r.agent, r.level].filter(Boolean).join(", ")));
+  if (r.party) {
+    const mark = el("em", "", r.party);
+    mark.style.color = r.tint;
+    who.append(mark);
+  }
+  const rank = el("div", "rang"), label = el("b", "", r.rank || "…");
+  label.style.color = r.color;
+  const known = (v) => v && v !== "–";
+  rank.append(label, el("span", "", [known(r.wr) && `${r.wr} de victoires`, known(r.kd) && `K/D ${r.kd}`].filter(Boolean).join(", ")));
+  const face = image(r.face, r.locked ? "agent" : "agent choix", 46);
+  row.append(face, who, rank, image(r.icon, "", 30));
+  return row;
+}
+
+function draw() {
+  const box = $("partie");
+  const on = !!valo && phase !== "trouvee" && phase !== "envoye";
+  box.hidden = !on;
+  document.body.classList.toggle("valo", on);
+  if (!on) return box.replaceChildren();
+  const head = el("header");
+  if (valo.splash) head.style.backgroundImage = `linear-gradient(rgb(13 12 16 / .55), rgb(13 12 16 / .9)), url("${valo.splash}")`;
+  head.append(el("span", "", [valo.phase, valo.queue].filter(Boolean).join(", ")), el("h2", "", valo.map));
+  if (valo.ours && valo.theirs) {
+    const score = el("p", "score");
+    score.append(el("b", "", valo.ours), " – ", el("b", "", valo.theirs));
+    head.append(score);
+  }
+  if (valo.side) head.append(el("p", `cote c${valo.tone}`, valo.side));
+  const teams = valo.teams.map((t) => {
+    const part = el("section", t.mine ? "equipe mienne" : "equipe"), top = el("h3", "", t.title), rows = el("ul");
+    if (t.avg) top.append(el("span", "", `Rang moyen : ${t.avg}`));
+    rows.append(...t.rows.map(player));
+    part.append(top, rows);
+    return part;
+  });
+  box.replaceChildren(head, ...teams);
+}
+
+function play(next) {
+  const now = Date.now();
+  const fresh = next && (last.map !== next.map || last.pre !== next.pre || (last.gone && now - last.gone > 120000));
+  if (next) last = { map: next.map, pre: next.pre };
+  else last.gone ||= now;
+  valo = next;
+  draw();
+  if (fresh) ring();
+}
+
 function show(p, at) {
   phase = p;
   clearInterval(timer);
@@ -32,6 +102,7 @@ function show(p, at) {
   $("titre").textContent = title;
   $("texte").textContent = text;
   document.body.className = p;
+  draw();
   const found = p === "trouvee";
   $("go").hidden = !found && !!sound;
   $("go").disabled = false;
@@ -54,6 +125,7 @@ function lost() {
   clearInterval(beat);
   clearInterval(timer);
   document.body.className = "";
+  $("partie").hidden = true;
   $("titre").textContent = "Connexion perdue";
   $("texte").textContent = "Nouvel essai…";
   $("go").hidden = true;
@@ -72,6 +144,7 @@ function join() {
   ws.onmessage = (e) => {
     if (e.data === "pong") return;
     const v = JSON.parse(e.data);
+    if ("valo" in v) return play(v.valo);
     show(v.phase, v.at || Date.now());
   };
   ws.onclose = lost;
@@ -99,6 +172,6 @@ document.addEventListener("visibilitychange", () => {
 if (/^[0-9a-f]{32}$/.test(id)) join();
 else {
   $("titre").textContent = "Code manquant";
-  $("texte").textContent = "Dans Kairo, ouvre League puis Téléphone, et scanne le code affiché.";
+  $("texte").textContent = "Dans Kairo, ouvre League ou VALORANT, puis Téléphone, et scanne le code affiché.";
   $("go").hidden = true;
 }

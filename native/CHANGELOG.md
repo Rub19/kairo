@@ -1,3 +1,9 @@
+## 0.10.4, 2 janvier 2027
+
+### Ta partie VALORANT sur ton téléphone
+<!-- v-telephone -->
+Dans VALORANT, ouvre « Téléphone », scanne le code et garde la page ouverte. Dès la sélection des agents, ton téléphone sonne et montre la carte, le score, les agents et les rangs. Le pseudo des joueurs qui le cachent dans le jeu n'est pas envoyé, et tout s'efface à la fin de la partie.
+
 ## 0.10.3, 2 janvier 2027
 
 ### Un démarrage plus léger

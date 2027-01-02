@@ -81,7 +81,7 @@ pub struct Line {
 }
 
 pub fn game_of(page: &str) -> Option<&'static str> {
-    if ["v-fiches", "v-fiches-fiche", "v-lineups", "v-achats", "v-duo"].contains(&page) {
+    if ["v-fiches", "v-fiches-fiche", "v-lineups", "v-achats", "v-duo", "v-telephone"].contains(&page) {
         return Some("valo");
     }
     if ["t-accueil", "t-objets", "t-augments", "t-duo"].contains(&page) {
@@ -943,7 +943,7 @@ pub fn render(a: &mut App) {
         return a.data().set_jeux(out);
     }
     if crate::telephone::is(&st.view) {
-        return a.data().set_jeux(crate::telephone::page());
+        return a.data().set_jeux(crate::telephone::page(&st.view));
     }
     if crate::duo::is(&st.view) {
         let out = crate::duo::page(&st.view, &st.kept("duo"), &st.open, st.wait, &st.err);
