@@ -61,6 +61,7 @@ if variant == "roles":
     for m, role in zip(d["lcu:/lol-champ-select/v1/session"]["theirTeam"], ["bottom", "jungle", "middle", "top", "utility"]):
         m["assignedPosition"] = role
 d["lcu:/lol-gameflow/v1/session"] = {"map": {"id": 11}, "gameData": {"teamOne": [{"puuid": "me" if i == 0 else f"p{i}", "championId": ids[i]} for i in range(5)], "teamTwo": [{"puuid": f"p{i}", "championId": ids[i]} for i in range(5, 10)]}}
+d["lcu:/lol-gameflow/v1/session"]["gameData"]["queue"] = {"id": 1100, "gameMode": "TFT"} if "tftlive" in sys.argv else {"id": 450 if aram_select else 420, "gameMode": "ARAM" if aram_select else "CLASSIC"}
 if aram_select:
     s = d["lcu:/lol-champ-select/v1/session"]
     s["benchEnabled"] = True

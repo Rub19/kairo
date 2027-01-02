@@ -27,7 +27,6 @@ pub struct Lobby {
     pub key: String,
     pub list: Vec<Pl>,
     pub rev: u64,
-    pub queue: i64,
 }
 
 pub const BOXES: [(&str, f32, f32); 12] = [("valo", 0.988, 0.84), ("rocket", 0.018, 0.982), ("tft", 0.018, 0.08), ("top", 0.5, 0.006), ("perf", 0.996, 0.112), ("buy", 0.996, 0.5), ("jungle", 0.045, 0.33), ("goal", 0.045, 0.12), ("duel", 0.045, 0.56), ("aram", 0.045, 0.2), ("runes", 0.012, 0.18), ("draft", 0.988, 0.18)];
@@ -270,8 +269,7 @@ pub async fn refresh_lobby() {
         }
     }
     let ask: Vec<Pl> = list.iter().filter(|p| !p.done).cloned().collect();
-    let queue = s["gameData"]["queue"]["id"].as_i64().unwrap_or(0);
-    *LOBBY.lock().unwrap() = Some(Lobby { key: key.clone(), list, rev: old.rev + 1, queue });
+    *LOBBY.lock().unwrap() = Some(Lobby { key: key.clone(), list, rev: old.rev + 1 });
     for p in ask {
         let key = key.clone();
         spawn(async move {
@@ -872,7 +870,7 @@ mod tests {
             d.champs.insert(id, crate::lol::Champ { id: name.into(), name: name.into(), ..Default::default() });
         }
         let pl = |puuid: &str, champ: i64, me: bool| Pl { me, ally: me, puuid: puuid.into(), champ, ..Default::default() };
-        *LOBBY.lock().unwrap() = Some(Lobby { key: "9-x".into(), list: vec![pl("test-a", 1, true), pl("test-b", 2, false), pl("test-c", 3, false)], rev: 0, queue: 420 });
+        *LOBBY.lock().unwrap() = Some(Lobby { key: "9-x".into(), list: vec![pl("test-a", 1, true), pl("test-b", 2, false), pl("test-c", 3, false)], rev: 0 });
         let p = |name: &str, champ: &str, team: &str| json!({"riotId": format!("{name}#1"), "riotIdGameName": name, "championName": champ, "team": team});
         live_names(&json!({"activePlayer": {"riotId": "Moi#1"}, "allPlayers": [p("Moi", "Ahri", "ORDER"), p("Zed", "Zed", "CHAOS"), p("Lui", "Lux", "CHAOS")]}), &d);
         assert_eq!([name_shown("test-a"), name_shown("test-b"), name_shown("test-c"), name_shown("")], ["Moi", "", "Lui", ""]);
