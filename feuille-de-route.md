@@ -5,6 +5,13 @@ Dernière mise à jour : 2 janvier 2027.
 
 ## Journal des modifications
 
+### 2 janvier 2027 (lot 20 — 0.10.3 : Minecraft et son classement PvP, osu!, World of Tanks, World of Warcraft, démarrage plus léger)
+
+- Minecraft : stats lues dans les mondes solo, tiers de mctiers.net et subtiers.net, page de classement.
+- osu!, World of Tanks et World of Warcraft : plus de stats, grâce aux relais du site.
+- Démarrage : les données de League ne se chargent que pour League et TFT, le pilote graphique reste ouvert pendant le lancement. La mémoire au repos n'a pas baissé.
+- À vérifier avec un vrai joueur : les clés Mythique+ de World of Warcraft.
+
 ### 2 janvier 2027 (lot 19 — 0.10.2 : téléphone, duo, achats, lineups, ARAM du chaos)
 
 - **Téléphone** : accepter une partie League ou TFT depuis une page web reliée par un code à scanner (`native/src/telephone.rs`, `site/telephone.js`, `site/public/tel.html`).

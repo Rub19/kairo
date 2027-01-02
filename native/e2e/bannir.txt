@@ -1,4 +1,4 @@
-# Carte à bannir sur CS2. À lancer avec une graine qui contient rw-cs2-parties
+# Carte à bannir sur CS2. À lancer avec la graine e2e/graine-cs2.json
 wait 3000
 act game:cs2
 wait 1000

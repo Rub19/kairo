@@ -1,0 +1,4 @@
+{
+ "rw-joueur-echecs": "{\"name\": \"hikaru\", \"plat\": \"chesscom\"}",
+ "rw-echecs-revue": "{\"at\": 5, \"white\": true, \"result\": 2, \"foe\": \"Lui\", \"opening\": \"Italian Game\", \"moves\": \"e4 e5 Nf3 Nc6 Bc4 Nd4 Nxe5 Qg5 Nxf7 Qxg2 Rf1 Qxe4+ Be2 Nf3#\"}"
+}

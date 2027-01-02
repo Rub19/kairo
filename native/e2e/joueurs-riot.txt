@@ -20,7 +20,7 @@ snap 4-tft-joueur
 act game:valo
 wait 2500
 type Rechercher|benjyfishy
-waitfor niveau 455|20000
+waitfor niveau 4|20000
 snap 5-valo-liste
 key Return
 waitfor Score Kairo|60000

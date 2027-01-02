@@ -1,3 +1,23 @@
+## 0.10.3, 2 janvier 2027
+
+### Un démarrage plus léger
+Kairo ne prépare plus toutes les données de League au lancement si tu joues à un autre jeu : il le fait quand tu ouvres League ou TFT. Le pilote graphique reste aussi ouvert pendant le lancement : quand il est lent à charger, la fenêtre s'affiche plus tôt.
+
+### osu!, World of Tanks et World of Warcraft plus complets
+osu! montre ton meilleur rang, tes places gagnées en 90 jours, ton plus long combo et tes notes. World of Tanks compare tes victoires par type de char. World of Warcraft affiche tes clés Mythique+ de la semaine, ton dernier raid et ton équipement.
+
+### Minecraft devient une vraie page
+Ton profil montre ton temps de jeu, tes morts, tes monstres tués et tes blocs minés, lus dans tes mondes solo. Kairo trouve aussi les mondes de CurseForge, Modrinth et Prism Launcher. Tes mondes ne quittent pas ton PC.
+
+### Le classement PvP de Minecraft
+Les meilleurs joueurs de mctiers.net, au total ou dans chacun des neuf modes, et les douze modes de subtiers.net. Clique sur un joueur pour voir tous ses tiers. Les tiens sont sur ton profil.
+
+### Tous les jeux parlent le même langage
+osu! montre « Tes meilleurs scores » et World of Tanks « Tes chars », au lieu de « Parties récentes ». TETR.IO garde les mêmes mots partout, et World of Warcraft n'affiche plus de guilde vide.
+
+### Des images bien cadrées
+osu!, World of Tanks, World of Warcraft et Minecraft ont une vraie image dans la liste des jeux et à côté de ton compte. Dans Dota 2, les capacités innées ont leur icône.
+
 ## 0.10.2, 1 janvier 2027
 
 ### ARAM et ARAM du chaos séparés

@@ -2,7 +2,7 @@
 
 ### A lighter startup
 <!-- accueil -->
-Kairo no longer prepares all League data at launch if you play another game: it does so when you open League or TFT. The graphics driver is no longer loaded twice, so the window shows up much faster: about 0.2 seconds instead of one second on our test PC.
+Kairo no longer prepares all League data at launch if you play another game: it does so when you open League or TFT. The graphics driver also stays open during launch: when it's slow to load, the window shows up sooner.
 
 ### osu!, World of Tanks and World of Warcraft show more
 <!-- x-stats -->
@@ -10,7 +10,7 @@ osu! shows your best rank, places gained in 90 days, longest combo and grades. W
 
 ### Minecraft becomes a real page
 <!-- m-stats -->
-Your profile shows your play time, deaths, mob kills and mined blocks, read from your single-player worlds. Kairo also finds CurseForge, Modrinth and Prism Launcher worlds. Nothing leaves your PC.
+Your profile shows your play time, deaths, mob kills and mined blocks, read from your single-player worlds. Kairo also finds CurseForge, Modrinth and Prism Launcher worlds. Your worlds never leave your PC.
 
 ### The Minecraft PvP leaderboard
 <!-- m-classement -->

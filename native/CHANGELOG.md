@@ -2,7 +2,7 @@
 
 ### Un démarrage plus léger
 <!-- accueil -->
-Kairo ne prépare plus toutes les données de League au lancement si tu joues à un autre jeu : il le fait quand tu ouvres League ou TFT. Le pilote graphique n'est plus chargé deux fois, donc la fenêtre s'affiche bien plus vite : environ 0,2 seconde au lieu d'une seconde sur notre PC d'essai.
+Kairo ne prépare plus toutes les données de League au lancement si tu joues à un autre jeu : il le fait quand tu ouvres League ou TFT. Le pilote graphique reste aussi ouvert pendant le lancement : quand il est lent à charger, la fenêtre s'affiche plus tôt.
 
 ### osu!, World of Tanks et World of Warcraft plus complets
 <!-- x-stats -->
@@ -10,7 +10,7 @@ osu! montre ton meilleur rang, tes places gagnées en 90 jours, ton plus long co
 
 ### Minecraft devient une vraie page
 <!-- m-stats -->
-Ton profil montre ton temps de jeu, tes morts, tes monstres tués et tes blocs minés, lus dans tes mondes solo. Kairo trouve aussi les mondes de CurseForge, Modrinth et Prism Launcher. Rien ne quitte ton PC.
+Ton profil montre ton temps de jeu, tes morts, tes monstres tués et tes blocs minés, lus dans tes mondes solo. Kairo trouve aussi les mondes de CurseForge, Modrinth et Prism Launcher. Tes mondes ne quittent pas ton PC.
 
 ### Le classement PvP de Minecraft
 <!-- m-classement -->

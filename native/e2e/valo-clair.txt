@@ -2,6 +2,8 @@
 wait 3000
 key Ctrl+2
 waitfor TesteurV|20000
+waitfor Agents qui gagnent|20000
+wait 1500
 click Paramètres
 wait 1200
 click Apparence
