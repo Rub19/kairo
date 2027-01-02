@@ -10,7 +10,7 @@ Your profile shows your play time, deaths, mob kills and mined blocks, read from
 
 ### The Minecraft PvP leaderboard
 <!-- m-classement -->
-The best players on mctiers.net, overall or in each of the nine modes. Click a player to see all their tiers. Yours are on your profile.
+The best players on mctiers.net, overall or in each of the nine modes, plus the twelve subtiers.net modes. Click a player to see all their tiers. Yours are on your profile.
 
 ### Every game speaks the same language
 <!-- u-stats -->

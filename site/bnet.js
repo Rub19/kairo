@@ -24,12 +24,12 @@ export function resetToken() {
   token = null;
 }
 
-export async function wowProfile(ask, region, realm, name) {
+export async function wowProfile(ask, region, realm, name, lang) {
   const reg = REGIONS.includes(region) ? region : "eu";
   const r = encodeURIComponent(String(realm || "").toLowerCase().trim());
   const n = encodeURIComponent(String(name || "").toLowerCase().trim());
   const host = `https://${reg}.api.blizzard.com`;
-  const page = (path) => ask(`${host}/profile/wow/character/${r}/${n}${path}?namespace=profile-${reg}&locale=fr_FR`);
+  const page = (path) => ask(`${host}/profile/wow/character/${r}/${n}${path}?namespace=profile-${reg}&locale=${lang === "en" ? "en_US" : "fr_FR"}`);
   const v = await page("");
   if (!v?.name) throw new Error("joueur");
   const [keys, raids, gear] = await Promise.all(["/mythic-keystone-profile", "/encounters/raids", "/equipment"].map((p) => page(p).catch(() => null)));
@@ -136,7 +136,7 @@ export async function hsCards(ask, region, query) {
   };
 }
 
-export async function bnetRelay(clientId, clientSecret, game, region, realm, name) {
+export async function bnetRelay(clientId, clientSecret, game, region, realm, name, lang) {
   if (!GAMES.includes(game)) throw new Error("inconnu");
   const tok = await bearer(clientId, clientSecret);
   const ask = async (url) => {
@@ -153,5 +153,5 @@ export async function bnetRelay(clientId, clientSecret, game, region, realm, nam
   if (game === "sc2") return sc2Profile(ask, region, realm, name);
   if (game === "d3") return d3Profile(ask, region, name);
   if (game === "hs") return hsCards(ask, region, name);
-  return wowProfile(ask, region, realm, name);
+  return wowProfile(ask, region, realm, name, lang);
 }

@@ -271,7 +271,7 @@ const API = {
     const region = one(q, "region", BNET_REGIONS, "eu");
     const realm = ["d3", "hs"].includes(game) ? "" : word(q, "realm", /^[a-z0-9'-]{1,40}$/i);
     const name = word(q, "name", BNET_NAME);
-    return bnetRelay(id, secret, game, region, realm, name).catch((e) => {
+    return bnetRelay(id, secret, game, region, realm, name, one(q, "lang", ["fr", "en"], "fr")).catch((e) => {
       if (e.message === "joueur") throw new Up(404);
       if (e.message === "auth") throw new Up(503);
       if (e.message === "limite") throw new Up(429);

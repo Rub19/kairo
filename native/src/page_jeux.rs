@@ -1041,8 +1041,10 @@ pub fn render(a: &mut App) {
             table(&[("Mode", 130.0), (tr!("-Équipe 1", "-Team 1"), 0.0), (tr!("Âmes 1", "Souls 1"), 90.0), (tr!("-Équipe 2", "-Team 2"), 0.0), (tr!("Âmes 2", "Souls 2"), 90.0), (tr!("Depuis", "For"), 90.0), (tr!("Spectateurs", "Spectators"), 120.0)], live_lines(&names, &games, now), &mut out);
         }
         "m-classement" => {
-            out.text = ss(tr!("Les meilleurs combattants de Minecraft Java, d'après mctiers.net. HT1 est le meilleur tier, LT5 le premier. Clique sur un joueur pour voir tous ses modes.", "The best Minecraft Java fighters, from mctiers.net. HT1 is the best tier, LT5 the first one. Click a player to see all their modes."));
-            let on = crate::minecraft::MODES.iter().find(|m| m.0 == st.slug).map_or("", |m| m.0);
+            out.text = ss(tr!("Les meilleurs combattants de Minecraft Java, d'après mctiers.net et subtiers.net. HT1 est le meilleur tier, LT5 le premier. Clique sur un joueur pour voir tous ses modes.", "The best Minecraft Java fighters, from mctiers.net and subtiers.net. HT1 is the best tier, LT5 the first one. Click a player to see all their modes."));
+            let on = crate::minecraft::MODES.iter().chain(&crate::minecraft::SUB_MODES).find(|m| m.0 == st.slug).map_or("", |m| m.0);
+            out.pick = ms(crate::minecraft::SUB_MODES.iter().map(|(k, l)| opt(format!("go:m-classement/{k}"), l, *k == on)).collect());
+            out.pick_label = ss(crate::minecraft::SUB_MODES.iter().find(|m| m.0 == on).map_or("SubTiers", |m| m.1));
             out.cats = ms(std::iter::once(("", tr!("Tous les modes", "All modes"))).chain(crate::minecraft::MODES).map(|(k, l)| opt(format!("go:m-classement{}{k}", if k.is_empty() { "" } else { "/" }), l, k == on)).collect());
             if on.is_empty() {
                 table(&[(tr!("Joueur", "Player"), 0.0), (tr!("-Région", "-Region"), 90.0), (tr!("-Meilleurs modes", "-Best modes"), 300.0), ("-Points", 100.0)], crate::minecraft::ranking(&[&get("un"), &get("deux")]), &mut out);

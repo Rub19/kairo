@@ -15,6 +15,10 @@ pub const TIERS: &str = "https://mctiers.net/api/v2";
 
 pub const MODES: [(&str, &str); 9] = [("vanilla", "Vanilla"), ("sword", "Sword"), ("uhc", "UHC"), ("pot", "Pot"), ("nethop", "NethPot"), ("smp", "SMP"), ("axe", "Axe"), ("mace", "Mace"), ("spear", "Spear")];
 
+pub const SUB: &str = "https://subtiers.net/api/v2";
+
+pub const SUB_MODES: [(&str, &str); 12] = [("dia_crystal", "Diamond Vanilla"), ("dia_smp", "Diamond SMP"), ("og_vanilla", "OG Vanilla"), ("trident", "Trident"), ("elytra", "Elytra"), ("bed", "Bed"), ("bow", "Bow"), ("minecart", "Minecart"), ("creeper", "Creeper"), ("speed", "Speed"), ("debuff", "DeBuff"), ("manhunt", "Manhunt")];
+
 const WORDS: [(&str, Tr); 52] = [
     ("stone", Tr("Pierre", "Stone")),
     ("deepslate", Tr("Ardoise des abîmes", "Deepslate")),
@@ -221,8 +225,8 @@ fn tone(t: i64) -> i32 {
     }
 }
 
-fn fights(v: &Value) -> Vec<GsMode> {
-    let mut all: Vec<(f64, GsMode)> = MODES
+fn fights(v: &Value, modes: &[(&str, &str)]) -> Vec<GsMode> {
+    let mut all: Vec<(f64, GsMode)> = modes
         .iter()
         .filter_map(|(k, name)| {
             let r = &v["rankings"][*k];
@@ -273,9 +277,11 @@ pub fn mode_ranking(v: &Value) -> Vec<Line> {
 }
 
 pub fn sources(slug: &str) -> Vec<(&'static str, String, bool)> {
-    match MODES.iter().find(|m| m.0 == slug) {
-        Some(m) => vec![("mode", format!("{TIERS}/mode/{}?count=50", m.0), true)],
-        None => vec![("un", format!("{TIERS}/mode/overall?count=50"), true), ("deux", format!("{TIERS}/mode/overall?count=50&from=50"), true)],
+    let of = |base: &str, m: &str| vec![("mode", format!("{base}/mode/{m}?count=50"), true)];
+    match (MODES.iter().find(|m| m.0 == slug), SUB_MODES.iter().find(|m| m.0 == slug)) {
+        (Some(m), _) => of(TIERS, m.0),
+        (_, Some(m)) => of(SUB, m.0),
+        _ => vec![("un", format!("{TIERS}/mode/overall?count=50"), true), ("deux", format!("{TIERS}/mode/overall?count=50&from=50"), true)],
     }
 }
 
@@ -292,7 +298,7 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, mine: bool) {
     let sum = |f: fn(&World) -> f64| all.iter().map(f).sum::<f64>();
     let played = sum(|w| w.hours);
     let score = num(&pvp["points"]);
-    let modes = fights(&pvp);
+    let modes = fights(&pvp, &MODES);
     if !modes.is_empty() {
         let place = pvp["overall"].as_i64().filter(|p| *p > 0 && score > 0.0);
         out.rank = ss(place.map(|p| tf!("N° {} en PvP", "No. {} in PvP", fr(p))).unwrap_or_default());
@@ -328,10 +334,13 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, mine: bool) {
         left.push(GsList { title: ss(tr!("Tes mondes", "Your worlds")), note: ss(tr!("Lus sur ce PC, rien n'est envoyé.", "Read on this PC, nothing is sent.")), lines: ms(lines) });
     }
     left.extend(best(&all, |w| &w.mined, tr!("Tes blocs les plus minés", "Your most mined blocks"), ""));
-    let right: Vec<GsList> = [best(&all, |w| &w.killed, tr!("Tes monstres tués", "Your mob kills"), ""), best(&all, |w| &w.by, tr!("Ce qui te tue", "What kills you"), "")].into_iter().flatten().collect();
+    let small = get("sous");
+    let others: Vec<GsLine> = fights(&small, &SUB_MODES).into_iter().map(|m| GsLine { title: m.title, sub: m.sub, value: m.value, bar: m.bar, ..Default::default() }).collect();
+    let extra = (!others.is_empty()).then(|| GsList { title: ss("SubTiers"), note: ss(tf!("{} points dans les modes de subtiers.net.", "{} points in the subtiers.net modes.", fr(num(&small["points"]) as i64))), lines: ms(others) });
+    let right: Vec<GsList> = [extra, best(&all, |w| &w.killed, tr!("Tes monstres tués", "Your mob kills"), ""), best(&all, |w| &w.by, tr!("Ce qui te tue", "What kills you"), "")].into_iter().flatten().collect();
     out.left = ms(left);
     out.right = ms(right);
-    out.note = ss(tr!("Profil : Mojang. Tiers PvP : mctiers.net. Temps de jeu, blocs et morts : tes mondes solo sur ce PC, car les serveurs gardent les leurs. Kairo n'est pas lié à Mojang ni à Microsoft.", "Profile: Mojang. PvP tiers: mctiers.net. Play time, blocks and deaths: your single-player worlds on this PC, since servers keep their own. Kairo isn't affiliated with Mojang or Microsoft."));
+    out.note = ss(tr!("Profil : Mojang. Tiers PvP : mctiers.net et subtiers.net. Temps de jeu, blocs et morts : tes mondes solo sur ce PC, car les serveurs gardent les leurs. Kairo n'est pas lié à Mojang ni à Microsoft.", "Profile: Mojang. PvP tiers: mctiers.net and subtiers.net. Play time, blocks and deaths: your single-player worlds on this PC, since servers keep their own. Kairo isn't affiliated with Mojang or Microsoft."));
 }
 
 #[cfg(test)]
@@ -385,6 +394,7 @@ mod tests {
         assert_eq!(l.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Un_", "Deux", "Trois"]);
         assert_eq!(l[0].route, "m-stats/j::Un_");
         assert_eq!(ranking(&[&json!([p("Un_", 0)]), &Value::Null]).len(), 1);
+        assert!(sources("bow")[0].1.starts_with(SUB));
         assert_eq!((sources("sword").len(), sources("").len(), sources("x/y").len()), (1, 2, 2));
     }
 }

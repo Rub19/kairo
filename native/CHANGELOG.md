@@ -10,7 +10,7 @@ Ton profil montre ton temps de jeu, tes morts, tes monstres tués et tes blocs m
 
 ### Le classement PvP de Minecraft
 <!-- m-classement -->
-Les meilleurs joueurs de mctiers.net, au total ou dans chacun des neuf modes. Clique sur un joueur pour voir tous ses tiers. Les tiens sont sur ton profil.
+Les meilleurs joueurs de mctiers.net, au total ou dans chacun des neuf modes, et les douze modes de subtiers.net. Clique sur un joueur pour voir tous ses tiers. Les tiens sont sur ton profil.
 
 ### Tous les jeux parlent le même langage
 <!-- u-stats -->

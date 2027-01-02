@@ -325,7 +325,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
         ("wow", _, _) if st.ready() => {
             match crate::wow::parse_target(&acc.name) {
                 Some(crate::wow::Target::Wow(realm, name)) => {
-                    json("joueur", format!("stats:wow:{}:{realm}:{name}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
+                    json("joueur", format!("stats:wow:{}:{realm}:{name}:{}", acc.plat, crate::lang::full()), address(&format!("{RELAY}bnet"), &[("game", "wow"), ("lang", if crate::lang::en() { "en" } else { "fr" }), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", name.as_str())]), None, true);
                 }
                 Some(crate::wow::Target::Sc2(realm, id)) => {
                     json("joueur", format!("stats:sc2:{}:{realm}:{id}", acc.plat), address(&format!("{RELAY}bnet"), &[("game", "sc2"), ("region", acc.plat.as_str()), ("realm", realm.as_str()), ("name", id.as_str())]), None, true);
@@ -344,6 +344,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
             if crate::minecraft::valid(name) {
                 json("joueur", format!("stats:mc:{name}"), address(&format!("{}/{}", crate::minecraft::API, enc(name)), &[]), None, false);
                 json("tiers", format!("stats:mctiers:{name}"), address(&format!("{}/profile/by-name/{}", crate::minecraft::TIERS, enc(name)), &[]), None, false);
+                json("sous", format!("stats:subtiers:{name}"), address(&format!("{}/profile/by-name/{}", crate::minecraft::SUB, enc(name)), &[]), None, false);
             }
             out.push(keep("versions", crate::minecraft::VERSIONS.to_string()));
         }

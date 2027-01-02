@@ -14,11 +14,15 @@ waitfor HT1|20000
 wait 2000
 absent Meilleurs modes
 snap 3-sword
+go m-classement/bow
+waitfor HT1|20000
+snap 3b-bow
 go m-stats/j::coldified
 waitfor Stats du joueur|15000
 waitfor points MCTiers|20000
 wait 1500
 expect HT1
+expect SubTiers
 snap 4-joueur
 go m-stats/j::zzzzqqqq_no1
 waitfor Joueur introuvable|20000
