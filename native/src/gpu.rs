@@ -33,6 +33,30 @@ pub fn restarted() -> bool {
     std::env::current_exe().is_ok_and(|exe| std::process::Command::new(exe).args(std::env::args_os().skip(1)).spawn().is_ok())
 }
 
+pub fn warm() {
+    std::thread::spawn(|| unsafe { hold() });
+}
+
+unsafe fn hold() -> bool {
+    use windows_sys::Win32::Graphics::Gdi::GetDC;
+    use windows_sys::Win32::Graphics::OpenGL::{wglCreateContext, ChoosePixelFormat, SetPixelFormat, PFD_DOUBLEBUFFER, PFD_DRAW_TO_WINDOW, PFD_SUPPORT_OPENGL, PIXELFORMATDESCRIPTOR};
+    use windows_sys::Win32::UI::WindowsAndMessaging::CreateWindowExW;
+    let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
+    let none = std::ptr::null_mut();
+    let window = CreateWindowExW(0, class.as_ptr(), std::ptr::null(), 0, 0, 0, 8, 8, none, none, none, std::ptr::null());
+    if window.is_null() {
+        return false;
+    }
+    let dc = GetDC(window);
+    let mut want: PIXELFORMATDESCRIPTOR = std::mem::zeroed();
+    want.nSize = std::mem::size_of::<PIXELFORMATDESCRIPTOR>() as u16;
+    want.nVersion = 1;
+    want.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
+    want.cColorBits = 32;
+    let format = ChoosePixelFormat(dc, &want);
+    format != 0 && SetPixelFormat(dc, format, &want) != 0 && !wglCreateContext(dc).is_null()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

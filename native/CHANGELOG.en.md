@@ -2,7 +2,7 @@
 
 ### A lighter startup
 <!-- accueil -->
-Kairo no longer prepares all League data at launch if you play another game: it does so when you open League or TFT. It also gives memory back to your PC when you're not using it.
+Kairo no longer prepares all League data at launch if you play another game: it does so when you open League or TFT. The graphics driver is no longer loaded twice, so the window shows up faster. Kairo also gives memory back to your PC when you're not using it.
 
 ### osu!, World of Tanks and World of Warcraft show more
 <!-- x-stats -->

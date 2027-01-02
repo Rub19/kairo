@@ -34,6 +34,7 @@ pub fn start(ui: &AppWindow) {
     let _ = ui.window().set_rendering_notifier(move |s, _| {
         let mut r = r.borrow_mut();
         match s {
+            RenderingState::RenderingSetup => step("contexte"),
             RenderingState::BeforeRendering => r.begin = Some(Instant::now()),
             RenderingState::AfterRendering => {
                 static DRAWN: std::sync::Once = std::sync::Once::new();

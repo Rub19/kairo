@@ -1115,6 +1115,9 @@ fn main() {
     }
     secours::watch();
     secours::check();
+    if std::env::var_os("SLINT_BACKEND").is_none() {
+        gpu::warm();
+    }
     RT.set(tokio::runtime::Builder::new_multi_thread().worker_threads(3).enable_all().build().unwrap()).ok();
     slint::BackendSelector::new()
         .with_winit_window_attributes_hook(|attrs| {
@@ -1137,7 +1140,9 @@ fn main() {
     if saved.ov_rev < store::Settings::default().ov_rev {
         store::save_settings(&store::lean(saved));
     }
+    bench::step("reglages");
     apply_look(&ui);
+    bench::step("apparence");
     let game = store::get("rw-game").filter(|g| g == "valo" || g == "tft" || page_jeux::home(g).is_some()).unwrap_or_else(|| "lol".to_string());
     ui.global::<Theme>().set_game(ss(&game));
     ui.global::<Data>().set_game(ss(&game));
@@ -1205,8 +1210,11 @@ fn main() {
         }
     });
     with_app(|a| {
+        bench::step("app");
         page_misc::render_games(a);
+        bench::step("jeux");
         a.refresh_view();
+        bench::step("vue");
         update::after_update(a);
         onboard::start(a, false);
         welcome::enter(a);
