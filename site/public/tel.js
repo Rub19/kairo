@@ -46,17 +46,19 @@ function player(r) {
   const who = el("div", "qui"), name = el("b", "", r.name || "…");
   if (r.tag) name.append(el("i", "", `#${r.tag}`));
   who.append(name, el("span", "", [r.agent, r.level].filter(Boolean).join(", ")));
+  const rank = el("b", "rang", r.rank || "…");
+  rank.style.color = r.color;
+  const known = (v) => v && v !== "–";
+  const more = el("p", "plus"), stats = [known(r.wr) && `${r.wr} de victoires`, known(r.kd) && `K/D ${r.kd}`, known(r.hs) && `${r.hs} à la tête`].filter(Boolean).join(", ");
   if (r.party) {
     const mark = el("em", "", r.party);
     mark.style.color = r.tint;
-    who.append(mark);
+    more.append(mark);
   }
-  const rank = el("div", "rang"), label = el("b", "", r.rank || "…");
-  label.style.color = r.color;
-  const known = (v) => v && v !== "–";
-  rank.append(label, el("span", "", [known(r.wr) && `${r.wr} de victoires`, known(r.kd) && `K/D ${r.kd}`].filter(Boolean).join(", ")));
+  if (stats) more.append(el("span", "", stats));
   const face = image(r.face, r.locked ? "agent" : "agent choix", 46);
   row.append(face, who, rank, image(r.icon, "", 30));
+  if (more.hasChildNodes()) row.append(more);
   return row;
 }
 

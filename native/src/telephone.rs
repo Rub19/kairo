@@ -171,7 +171,7 @@ fn game(d: &VLiveData, masked: &[String]) -> Value {
                 .iter()
                 .map(|r| {
                     let quiet = r.hidden || (!r.me && masked.iter().any(|m| m == r.id.as_str()));
-                    let (name, tag) = if quiet { (tr!("Pseudo masqué", "Hidden name").to_string(), String::new()) } else { (r.name.to_string(), r.tag.to_string()) };
+                    let (name, tag) = if quiet { (tr!("Masqué", "Hidden").to_string(), String::new()) } else { (r.name.to_string(), r.tag.to_string()) };
                     json!({
                         "me": r.me, "name": name, "tag": tag, "agent": r.sub.as_str(), "face": r.face.as_str(), "locked": r.locked || !d.pre,
                         "level": r.level.as_str(), "rank": if r.loaded { r.rank.as_str() } else { "" }, "icon": if r.loaded { r.rank_icon.as_str() } else { "" }, "color": hex(r.rank_color),
