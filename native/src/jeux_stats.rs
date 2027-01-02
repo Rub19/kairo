@@ -1480,7 +1480,8 @@ fn rivals(out: &mut GsData, v: &Value, faces: &Value) {
     out.modes = ms(sorted(vec![(tr!("Classé", "Ranked").into(), ranked), (tr!("Partie rapide", "Quick Match").into(), quick)]).iter().filter(|m| m.1.n > 0.0).map(|(k, s)| s.mode(k)).collect());
     let face = |h: &Value| {
         let known = &faces["heroes"][h["hero_id"].as_i64().map(|i| i.to_string()).unwrap_or_else(|| text(&h["hero_id"]).to_string())];
-        (known["name"].as_str().map(String::from).unwrap_or_else(|| crate::jeux_plus::title_case(text(&h["hero_name"]))), text(&known["image"]).to_string())
+        let name = known["name"].as_str().map(String::from).unwrap_or_else(|| crate::jeux_plus::title_case(text(&h["hero_name"])));
+        (if name.is_empty() { tr!("Nouveau héros", "New hero").to_string() } else { name }, text(&known["image"]).to_string())
     };
     let mut by: HashMap<String, (Sum, String)> = HashMap::new();
     for h in list(&v["heroes_ranked"]).chain(list(&v["heroes_unranked"])).filter(|h| h.is_object()) {

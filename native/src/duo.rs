@@ -176,6 +176,7 @@ pub fn page(view: &str, list: &Value, open: &str, busy: bool, err: &str) -> Jeux
     if let Some(p) = all.iter().find(|p| !open.is_empty() && p["id"] == open) {
         let id = format!("{}#{}", p["nom"].as_str().unwrap_or_default(), p["tag"].as_str().unwrap_or_default());
         out.title = ss(&id);
+        out.actions = ms(vec![]);
         out.corners = ms(vec![opt("duo-copier", tr!("Copier son Riot ID", "Copy their Riot ID"), true), opt("duo-profil", tr!("Voir ses stats", "See their stats"), false), opt("duo-signaler", tr!("Signaler", "Report"), false), opt("duo-fermer", tr!("Revenir à la liste", "Back to the list"), false)]);
         out.text = ss(tr!("Copie son Riot ID, puis ajoute ce joueur en ami dans le jeu. Ne donne jamais ton mot de passe ni une information personnelle.", "Copy their Riot ID, then add this player as a friend in the game. Never share your password or personal information."));
     }

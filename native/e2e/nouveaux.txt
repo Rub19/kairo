@@ -15,6 +15,7 @@ click MidMotive#EUW
 wait 800
 expect Copier son Riot ID
 expect Signaler
+absent Je cherche
 snap 02-duo-joueur
 click Revenir à la liste
 wait 500
@@ -44,7 +45,7 @@ click Monnaies du jeu
 wait 800
 snap 07-achats-monnaies
 go v-lineups
-waitfor Sova|25000
+waitfor Astra|25000
 expect LineupsValorant
 click LineupsValorant
 wait 3000

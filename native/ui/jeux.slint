@@ -482,7 +482,7 @@ export component JeuxView inherits Rectangle {
             }
             if Data.jeux.search && Data.fnp.groups.length == 0 && Data.jeux.rows.length == 0 && Data.jeux.cards.length == 0 && Data.jeux.guns.length == 0: Small { text: @tr("Aucun résultat. Essaie un autre mot ou une autre catégorie."); font-size: 14px; }
             if Data.jeux.picture != "": Rectangle {
-                height: Data.jeux.rename ? self.width * 0.5625 : min(self.width, 860px);
+                height: Data.jeux.rename ? self.width * 0.5625 : Data.jeux.flat ? min(self.width, 320px) : min(self.width, 860px);
                 if !jp.ready: Rectangle { background: Theme.panel; border-radius: 16px; Small { text: @tr("Chargement de l'image"); font-size: 14px; } }
                 jp := Pic { url: Data.jeux.picture; width: Data.jeux.rename ? parent.width : parent.height; height: parent.height; radius: 16px; fit: contain; }
             }

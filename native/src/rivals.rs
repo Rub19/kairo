@@ -106,6 +106,16 @@ mod tests {
     }
 
     #[test]
+    #[ignore]
+    fn the_real_site_answers() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let v = rt.block_on(load("Shroud")).unwrap();
+        assert_eq!(v["player"]["name"], "Shroud");
+        assert!(v["player"]["level"].as_i64().unwrap() > 1);
+        assert_eq!(rt.block_on(load("zzqqxx12zz")).unwrap_err(), "404");
+    }
+
+    #[test]
     fn the_exact_name_wins() {
         let l = json!([{"aid": "111111", "name": "shroud"}, {"aid": "222222", "name": "Shroud"}, {"aid": "333333", "name": "Shroud_2"}]);
         assert_eq!((pick(&l, "Shroud").as_deref(), pick(&l, "SHROUD").as_deref(), pick(&l, "Shrou")), (Some("222222"), Some("111111"), None));

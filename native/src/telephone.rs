@@ -46,9 +46,10 @@ pub fn page() -> JeuxData {
     };
     let auto = store::settings().auto_accept;
     out.text = ss(tr!("Scanne ce code avec l'appareil photo de ton téléphone, puis garde la page ouverte pendant la recherche de partie. Ne montre ce code à personne.", "Scan this code with your phone's camera, then keep the page open while you queue. Don't show this code to anyone."));
+    out.flat = true;
     out.picture = ss(format!("qr:{id}"));
     out.actions = ms(vec![
-        opt("tel-auto", if auto { tr!("Acceptation automatique : oui", "Auto accept: on") } else { tr!("Acceptation automatique : non", "Auto accept: off") }, auto),
+        opt("tel-auto", if auto { tr!("Acceptation automatique : oui", "Auto accept: on") } else { tr!("Acceptation automatique : non", "Auto accept: off") }, false),
         opt("tel-relier", tr!("Changer le code", "Change the code"), false),
         opt("tel-couper", tr!("Ne plus relier", "Unlink"), false),
     ]);

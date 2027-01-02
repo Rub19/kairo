@@ -11,11 +11,12 @@ act ctab:chaos
 waitfor Prismatique|20000
 wait 3000
 absent Runes
+snap 2-chaos
+scrollto Bottes|700,600
+wait 800
 expect Ordre d'achat
 expect Bottes
-snap 2-chaos
-scrollto Ordre d'achat|700,600
-wait 800
+absent Runes
 snap 3-chaos-objets
 act ctab:build
 wait 3000
@@ -23,6 +24,10 @@ expect Runes
 go champion/62
 wait 3000
 act ctab:chaos
-waitfor Ordre d'achat|20000
+waitfor Prismatique|20000
+wait 3000
+scrollto Bottes|700,600
+wait 800
+expect Ordre d'achat
 absent Runes
 snap 4-wukong
