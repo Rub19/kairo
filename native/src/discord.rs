@@ -17,9 +17,9 @@ pub fn status() -> &'static str {
         return tr!("Pas encore active : il manque l'identifiant de l'application Discord de Kairo.", "Not active yet: Kairo's Discord application ID is missing.");
     }
     match STATE.load(Ordering::SeqCst) {
-        1 => tr!("Connecté à Discord. Ton profil montre le jeu ouvert, et rien quand aucun jeu n'est lancé.", "Connected to Discord. Your profile shows the game you have open, and nothing when no game is running."),
+        1 => tr!("Connecté à Discord. Pendant tes parties, ton profil montre le mode et ton score. Sinon, Discord affiche le statut du jeu.", "Connected to Discord. During your games, your profile shows the mode and your score. Otherwise Discord shows the game's own status."),
         2 => tr!("Discord n'est pas ouvert sur ce PC.", "Discord isn't open on this PC."),
-        _ => tr!("Montre sur ton profil Discord le jeu ouvert, son mode et ton score.", "Shows the game you have open on your Discord profile, with its mode and your score."),
+        _ => tr!("Montre sur ton profil Discord le mode et le score de ta partie.", "Shows your game's mode and score on your Discord profile."),
     }
 }
 
@@ -48,24 +48,12 @@ fn connect() -> Option<File> {
     })
 }
 
-pub fn game_art(game: &str) -> &'static str {
+fn game_art(game: &str) -> &'static str {
     match game {
         "tft" => "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/4568.jpg",
-        "cs2" => "https://cdn.cloudflare.steamstatic.com/steam/apps/730/library_600x900.jpg",
-        "fortnite" => "https://fortnite-api.com/images/cosmetics/br/cid_349_athena_commando_m_banana/icon.png",
-        "apex" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1172470/library_600x900.jpg",
-        "dota" => "https://cdn.cloudflare.steamstatic.com/steam/apps/570/library_600x900.jpg",
-        "pubg" => "https://cdn.cloudflare.steamstatic.com/steam/apps/578080/library_600x900.jpg",
-        "rivals" => "https://cdn.cloudflare.steamstatic.com/steam/apps/2767030/library_600x900.jpg",
-        "deadlock" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1422450/logo_2x.png",
+        "cs2" => "https://kairo.ethone.dev/img/cs2.webp",
         "rocket" => "https://cdn.cloudflare.steamstatic.com/steam/apps/252950/library_600x900.jpg",
-        "cod" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1938090/library_600x900.jpg",
-        "spire" => "https://cdn.cloudflare.steamstatic.com/steam/apps/2868840/library_600x900.jpg",
-        "wot" => "https://cdn.cloudflare.steamstatic.com/steam/apps/1407200/library_600x900.jpg",
-        "osu" => "https://assets.ppy.sh/beatmaps/1/covers/card.jpg",
         "minecraft" => "https://mc-heads.net/head/MHF_Steve/256",
-        "echecs" => "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/SamCopeland/phpmeXx6V.png",
-        "tetrio" => "https://tetr.io/res/logo.png",
         _ => "",
     }
 }
@@ -151,22 +139,14 @@ fn queue_of(s: &Value) -> (String, bool) {
 }
 
 fn lol_state(phase: &str) -> &'static str {
-    match phase {
-        "ChampSelect" => tr!("Sélection des champions", "Champion select"),
-        "GameStart" | "InProgress" | "Reconnect" => tr!("En partie", "In game"),
-        "Matchmaking" | "ReadyCheck" => tr!("En file d'attente", "In queue"),
-        "Lobby" => tr!("Dans le salon", "In the lobby"),
-        "WaitingForStats" | "PreEndOfGame" | "EndOfGame" => tr!("Fin de partie", "Game over"),
-        _ => tr!("Dans le client", "In the client"),
-    }
+    if phase == "ChampSelect" { tr!("Sélection des champions", "Champion select") } else { tr!("En partie", "In game") }
 }
 
 fn lol(a: &App, phase: &str) -> Show {
-    let waiting = LOL_BUSY.contains(&phase) || ["Matchmaking", "ReadyCheck", "Lobby"].contains(&phase);
-    let (mode, tft) = if waiting { QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clone() } else { Default::default() };
-    let tft = tft || (!waiting && a.game == "tft");
+    let busy = LOL_BUSY.contains(&phase);
+    let (mode, tft) = if busy { QUEUE.lock().unwrap_or_else(|e| e.into_inner()).clone() } else { Default::default() };
     let mut s = Show { title: if tft { "Teamfight Tactics" } else { "League of Legends" }.into(), mode, state: lol_state(phase).into(), key: phase.into(), ..Default::default() };
-    if waiting {
+    if busy {
         spawn(async {
             if let Ok(v) = crate::net::get("/lol-gameflow/v1/session").await {
                 *QUEUE.lock().unwrap_or_else(|e| e.into_inner()) = queue_of(&v);
@@ -195,11 +175,7 @@ fn lol(a: &App, phase: &str) -> Show {
 }
 
 fn valo(a: &App, phase: &str) -> Show {
-    let state = match phase {
-        "PREGAME" => tr!("Sélection des agents", "Agent select"),
-        "INGAME" => tr!("En partie", "In game"),
-        _ => tr!("Dans les menus", "In the menus"),
-    };
+    let state = if phase == "PREGAME" { tr!("Sélection des agents", "Agent select") } else { tr!("En partie", "In game") };
     let mut s = Show { title: "VALORANT".into(), state: state.into(), key: phase.into(), art: VALO_ART.into(), ..Default::default() };
     let Some(d) = a.valo.d.as_ref() else { return s };
     s.rank = a.vself.as_ref().and_then(|p| a.valo.ranks.get(p)).filter(|r| r.tier > 2).and_then(|r| d.tiers.get(&r.tier)).map(|t| t.name.clone()).unwrap_or_default();
@@ -230,11 +206,7 @@ fn other(game: &str) -> Show {
         "cs2" => {
             if let Some(b) = crate::cs2::brief() {
                 s.key = b.map.clone();
-                if b.menu {
-                    s.state = tr!("Dans les menus", "In the menus").into();
-                } else {
-                    (s.mode, s.map, s.score, s.state) = (b.mode, b.map, b.score, tr!("En partie", "In game").into());
-                }
+                (s.mode, s.map, s.score, s.state) = (b.mode, b.map, b.score, tr!("En partie", "In game").into());
             }
         }
         "rocket" => {
@@ -243,17 +215,18 @@ fn other(game: &str) -> Show {
                 (s.mode, s.map, s.score, s.state) = (mode, map, score, tr!("En partie", "In game").into());
             }
         }
-        "cod" => {
-            let (title, art) = crate::cod::shown(crate::jeu_lance::cod_now());
-            s.title = title;
-            if !art.is_empty() {
-                s.art = art;
-            }
-        }
         "minecraft" => (s.title, s.mode) = minecraft(&crate::jeu_lance::minecraft_title()),
         _ => {}
     }
     s
+}
+
+fn richer(game: &str, phase: &str, s: &Show) -> bool {
+    match game {
+        "lol" => LOL_BUSY.contains(&phase),
+        "valo" => ["PREGAME", "INGAME"].contains(&phase),
+        _ => !s.mode.is_empty(),
+    }
 }
 
 fn hide(mut s: Show, set: &crate::store::Settings) -> Show {
@@ -282,6 +255,9 @@ fn wanted(a: &App) -> Option<Show> {
         "valo" => valo(a, valo_phase),
         g => other(g),
     };
+    if !richer(game, if game == "lol" { lol_phase } else { valo_phase }, &s) {
+        return None;
+    }
     s.key = format!("{game} {}", s.key);
     s.since = at;
     Some(hide(s, &crate::store::settings()))
@@ -427,7 +403,8 @@ mod tests {
         assert_eq!((q(900, "URF", "ARURF"), q(0, "", "")), (("ARURF".into(), false), (String::new(), false)));
         assert_eq!(minecraft("Minecraft* 1.21.4 - Multijoueur (serveur tiers)"), ("Minecraft 1.21.4".into(), "Multijoueur".into()));
         assert_eq!((minecraft(""), minecraft("Lunar Client 1.8.9 (v2)")), (("Minecraft".into(), String::new()), ("Minecraft".into(), String::new())));
-        assert_eq!(crate::cod::shown("bo7").0, "Call of Duty: Black Ops 7");
-        assert_eq!(crate::cod::shown("hq").0, "Call of Duty");
+        let (cod, cs2) = (Show::default(), Show { mode: "Premier".into(), ..Default::default() });
+        assert!(!richer("cod", "", &cod) && !richer("fortnite", "", &cod) && !richer("cs2", "", &cod) && richer("cs2", "", &cs2));
+        assert!(!richer("lol", "Lobby", &cs2) && richer("lol", "InProgress", &cod) && !richer("valo", "MENUS", &cs2) && richer("valo", "INGAME", &cod));
     }
 }

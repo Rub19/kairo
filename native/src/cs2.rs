@@ -374,13 +374,12 @@ pub struct Brief {
     pub mode: String,
     pub map: String,
     pub score: String,
-    pub menu: bool,
 }
 
-fn brief_of(v: &Value, me: &Value) -> Brief {
+fn brief_of(v: &Value, me: &Value) -> Option<Brief> {
     let map = &v["map"];
     if !map.is_object() {
-        return Brief { menu: true, ..Default::default() };
+        return None;
     }
     let n = |x: &Value| x.as_i64().unwrap_or(0);
     let kind = map["mode"].as_str().unwrap_or_default();
@@ -395,12 +394,12 @@ fn brief_of(v: &Value, me: &Value) -> Brief {
     if s.is_object() {
         parts.push(format!("{}/{}/{}", n(&s["kills"]), n(&s["deaths"]), n(&s["assists"])));
     }
-    Brief { mode: mode(kind).into(), map: place(map["name"].as_str().unwrap_or_default()), score: parts.join(" · "), menu: false }
+    Some(Brief { mode: mode(kind).into(), map: place(map["name"].as_str().unwrap_or_default()), score: parts.join(" · ") })
 }
 
 pub fn brief() -> Option<Brief> {
     let last = LAST.lock().ok()?.clone().filter(|l| l.0.elapsed() < Duration::from_secs(40))?;
-    Some(brief_of(&last.1, &last.2))
+    brief_of(&last.1, &last.2)
 }
 
 pub fn show(out: &mut JeuxData, guns: &Value) {
@@ -563,6 +562,14 @@ pub fn link(a: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn brief_gives_mode_map_and_own_side_first() {
+        let v = serde_json::json!({"map": {"mode": "premier", "name": "de_mirage", "phase": "live", "team_ct": {"score": 9}, "team_t": {"score": 11}}});
+        let me = serde_json::json!({"team": "T", "match_stats": {"kills": 14, "deaths": 10, "assists": 3}});
+        assert_eq!(brief_of(&v, &me), Some(Brief { mode: "Premier".into(), map: "Mirage".into(), score: "11–9 · 14/10/3".into() }));
+        assert_eq!(brief_of(&serde_json::json!({}), &me), None);
+    }
     use serde_json::json;
 
     #[test]

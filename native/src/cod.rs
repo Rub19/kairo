@@ -580,13 +580,6 @@ pub fn started(a: &mut App, key: &'static str) {
     }
 }
 
-pub fn shown(key: &str) -> (String, String) {
-    let g = games().get(key);
-    let name = g.and_then(|g| g["name"].as_str()).unwrap_or_default();
-    let title = if name.is_empty() || name.starts_with("Call of Duty") { if name.is_empty() { "Call of Duty".into() } else { name.to_string() } } else { format!("Call of Duty: {name}") };
-    (title, g.and_then(|g| g["art"].as_str()).unwrap_or_default().to_string())
-}
-
 pub fn app_of(key: &str) -> u32 {
     APART.iter().find(|x| x.0 == key).map(|x| x.2).or_else(|| games().get(key)?["app"].as_u64().map(|x| x as u32)).unwrap_or(HQ)
 }

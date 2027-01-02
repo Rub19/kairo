@@ -4,9 +4,9 @@
 <!-- v-telephone -->
 In VALORANT, open "Phone", scan the code and keep the page open. From agent select, your phone rings and shows the map, score, agents and ranks. Names of players who hide them in the game aren't sent, and everything is erased when the game ends.
 
-### Discord shows the game you really have open
+### Discord shows your real game
 <!-- reglages/discord -->
-Your Discord status follows the game open on your PC, not the page open in Kairo, and goes away when you close it. It shows the mode and score for League, VALORANT, Counter-Strike 2 and Rocket League (the last two must be linked to Kairo), and the mode for TFT. Call of Duty shows the right title.
+Your Discord status no longer follows the page open in Kairo. During a game it shows the mode, and the score for League, VALORANT, Counter-Strike 2 and Rocket League (the last two must be linked to Kairo). The rest of the time, and for other games such as Call of Duty, Kairo makes way for the game's own status.
 
 ## 0.10.3, January 2, 2027
 
