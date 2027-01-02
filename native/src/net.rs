@@ -101,6 +101,23 @@ pub fn window_programs() -> Vec<String> {
     list.into_inner()
 }
 
+pub fn window_title(exe: &str, starts: &[&str]) -> Option<String> {
+    use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
+    unsafe extern "system" fn each(h: HWND, out: LPARAM) -> BOOL {
+        if IsWindowVisible(h) != 0 {
+            let (mut pid, mut text) = (0u32, [0u16; 200]);
+            GetWindowThreadProcessId(h, &mut pid);
+            let len = GetWindowTextW(h, text.as_mut_ptr(), text.len() as i32).max(0) as usize;
+            (*(out as *mut Vec<(u32, String)>)).push((pid, String::from_utf16_lossy(&text[..len])));
+        }
+        1
+    }
+    let mut all: Vec<(u32, String)> = vec![];
+    unsafe { EnumWindows(Some(each), &mut all as *mut Vec<(u32, String)> as LPARAM) };
+    all.into_iter().find(|(pid, t)| starts.iter().any(|s| t.starts_with(s)) && process_name(*pid).is_some_and(|n| n.eq_ignore_ascii_case(exe))).map(|x| x.1)
+}
+
 pub fn process_running(name: &str) -> bool {
     find_process(|n, _| n.eq_ignore_ascii_case(name)).is_some()
 }

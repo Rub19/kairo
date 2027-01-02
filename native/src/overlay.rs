@@ -997,7 +997,7 @@ pub fn in_tft() -> bool {
     on
 }
 
-pub fn is_tft_live(g: Option<&Value>, session: Option<&Value>) -> bool {
+pub pub fn is_tft_live(g: Option<&Value>, session: Option<&Value>) -> bool {
     if g.and_then(|v| v["gameData"]["gameMode"].as_str()) == Some("TFT") {
         return true;
     }

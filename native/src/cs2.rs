@@ -369,6 +369,40 @@ fn keep(v: Value) {
     *last = Some((Instant::now(), v, own));
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Brief {
+    pub mode: String,
+    pub map: String,
+    pub score: String,
+    pub menu: bool,
+}
+
+fn brief_of(v: &Value, me: &Value) -> Brief {
+    let map = &v["map"];
+    if !map.is_object() {
+        return Brief { menu: true, ..Default::default() };
+    }
+    let n = |x: &Value| x.as_i64().unwrap_or(0);
+    let kind = map["mode"].as_str().unwrap_or_default();
+    let (ct, t) = (n(&map["team_ct"]["score"]), n(&map["team_t"]["score"]));
+    let mut parts = vec![];
+    if map["phase"] == "warmup" {
+        parts.push(phase(v).to_string());
+    } else if !["deathmatch", "gungameprogressive"].contains(&kind) {
+        parts.push(if me["team"] == "T" { format!("{t}–{ct}") } else { format!("{ct}–{t}") });
+    }
+    let s = &me["match_stats"];
+    if s.is_object() {
+        parts.push(format!("{}/{}/{}", n(&s["kills"]), n(&s["deaths"]), n(&s["assists"])));
+    }
+    Brief { mode: mode(kind).into(), map: place(map["name"].as_str().unwrap_or_default()), score: parts.join(" · "), menu: false }
+}
+
+pub fn brief() -> Option<Brief> {
+    let last = LAST.lock().ok()?.clone().filter(|l| l.0.elapsed() < Duration::from_secs(40))?;
+    Some(brief_of(&last.1, &last.2))
+}
+
 pub fn show(out: &mut JeuxData, guns: &Value) {
     out.search = false;
     let ask = |out: &mut JeuxData, title: &str, text: &str, button: &str, key: &str| {

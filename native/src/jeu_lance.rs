@@ -5,8 +5,39 @@ use std::time::Duration;
 
 pub static PLAYING: AtomicBool = AtomicBool::new(false);
 static LEAGUE: AtomicBool = AtomicBool::new(false);
+static OPEN: Mutex<Vec<(&str, i64)>> = Mutex::new(vec![]);
+static MINECRAFT: Mutex<String> = Mutex::new(String::new());
 
-const PROGRAMS: [(&str, &str); 16] = [
+pub fn open_games() -> Vec<(&'static str, i64)> {
+    OPEN.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+pub fn league_match() -> bool {
+    LEAGUE.load(Ordering::SeqCst)
+}
+
+pub fn minecraft_title() -> String {
+    MINECRAFT.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn note_open(list: &mut Vec<(&'static str, i64)>, now: &[&'static str], at: i64) {
+    list.retain(|x| now.contains(&x.0));
+    for g in now {
+        if !list.iter().any(|x| x.0 == *g) {
+            list.push((g, at));
+        }
+    }
+}
+
+fn also_open(names: &[String]) -> Vec<&'static str> {
+    let has = |exe: &str| names.iter().any(|n| n.eq_ignore_ascii_case(exe));
+    let title = if has("javaw.exe") { crate::net::window_title("javaw.exe", &["Minecraft", "Lunar Client", "Badlion"]) } else { None };
+    let minecraft = title.is_some() || has("Minecraft.Windows.exe");
+    *MINECRAFT.lock().unwrap_or_else(|e| e.into_inner()) = title.unwrap_or_default();
+    [(minecraft, "minecraft"), (has("TETR.IO.exe"), "tetrio"), (league_match(), "lol")].into_iter().filter(|x| x.0).map(|x| x.1).collect()
+}
+
+const PROGRAMS: [(&str, &str); 17] = [
     ("LeagueClientUx.exe", "lol"),
     ("VALORANT-Win64-Shipping.exe", "valo"),
     ("cs2.exe", "cs2"),
@@ -23,6 +54,7 @@ const PROGRAMS: [(&str, &str); 16] = [
     ("WorldOfTanks.exe", "wot"),
     ("osu!.exe", "osu"),
     ("Wow.exe", "wow"),
+    ("WowClassic.exe", "wow"),
 ];
 
 const CODS: [(&str, &str); 32] = [
@@ -108,7 +140,10 @@ fn running() -> Vec<&'static str> {
     let windows = if maybe { crate::net::window_programs() } else { vec![] };
     let cod = best_cod(&names, |n| windows.iter().any(|w| w.eq_ignore_ascii_case(n)));
     *COD.lock().unwrap_or_else(|e| e.into_inner()) = cod.unwrap_or_default();
-    PROGRAMS.iter().filter(|(exe, _)| names.iter().any(|n| n.eq_ignore_ascii_case(exe))).map(|x| x.1).chain(cod.map(|_| "cod")).collect()
+    let all: Vec<&'static str> = PROGRAMS.iter().filter(|(exe, _)| names.iter().any(|n| n.eq_ignore_ascii_case(exe))).map(|x| x.1).chain(cod.map(|_| "cod")).collect();
+    let shown: Vec<&'static str> = all.iter().copied().chain(also_open(&names)).collect();
+    note_open(&mut OPEN.lock().unwrap_or_else(|e| e.into_inner()), &shown, chrono::Local::now().timestamp());
+    all
 }
 
 fn follow(a: &mut App, game: &str) {
@@ -178,6 +213,18 @@ mod tests {
         assert_eq!((of(&["cod.exe"]), of(&["iw3mp.exe"]), of(&["cod27-cod.exe"])), (Some("hq"), Some("cod4"), Some("hq")));
         assert_eq!((of(&["codex.exe"]), of(&["mp3.exe"]), of(&["code.exe"]), of(&["sp64.exe"])), (None, None, None, None));
         assert_eq!(best_cod(&["cod26-cod.exe".into()], |_| false), None);
+    }
+
+    #[test]
+    fn open_games_keep_their_start_and_leave_when_closed() {
+        let mut l = vec![];
+        note_open(&mut l, &["lol"], 10);
+        note_open(&mut l, &["lol", "cs2"], 20);
+        assert_eq!(l, [("lol", 10), ("cs2", 20)]);
+        note_open(&mut l, &["cs2", "cs2"], 30);
+        assert_eq!(l, [("cs2", 20)]);
+        note_open(&mut l, &[], 40);
+        assert!(l.is_empty());
     }
 
     #[test]

@@ -5,6 +5,12 @@ Dernière mise à jour : 2 janvier 2027.
 
 ## Journal des modifications
 
+### 2 janvier 2027 (lot 21 — 0.10.4 : partie VALORANT sur le téléphone, statut Discord)
+
+- **Téléphone** : la partie VALORANT en direct s'affiche sur la même page que League (`telephone.rs`, `site/telephone.js`). Les pseudos cachés ne sont pas envoyés.
+- **Discord** : le statut suit le jeu vraiment lancé et s'efface quand il se ferme. Mode et score pour League, VALORANT, Counter-Strike 2 et Rocket League ; mode pour TFT (`discord.rs`, `jeu_lance.rs`).
+- À vérifier en vrai : une partie VALORANT suivie depuis le téléphone, et le statut Discord pendant une partie.
+
 ### 2 janvier 2027 (lot 20 — 0.10.3 : Minecraft et son classement PvP, osu!, World of Tanks, World of Warcraft, démarrage plus léger)
 
 - Minecraft : stats lues dans les mondes solo, tiers de mctiers.net et subtiers.net, page de classement.

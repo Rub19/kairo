@@ -161,7 +161,7 @@ pub fn poll() {
                     }
                 });
             }
-            let follow = settings().ov_valo || crate::telephone::on();
+            let follow = settings().ov_valo || settings().discord_rpc || crate::telephone::on();
             if game == "valo" || (follow && running) {
                 let s = valo("session", "GET", "", None).await.ok();
                 let puuid = s.as_ref().and_then(|v| v["puuid"].as_str().map(String::from)).filter(|x| !x.is_empty());

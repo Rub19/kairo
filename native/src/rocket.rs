@@ -283,6 +283,16 @@ pub fn installed() -> bool {
     folder().is_some()
 }
 
+pub fn brief() -> Option<(String, String, String)> {
+    let m = NOW.lock().ok()?.clone().filter(|n| n.0.elapsed() < Duration::from_secs(60))?.1;
+    Some(brief_of(&m, &me(Some(&m))))
+}
+
+fn brief_of(m: &Match, me: &str) -> (String, String, String) {
+    let mine = m.find(me).map_or(0, |p| usize::from(p.team == 1));
+    (m.mode(), arena(&m.arena), format!("{}–{}", m.score[mine], m.score[1 - mine]))
+}
+
 pub fn is_linked() -> bool {
     linked().is_some()
 }

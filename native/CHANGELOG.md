@@ -4,6 +4,10 @@
 <!-- v-telephone -->
 Dans VALORANT, ouvre « Téléphone », scanne le code et garde la page ouverte. Dès la sélection des agents, ton téléphone sonne et montre la carte, le score, les agents et les rangs. Le pseudo des joueurs qui le cachent dans le jeu n'est pas envoyé, et tout s'efface à la fin de la partie.
 
+### Discord montre le jeu que tu as vraiment lancé
+<!-- reglages/discord -->
+Ton statut Discord suit le jeu ouvert sur ton PC et non la page ouverte dans Kairo. Il disparaît quand tu le fermes. Il affiche le mode et le score pour League, VALORANT, Counter-Strike 2 et Rocket League (ces deux derniers doivent être reliés à Kairo), et le mode pour TFT. Call of Duty affiche le bon épisode.
+
 ## 0.10.3, 2 janvier 2027
 
 ### Un démarrage plus léger
