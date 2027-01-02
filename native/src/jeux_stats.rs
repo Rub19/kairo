@@ -1744,7 +1744,7 @@ fn setup(out: &mut GsData, st: &StatsState, g: &Guide) {
     out.platforms = ms(g.plats.iter().map(|(k, l)| opt(format!("gs-plat:{k}"), l, *k == st.plat)).collect());
     out.key_saved = ss(key.map(|k| masked(&k)).unwrap_or_default());
     out.setup_error = ss(&st.msg);
-    out.setup_foot = ss(if st.game == "tetrio" { tr!("Ton pseudo va seulement à TETR.IO.", "Your name only goes to TETR.IO.") } else if st.game == "echecs" { tr!("Ton pseudo va seulement au site choisi.", "Your name only goes to the site you pick.") } else if st.game == "dota" { tr!("Le pseudo ou le numéro va seulement à OpenDota.", "The name or number only goes to OpenDota.") } else { "" });
+    out.setup_foot = ss(if st.game == "minecraft" { tr!("Ton pseudo va seulement à Mojang, mctiers.net et subtiers.net.", "Your name only goes to Mojang, mctiers.net and subtiers.net.") } else if st.game == "tetrio" { tr!("Ton pseudo va seulement à TETR.IO.", "Your name only goes to TETR.IO.") } else if st.game == "echecs" { tr!("Ton pseudo va seulement au site choisi.", "Your name only goes to the site you pick.") } else if st.game == "dota" { tr!("Le pseudo ou le numéro va seulement à OpenDota.", "The name or number only goes to OpenDota.") } else { "" });
 }
 
 pub fn banner(game: &str) -> String {
@@ -1806,6 +1806,8 @@ fn build(st: &StatsState) -> GsData {
                 (out.tip_title, out.tip_text, out.tip_button, out.tip_key) = (ss(tr!("Suis tes parties une par une", "Track your games one by one")), ss(tr!("Relie le jeu : Kairo garde alors ton score, tes kills et tes tirs à la tête après chaque partie. C'est la méthode officielle de Valve. Redémarre le jeu ensuite.", "Link the game: Kairo then keeps your score, kills and headshots after each game. This is Valve's official method. Restart the game afterwards.")), ss(tr!("Relier le jeu", "Link the game")), ss("cs2-link"));
             } else if games.is_empty() && crate::cs2::is_linked() {
                 (out.tip_title, out.tip_text) = (ss(tr!("Le jeu est relié", "The game is linked")), ss(tr!("Joue avec Kairo ouvert : ta partie s'ajoute ici dès qu'elle se termine.", "Play with Kairo open: your game is added here as soon as it ends.")));
+            } else if games.is_empty() && get("joueur").is_null() && !st.busy {
+                (out.tip_title, out.tip_text) = (ss(tr!("Aucune partie à montrer", "No games to show")), ss(tr!("Installe Counter-Strike 2 et ouvre Steam sur ce PC. Kairo trouve ton compte tout seul, puis garde tes parties.", "Install Counter-Strike 2 and open Steam on this PC. Kairo finds your account on its own, then keeps your games.")));
             }
         }
     }

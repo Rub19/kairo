@@ -135,7 +135,7 @@ waitfor Ahri|20000
 wait 1000
 click Ahri
 wait 2500
-click ARAM
+click ARAM du chaos
 waitfor Augments de l'ARAM du chaos|15000
 wait 2500
 snap 04e-aram-ahri

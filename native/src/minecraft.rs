@@ -219,8 +219,8 @@ fn points((t, p): (i64, i64)) -> f64 {
 fn tone(t: i64) -> i32 {
     match t {
         1 => 1,
-        2 => 2,
-        3 => 3,
+        2 => 3,
+        3 => 0,
         _ => 4,
     }
 }
@@ -319,9 +319,9 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, mine: bool) {
         out.big = stat(all.len().to_string(), tr!("Mondes sur ce PC", "Worlds on this PC"), 0);
     }
     if !mine && name.is_empty() && p.is_null() {
-        (out.tip_title, out.tip_text) = (ss(tr!("Joueur introuvable", "Player not found")), ss(tr!("Vérifie le pseudo : il faut un compte Minecraft Java.", "Check the name: it must be a Minecraft Java account.")));
+        out.tip_title = ss(tr!("Joueur introuvable. Vérifie le pseudo : il faut un compte Minecraft Java.", "Player not found. Check the name: it must be a Minecraft Java account."));
     } else if modes.is_empty() && pvp.is_object() && !mine {
-        (out.tip_title, out.tip_text) = (ss(tr!("Pas de tier PvP", "No PvP tier")), ss(tr!("Ce joueur n'a passé aucun test sur MCTiers. Ses autres stats restent sur son PC.", "This player hasn't taken any test on MCTiers. Their other stats stay on their PC.")));
+        out.tip_title = ss(tr!("Ce joueur n'a pas de tier sur MCTiers. Ses autres stats restent sur son PC.", "This player has no MCTiers tier. Their other stats stay on their PC."));
     }
     out.modes = ms(modes);
     let mut left = vec![];

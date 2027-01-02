@@ -1,0 +1,24 @@
+# Vrais joueurs, KAIRO_FAKE vide
+wait 2500
+go u-stats/j:osu:mrekk
+waitfor Précision|20000
+wait 2500
+snap 1-osu
+scrollto En bref|900,600
+expect Plus long combo
+snap 1b-osu
+go x-stats/j:eu:Skill4ltu
+waitfor Dégâts moyens|20000
+wait 2000
+expect Moyen
+snap 2-wot
+scrollto Chars joués|900,600
+expect Chars joués
+snap 2b-wot
+go b-stats/j:eu:tarren-mill-zaelia
+waitfor Niveau d'objet|20000
+wait 2000
+snap 3-wow
+scrollto Castle Nathria|900,600
+expect Castle Nathria
+snap 3b-wow

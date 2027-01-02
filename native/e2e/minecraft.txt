@@ -22,8 +22,10 @@ waitfor Stats du joueur|15000
 waitfor points MCTiers|20000
 wait 1500
 expect HT1
-expect SubTiers
 snap 4-joueur
+scrollto SubTiers|900,600
+expect SubTiers
+snap 4b-subtiers
 go m-stats/j::zzzzqqqq_no1
 waitfor Joueur introuvable|20000
 snap 5-inconnu
