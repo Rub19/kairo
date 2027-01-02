@@ -1,9 +1,24 @@
 # Feuille de route de Kairo
 
 Journal des modifications et liste des tâches à faire sur Kairo (`Rub19/kairo`, branche `refonte-lol`).
-Dernière mise à jour : 1 janvier 2027.
+Dernière mise à jour : 2 janvier 2027.
 
 ## Journal des modifications
+
+### 2 janvier 2027 (lot 19 — 0.10.2 : téléphone, duo, achats, lineups, ARAM du chaos)
+
+- **Téléphone** : accepter une partie League ou TFT depuis une page web reliée par un code à scanner (`native/src/telephone.rs`, `site/telephone.js`, `site/public/tel.html`).
+- **Trouver un duo** : annonces de 30 minutes pour League, TFT et VALORANT, sans texte libre, avec signalement (`native/src/duo.rs`, `site/duo.js`).
+- **Achats VALORANT** et **lineups** par carte et agent (`achats.rs`, `lineups.rs`).
+- **ARAM du chaos** : son propre onglet, sans runes (`chaos.rs`). L'ARAM classique garde les siennes.
+- **Marvel Rivals** : l'app demande les stats directement si le relais est refusé (`rivals.rs`).
+- **Menu** : « Paramètres » reste toujours visible en bas.
+
+**À faire, avec l'accord de Rub19 : mettre le site en ligne.** Le téléphone et le duo ne marchent pas avant. Dans `site/` : appliquer `migrations/0002_annonces.sql` à la base D1, puis `wrangler deploy` (crée aussi le Durable Object `SALONS`).
+
+**À surveiller** : `valo-direct` a raté une fois sur sept le clic sur « Partie en direct », juste au chargement de la page VALORANT. Cause non trouvée, pas reproduit ensuite.
+
+**Jamais essayé en vrai** : accepter une vraie partie depuis un téléphone, et lire les achats d'un vrai compte.
 
 ### 1 janvier 2027 (lot 18 — 0.10.2 : stats Call of Duty, bon jeu détecté, outils de la 0.10.0 corrigés)
 - **Stats Call of Duty** (`native/src/cod_stats.rs`, page `w-stats`) : Activision n'a pas d'API publique. Kairo lit le fichier HTML envoyé par Activision après une demande d'accès aux données (`support.activision.com/privacy`). Seuls les tableaux de parties multijoueur sont lus ; courriel, adresse IP et valeur « Skill » (niveau caché) sont ignorés. Parties gardées dans `cod-parties.json`, sans doublon si on ajoute un nouveau fichier. Colonnes connues grâce au projet `chriscrawfordAL/call-of-duty-analysis-and-coach` (aucun code repris). Fichier d'essai inventé : `native/e2e/cod-pc/activision.html`.
