@@ -2,7 +2,7 @@
 
 ### ARAM et ARAM du chaos séparés
 <!-- champions -->
-L'ARAM du chaos n'a pas de runes : Kairo ne t'en propose plus et n'en importe plus dans ce mode. Il a son propre onglet sur la page de chaque champion, avec ses augments, ses sorts, ses objets et l'ordre des compétences.
+L'ARAM du chaos n'a pas de runes : Kairo ne t'en propose plus et n'en importe plus dans ce mode. Il a son propre onglet sur la page de chaque champion, avec ses augments, ses sorts, ses objets et l'ordre des compétences. En jeu, la lettre S, A ou B sous chaque augment est maintenant activée de base.
 
 ### Marvel Rivals répond mieux
 <!-- r-stats -->

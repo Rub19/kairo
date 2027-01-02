@@ -2,7 +2,7 @@
 
 ### ARAM and ARAM: Mayhem split apart
 <!-- champions -->
-ARAM: Mayhem has no runes: Kairo no longer suggests or imports any in this mode. It has its own tab on each champion page, with its augments, spells, items and skill order.
+ARAM: Mayhem has no runes: Kairo no longer suggests or imports any in this mode. It has its own tab on each champion page, with its augments, spells, items and skill order. In game, the S, A or B letter under each augment is now on by default.
 
 ### Marvel Rivals answers better
 <!-- r-stats -->

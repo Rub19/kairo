@@ -9,7 +9,6 @@ act ov:ovMinimap
 act ov:ovScout
 act ov:ovJungle
 act ov:ovWorth
-act ov:ovAram
 act ov:ovRelics
 act ov:ovTarget
 act ov:ovDuel

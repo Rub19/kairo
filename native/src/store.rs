@@ -427,9 +427,9 @@ impl Default for Settings {
             ov_jungle: false,
             ov_loading: true,
             ov_tab: false,
-            ov_aram: false,
+            ov_aram: true,
             ov_aram_list: false,
-            ov_rev: 3,
+            ov_rev: 4,
             ov_relics: false,
             ov_aram_only: true,
             ov_cards_back: false,
@@ -519,7 +519,7 @@ pub fn lean(s: Settings) -> Settings {
     if s.ov_rev >= d.ov_rev {
         return s;
     }
-    let s = Settings { auto_accept: s.auto_accept || s.ov_rev < 2, ov_item: true, ..s };
+    let s = Settings { auto_accept: s.auto_accept || s.ov_rev < 2, ov_item: s.ov_item || s.ov_rev < 3, ov_aram: true, ..s };
     if s.ov_rev > 0 {
         return Settings { ov_rev: d.ov_rev, ..s };
     }
@@ -551,17 +551,20 @@ mod tests {
         assert!(s.auto_accept);
         assert!(!lean(Settings { auto_accept: false, ..s.clone() }).auto_accept);
         let kept = lean(Settings { ov_rev: 1, ov_item: false, auto_accept: false, ..s.clone() });
-        assert!(kept.auto_accept && kept.ov_item && kept.ov_rev == 3);
+        assert!(kept.auto_accept && kept.ov_item && kept.ov_aram && kept.ov_rev == 4);
         let kept = lean(Settings { ov_rev: 2, auto_accept: false, ov_item: false, ..s.clone() });
         assert!(!kept.auto_accept && kept.ov_item);
-        assert!(!lean(Settings { ov_item: false, ..s }).ov_item);
+        let kept = lean(Settings { ov_rev: 3, ov_item: false, ov_aram: false, ..s.clone() });
+        assert!(!kept.ov_item && kept.ov_aram);
+        let kept = lean(Settings { ov_item: false, ov_aram: false, ..s });
+        assert!(!kept.ov_item && !kept.ov_aram);
     }
 
     #[test]
     fn four_blocks_by_default_and_choices_stay() {
         let d = Settings::default();
-        assert!(d.ov_timers && d.ov_soon && d.ov_bench && d.ov_item && !d.ov_fixed && d.ov_skill);
-        assert!(!(d.ov_minimap || d.ov_jungle || d.ov_target || d.ov_duel || d.ov_scout || d.ov_worth || d.ov_tab || d.ov_aram || d.ov_relics || d.ov_deaths));
+        assert!(d.ov_timers && d.ov_soon && d.ov_bench && d.ov_item && !d.ov_fixed && d.ov_skill && d.ov_aram);
+        assert!(!(d.ov_minimap || d.ov_jungle || d.ov_target || d.ov_duel || d.ov_scout || d.ov_worth || d.ov_tab || d.ov_relics || d.ov_deaths));
         assert_eq!(d.ov_perf, ["csm", "kda", "vis"]);
         let mine: Settings = serde_json::from_str(r#"{"ovRev":3,"ovSkill":false,"ovMinimap":true,"ovJungle":true,"ovPerf":["cs","gpm","kp","lvl"],"ovItem":false}"#).unwrap();
         let mine = lean(mine);
