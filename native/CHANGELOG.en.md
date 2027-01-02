@@ -1,3 +1,13 @@
+## 0.10.3, January 2, 2027
+
+### Every game speaks the same language
+<!-- u-stats -->
+osu! shows "Your best scores" and World of Tanks "Your tanks" instead of "Recent games". TETR.IO uses the same words everywhere, and World of Warcraft no longer shows an empty guild.
+
+### Pictures that fit
+<!-- o-heros -->
+osu!, World of Tanks, World of Warcraft and Minecraft have a proper picture in the game list and next to your account. In Dota 2, innate abilities have their icon.
+
 ## 0.10.2, January 1, 2027
 
 ### ARAM and ARAM: Mayhem split apart

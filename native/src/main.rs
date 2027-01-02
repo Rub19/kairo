@@ -580,7 +580,7 @@ impl App {
         }
         if let Some(page) = joueurs::page(game).filter(|_| page_jeux::home(game).is_some()) {
             let stats = (format!("go:{page}"), tr!("Mes stats", "My stats"));
-            let pals = page.split_once('-').map(|x| (format!("go:{}-amis", x.0), tr!("Mes amis", "My friends")));
+            let pals = nav(game).iter().find(|x| amis::is(x.0)).map(|x| (format!("go:{}", x.0), tr!("Mes amis", "My friends")));
             let linked = kept.is_some();
             let name = kept.map(|k| k[0].clone()).unwrap_or_else(|| tr!("Mon compte", "My account").into());
             let sub = if linked { annee::GAMES.iter().find(|x| x.0 == game).map(|x| x.1).unwrap_or_default().into() } else { tr!("Sans pseudo", "No name yet").into() };

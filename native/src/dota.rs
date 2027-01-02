@@ -212,7 +212,7 @@ pub fn spells(hero: &Value) -> Value {
                 .filter(|(k, _, _)| list(&a[*k]).any(|x| num(x) > 0.0))
                 .map(|(k, label, unit)| json!([label, format!("{}{unit}", steps(&a[*k]))]))
                 .collect();
-            json!({"icon": format!("{ART}/images/dota_react/abilities/{}.png", text(&a["name"])), "kind": kind, "name": a["name_loc"], "text": body.join("\n"), "stats": stats})
+            json!({"icon": if a["ability_is_innate"] == true { format!("{ART}/images/dota_react/icons/innate_icon.png") } else { format!("{ART}/images/dota_react/abilities/{}.png", text(&a["name"])) }, "kind": kind, "name": a["name_loc"], "text": body.join("\n"), "stats": stats})
         })
         .collect()
 }

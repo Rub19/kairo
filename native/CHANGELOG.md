@@ -1,3 +1,13 @@
+## 0.10.3, 2 janvier 2027
+
+### Tous les jeux parlent le même langage
+<!-- u-stats -->
+osu! montre « Tes meilleurs scores » et World of Tanks « Tes chars », au lieu de « Parties récentes ». TETR.IO garde les mêmes mots partout, et World of Warcraft n'affiche plus de guilde vide.
+
+### Des images bien cadrées
+<!-- o-heros -->
+osu!, World of Tanks, World of Warcraft et Minecraft ont une vraie image dans la liste des jeux et à côté de ton compte. Dans Dota 2, les capacités innées ont leur icône.
+
 ## 0.10.2, 1 janvier 2027
 
 ### ARAM et ARAM du chaos séparés

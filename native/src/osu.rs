@@ -45,7 +45,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
     let rank = num(&v["rank"]) as i64;
     let crank = num(&v["countryRank"]) as i64;
     let hours = (num(&v["playTime"]) / 3600.0).round() as i64;
-    out.sub = ss(tf!("{} · {} h de jeu · Niv. {}", "{} · {} h played · Lv. {}", mode_name(text(&v["mode"])), fr(hours), num(&v["level"]) as i64));
+    out.sub = ss(tf!("{}, niveau {}", "{}, level {}", mode_name(text(&v["mode"])), num(&v["level"]) as i64));
     if rank > 0 {
         out.rank = ss(format!("#{}", fr(rank)));
     }
@@ -58,16 +58,15 @@ pub fn stats(out: &mut GsData, v: &Value) {
     }
     out.stats = ms(vec![
         stat(pct1(num(&v["accuracy"]) / 100.0), tr!("Précision", "Accuracy"), 0),
-        stat(fr(num(&v["playCount"]) as i64), tr!("Parties", "Play count"), 0),
+        stat(fr(num(&v["playCount"]) as i64), tr!("Parties", "Games"), 0),
         stat(format!("{} h", fr(hours)), tr!("Temps de jeu", "Play time"), 0),
-        stat(fr(num(&v["level"]) as i64), tr!("Niveau", "Level"), 0),
     ]);
     let map_row = |s: &Value| {
         let mods = s["mods"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>().join("");
         let sub = if mods.is_empty() {
-            format!("{} · {}★", text(&s["artist"]), d1(num(&s["stars"])))
+            format!("{}, {}★", text(&s["artist"]), d1(num(&s["stars"])))
         } else {
-            format!("{} · {}★ · +{mods}", text(&s["artist"]), d1(num(&s["stars"])))
+            format!("{}, {}★, +{mods}", text(&s["artist"]), d1(num(&s["stars"])))
         };
         GsGame {
             title: ss(format!("{} [{}]", text(&s["title"]), text(&s["version"]))),
@@ -79,6 +78,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
             ..Default::default()
         }
     };
+    out.games_title = ss(tr!("Tes meilleurs scores", "Your best scores"));
     out.games = ms(v["best"].as_array().into_iter().flatten().map(map_row).collect());
     let recent: Vec<GsLine> = v["recent"]
         .as_array()
@@ -86,14 +86,14 @@ pub fn stats(out: &mut GsData, v: &Value) {
         .flatten()
         .map(|s| GsLine {
             title: ss(text(&s["title"])),
-            sub: ss(format!("{} · {}", text(&s["version"]), pct1(num(&s["acc"]) / 100.0))),
+            sub: ss(format!("{}, {}", text(&s["version"]), pct1(num(&s["acc"]) / 100.0))),
             value: ss(format!("{} pp", fr(num(&s["pp"]).round() as i64))),
             note: ss(grade(text(&s["rank"]))),
             ..Default::default()
         })
         .collect();
     if !recent.is_empty() {
-        out.right = ms(vec![GsList { title: ss(tr!("Scores récents", "Recent plays")), note: ss(""), lines: ms(recent) }]);
+        out.right = ms(vec![GsList { title: ss(tr!("Tes derniers scores", "Your latest scores")), note: ss(""), lines: ms(recent) }]);
     }
 }
 

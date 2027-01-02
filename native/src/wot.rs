@@ -63,6 +63,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
             line(tr!("Précision", "Hit rate"), pct1(num(&v["hits"]) / 100.0)),
         ]),
     }]);
+    out.games_title = ss(tr!("Tes chars", "Your tanks"));
     out.games = ms(v["tanks"]
         .as_array()
         .into_iter()
@@ -73,15 +74,15 @@ pub fn stats(out: &mut GsData, v: &Value) {
             let twr = if b > 0.0 { w / b } else { 0.0 };
             let mark = num(&t["mark"]) as i64;
             let k = kind(text(&t["type"]));
-            let sub = if k.is_empty() { tf!("Rang {}", "Tier {}", num(&t["tier"]) as i64) } else { tf!("Rang {} · {k}", "Tier {} · {k}", num(&t["tier"]) as i64) };
+            let sub = if k.is_empty() { tf!("Rang {}", "Tier {}", num(&t["tier"]) as i64) } else { tf!("Rang {}, {k}", "Tier {}, {k}", num(&t["tier"]) as i64) };
             GsGame {
                 title: ss(text(&t["name"])),
                 sub: ss(sub),
-                kda: ss(tf!("{} bat.", "{} bat.", fr(b as i64))),
-                kd: ss(pct1(twr)),
-                score: ss(if mark >= 4 { "Ace".into() } else if mark > 0 { tf!("Classe {}", "Class {}", 4 - mark) } else { "–".into() }),
+                kda: ss(tf!("{} batailles", "{} battles", fr(b as i64))),
+                kd: ss(if mark >= 4 { tr!("Maître artilleur", "Ace Tanker").into() } else if mark > 0 { tf!("Classe {}", "Class {}", 4 - mark) } else { String::new() }),
+                score: ss(pct1(twr)),
                 result: if twr >= 0.52 { 1 } else if twr < 0.47 { 2 } else { 0 },
-                result_text: ss(pct1(twr)),
+                result_text: ss(tr!("victoires", "wins")),
                 ..Default::default()
             }
         })

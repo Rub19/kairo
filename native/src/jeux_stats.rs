@@ -900,7 +900,7 @@ impl Sum {
     }
 }
 
-fn count(n: f64, word: &str) -> String {
+pub fn count(n: f64, word: &str) -> String {
     format!("{} {word}{}", fr(n as i64), crate::lang::s(n as usize))
 }
 
@@ -1033,7 +1033,7 @@ fn dota(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, now: i
     if let Some((name, sub)) = crate::dota::medal(rank, me["leaderboard_rank"].as_i64()) {
         (out.rank, out.rank_sub, out.badge) = (ss(name), ss(sub), ss(crate::dota::medal_image(rank)));
     }
-    out.periods = ms(vec![opt("gs-span:", tr!("Depuis les débuts", "All time"), !recent), opt("gs-span:30", tr!("30 derniers jours", "Last 30 days"), recent)]);
+    out.periods = ms(vec![opt("gs-span:", tr!("Depuis tes débuts", "All time"), !recent), opt("gs-span:30", tr!("30 derniers jours", "Last 30 days"), recent)]);
     out.note = ss(tr!("Données d'OpenDota, trouvées avec le numéro Steam du joueur. Les parties jouées avec l'option de partage coupée n'y sont pas.", "Data from OpenDota, found with the player's Steam number. Games played with match sharing turned off aren't included."));
     let (wins, losses) = (num(&record["win"]), num(&record["lose"]));
     let n = wins + losses;
@@ -1077,7 +1077,7 @@ fn dota(out: &mut GsData, get: &dyn Fn(&str) -> Arc<Value>, recent: bool, now: i
         .take(12)
         .collect();
     if !lines.is_empty() {
-        out.right = ms(vec![GsList { title: ss(tr!("Héros les plus joués", "Most played heroes")), note: ss(tr!("Clique sur un héros pour voir sa fiche.", "Click a hero to see their page.")), lines: ms(lines) }]);
+        out.right = ms(vec![GsList { title: ss(tr!("Tes héros", "Your heroes")), note: ss(tr!("Clique sur un héros pour voir sa fiche.", "Click a hero to see their page.")), lines: ms(lines) }]);
     }
     let all = get("parties");
     let games: Vec<&Value> = list(&all).filter(|m| !recent || num(&m["start_time"]) as i64 * 1000 > now - 30 * DAY).take(20).collect();
@@ -1743,11 +1743,8 @@ fn setup(out: &mut GsData, st: &StatsState, g: &Guide) {
 }
 
 pub fn banner(game: &str) -> String {
-    if ["echecs", "tetrio", "pubg"].contains(&game) {
+    if ["echecs", "tetrio", "pubg", "wot", "osu", "wow", "minecraft"].contains(&game) {
         return format!("hd:500:70:50:cover:{game}-fond");
-    }
-    if ["wot", "osu", "wow", "minecraft"].contains(&game) {
-        return format!("hd:500:70:50:cover:{game}");
     }
     crate::jeux_plus::steam_app(game).map(|app| format!("hd:500:50:30:{}", crate::jeux_plus::banner(app))).unwrap_or_else(|| format!("hd:500:50:42:{}", crate::welcome::FORTNITE))
 }
@@ -1836,6 +1833,7 @@ fn build(st: &StatsState) -> GsData {
         (out.left, out.right) = (lists(out.left), lists(out.right));
         out.tip_text = ss("");
         (out.tip_button, out.tip_key) = Default::default();
+        out.games_title = ss(of_them(&out.games_title));
         out.note = ss(if st.err.is_empty() { of_them(&out.note) } else { String::new() });
         out.periods = ms(out.periods.iter().map(|o| crate::Opt { label: ss(of_them(&o.label)), ..o }).collect::<Vec<_>>());
         (out.button, out.button_key) = (ss(tr!("Revenir à mes stats", "Back to my stats")), ss(format!("go:{}", crate::joueurs::page(game).unwrap_or_default())));

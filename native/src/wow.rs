@@ -59,7 +59,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
     match text(&v["game"]) {
         "sc2" => {
             out.note = ss(tr!("Données officielles Battle.net (StarCraft II), lues par le relais Kairo.", "Official Battle.net data (StarCraft II), read through the Kairo relay."));
-            out.sub = ss(tf!("StarCraft II · {}", "StarCraft II · {}", text(&v["region"]).to_uppercase()));
+            out.sub = ss(tf!("StarCraft II, {}", "StarCraft II, {}", text(&v["region"]).to_uppercase()));
             out.rank = ss(if text(&v["bestSolo"]).is_empty() { tr!("Non classé", "Unranked").into() } else { text(&v["bestSolo"]).to_string() });
             out.rank_sub = ss(text(&v["bestTeam"]));
             out.big = stat(fr(num(&v["careerGames"]) as i64), tr!("Parties jouées", "Career games"), 0);
@@ -73,8 +73,9 @@ pub fn stats(out: &mut GsData, v: &Value) {
         }
         "hs" => {
             out.note = ss(tr!("Données officielles Battle.net (Hearthstone), lues par le relais Kairo.", "Official Battle.net data (Hearthstone), read through the Kairo relay."));
-            out.sub = ss(tf!("Hearthstone · {}", "Hearthstone · {}", text(&v["region"]).to_uppercase()));
-            out.rank = ss(tf!("{} résultat(s)", "{} result(s)", fr(num(&v["count"]) as i64)));
+            out.sub = ss(tf!("Hearthstone, {}", "Hearthstone, {}", text(&v["region"]).to_uppercase()));
+            out.rank = ss(crate::jeux_stats::count(num(&v["count"]), tr!("résultat", "result")));
+            out.games_title = ss(tr!("Cartes trouvées", "Cards found"));
             out.games = ms(v["cards"]
                 .as_array()
                 .into_iter()
@@ -94,7 +95,7 @@ pub fn stats(out: &mut GsData, v: &Value) {
         }
         "d3" => {
             out.note = ss(tr!("Données officielles Battle.net (Diablo III), lues par le relais Kairo.", "Official Battle.net data (Diablo III), read through the Kairo relay."));
-            out.sub = ss(format!("Diablo III · {}", text(&v["region"]).to_uppercase()));
+            out.sub = ss(format!("Diablo III, {}", text(&v["region"]).to_uppercase()));
             out.rank = ss(tf!("Parangon {}", "Paragon {}", fr(num(&v["paragon"]) as i64)));
             out.rank_sub = ss(text(&v["guild"]));
             out.big = stat(fr(num(&v["monstersKilled"]) as i64), tr!("Monstres éliminés", "Monsters killed"), 0);
@@ -104,11 +105,12 @@ pub fn stats(out: &mut GsData, v: &Value) {
                 stat(fr(num(&v["paragonHardcore"]) as i64), "Hardcore", 0),
                 stat(fr(num(&v["elitesKilled"]) as i64), tr!("Élites", "Elites"), 0),
             ]);
+            out.games_title = ss(tr!("Tes héros", "Your heroes"));
             out.games = ms(v["heroes"].as_array().into_iter().flatten().map(|h| GsGame { title: ss(text(&h["name"])), sub: ss(text(&h["class"])), kda: ss(tf!("Niv. {}", "Lv. {}", num(&h["level"]) as i64)), kd: ss(tf!("Par. {}", "Par. {}", fr(num(&h["paragon"]) as i64))), result_text: ss(if h["hardcore"] == true { "HC" } else if h["seasonal"] == true { tr!("Saison", "Season") } else { "" }), ..Default::default() }).collect());
         }
         _ => {
             out.note = ss(tr!("Données officielles Battle.net (World of Warcraft), lues par le relais Kairo.", "Official Battle.net data (World of Warcraft), read through the Kairo relay."));
-            out.sub = ss(format!("{} · {}", text(&v["realm"]), text(&v["region"]).to_uppercase()));
+            out.sub = ss(format!("{}, {}", text(&v["realm"]), text(&v["region"]).to_uppercase()));
             out.rank = ss(tf!("Niv. {}", "Lv. {}", num(&v["level"]) as i64));
             out.rank_sub = ss(text(&v["guild"]));
             out.big = stat(fr(num(&v["itemLevel"]) as i64), tr!("Niveau d'objet", "Item level"), 0);
@@ -121,11 +123,10 @@ pub fn stats(out: &mut GsData, v: &Value) {
             out.right = ms(vec![GsList {
                 title: ss(tr!("Fiche personnage", "Character sheet")),
                 note: ss(""),
-                lines: ms(vec![
+                lines: ms([
                     line(tr!("Points de hauts faits", "Achievement points"), fr(num(&v["achievementPoints"]) as i64)),
                     line(tr!("Royaume", "Realm"), text(&v["realm"]).into()),
-                    line(tr!("Guilde", "Guild"), if text(&v["guild"]).is_empty() { "–".into() } else { text(&v["guild"]).into() }),
-                ]),
+                ].into_iter().chain((!text(&v["guild"]).is_empty()).then(|| line(tr!("Guilde", "Guild"), text(&v["guild"]).into()))).collect()),
             }]);
         }
     }

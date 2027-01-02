@@ -472,7 +472,7 @@ export component GameStatsView inherits Rectangle {
                     spacing: 16px;
                     if Data.gs.games.length > 0: VerticalLayout {
                         spacing: 8px;
-                        Text { text: @tr("Parties récentes"); font-family: Theme.num; font-size: 20px; font-weight: 700; color: Theme.text; }
+                        Text { text: Data.gs.games-title != "" ? Data.gs.games-title : @tr("Parties récentes"); font-family: Theme.num; font-size: 20px; font-weight: 700; color: Theme.text; }
                         for g in Data.gs.games: GameLine { g: g; }
                     }
                     for g in Data.gs.left: ListCard { g: g; }

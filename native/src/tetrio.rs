@@ -66,7 +66,7 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
         out.big = if num(&l["tr"]) > 0.0 { stat(fr(num(&l["tr"]) as i64), "TR", 0) } else { stat(pct0(won / played), tr!("de victoires", "win rate"), good(won * 2.0 >= played)) };
         out.score = crate::score::badge(&[won / played * 100.0, crate::score::part(num(&l["apm"]), 30.0), crate::score::part(num(&l["pps"]), 1.4), crate::score::part(num(&l["vs"]), 65.0)]);
         out.stats = ms(vec![
-            stat(pct0(won / played), tr!("Victoires", "Wins"), good(won * 2.0 >= played)),
+            stat(pct0(won / played), tr!("de victoires", "win rate"), good(won * 2.0 >= played)),
             stat(d1(num(&l["apm"])), tr!("Attaque par minute", "Attack per minute"), 0),
             stat(d2(num(&l["pps"])), tr!("Pièces par seconde", "Pieces per second"), 0),
             stat(d1(num(&l["vs"])), tr!("Score de duel", "Versus score"), 0),
@@ -141,12 +141,12 @@ pub fn stats(out: &mut GsData, get: &dyn Fn(&str) -> std::sync::Arc<Value>) {
         let n = recent_stats.len() as f64;
         let (apm, pps, vs) = recent_stats.iter().fold((0.0, 0.0, 0.0), |a, x| (a.0 + x.0, a.1 + x.1, a.2 + x.2));
         right.push(GsList {
-            title: ss(tr!("Moyenne récente", "Recent average")),
+            title: ss(tr!("Ta moyenne récente", "Your recent average")),
             note: ss(tf!("Sur tes {} derniers duels.", "Across your last {} duels.", recent_stats.len())),
             lines: ms(vec![
-                GsLine { title: ss("APM"), value: ss(d1(apm / n)), ..Default::default() },
-                GsLine { title: ss("PPS"), value: ss(d2(pps / n)), ..Default::default() },
-                GsLine { title: ss("VS"), value: ss(d1(vs / n)), ..Default::default() },
+                GsLine { title: ss(tr!("Attaque par minute", "Attack per minute")), value: ss(d1(apm / n)), ..Default::default() },
+                GsLine { title: ss(tr!("Pièces par seconde", "Pieces per second")), value: ss(d2(pps / n)), ..Default::default() },
+                GsLine { title: ss(tr!("Score de duel", "Versus score")), value: ss(d1(vs / n)), ..Default::default() },
             ]),
         });
     }
