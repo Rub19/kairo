@@ -102,7 +102,7 @@ pub fn render_games(a: &App) {
         ("wot", "World of Tanks", tr!("Batailles et chars", "Battles and tanks")),
         ("osu", "osu!", tr!("Rang, PP et scores", "Rank, PP and scores")),
         ("wow", "World of Warcraft", tr!("Fiche personnage", "Character sheet")),
-        ("minecraft", "Minecraft", tr!("Profil et mondes", "Profile and worlds")),
+        ("minecraft", "Minecraft", tr!("Mondes et classement PvP", "Worlds and PvP ranking")),
         ("cod", "Call of Duty", tr!("Armes et classes", "Weapons and classes")),
         ("spire", "Slay the Spire 2", tr!("Tes parties", "Your runs")),
         ("tetrio", "TETR.IO", tr!("Rang et records", "Rank and records")),

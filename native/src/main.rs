@@ -242,7 +242,7 @@ pub fn nav(game: &str) -> &'static [(&'static str, Tr, &'static str)] {
         "wot" => &[("x-stats", Tr("Mes stats", "My stats"), CHART)],
         "osu" => &[("u-stats", Tr("Mes stats", "My stats"), CHART)],
         "wow" => &[("b-stats", Tr("Personnage", "Character"), PROFIL)],
-        "minecraft" => &[("m-stats", Tr("Profil", "Profile"), PROFIL)],
+        "minecraft" => &[("m-stats", Tr("Profil", "Profile"), PROFIL), ("m-classement", Tr("Classement PvP", "PvP leaderboard"), CROWN)],
         "cod" => &[("w-accueil", Tr("Accueil", "Home"), HOME), ("w-stats", Tr("Mes stats", "My stats"), CHART), ("w-armes", Tr("Armes", "Weapons"), AIM), ("w-atouts", Tr("Atouts", "Perks"), STAR), ("w-classes", Tr("Mes classes", "My classes"), LIST)],
         "spire" => &[("s-stats", Tr("Mes stats", "My stats"), CHART)],
         "rocket" => &[("g-accueil", Tr("Accueil", "Home"), HOME), ("g-stats", Tr("Mes stats", "My stats"), CHART), ("g-direct", Tr("Partie en direct", "Live game"), LIVE)],

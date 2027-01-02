@@ -218,6 +218,7 @@ fn sources(view: &str, id: i64, slug: &str) -> Vec<(&'static str, String, bool)>
         "f-nouveautes" => vec![("neuf", format!("https://fortnite-api.com/v2/cosmetics/new?language={}", crate::lang::code()), true)],
         "d-objets" => vec![("objets", format!("{DL}/assets/items/by-type/upgrade?language={}", crate::lang::full()), true), ("achats", format!("{DL}/analytics/item-stats"), true)],
         "d-direct" => vec![heroes, ("stats", format!("{DL}/analytics/hero-stats"), true), ("direct", format!("{DL}/matches/active"), false)],
+        "m-classement" => crate::minecraft::sources(slug),
         "d-classement" => vec![heroes, ("top", format!("{DL}/leaderboard/Europe"), true)],
         "d-profil" => match steam_id() {
             Some(id) => vec![heroes, ("rangs", format!("{DL}/assets/ranks?language={}", crate::lang::full()), true), ("moi", format!("{DL}/players/steam?account_ids={id}"), true), ("parties", format!("{DL}/players/{id}/match-history"), false), ("rang", format!("{DL}/players/{id}/rank"), false)],
@@ -234,7 +235,7 @@ fn sources(view: &str, id: i64, slug: &str) -> Vec<(&'static str, String, bool)>
 pub fn open(a: &mut App, view: &str, id: Option<String>) {
     let slug = id.unwrap_or_default();
     let id = slug.parse().unwrap_or(0);
-    a.jeux = JeuxState { view: view.into(), sort: if view == "d-direct" { 4 } else { 1 }, asc: view == "d-classement", cat: match view {
+    a.jeux = JeuxState { view: view.into(), sort: if view == "d-direct" { 4 } else { 1 }, asc: view.ends_with("-classement"), cat: match view {
         "c-skins" => "Rifles".into(),
         "c-caisses" => "Case".into(),
         "t-objets" => "core".into(),
@@ -340,6 +341,7 @@ fn title(view: &str) -> &'static str {
         "d-objets" | "t-objets" => tr!("Objets", "Items"),
         "t-augments" => "Augments",
         "d-classement" => tr!("Classement", "Leaderboard"),
+        "m-classement" => tr!("Classement PvP", "PvP leaderboard"),
         "d-profil" => tr!("Profil", "Profile"),
         "d-direct" | "c-direct" | "g-direct" => tr!("Partie en direct", "Live game"),
         "d-accueil" => "Deadlock",
@@ -1037,6 +1039,16 @@ pub fn render(a: &mut App) {
                 out.groups = ms(vec![JeuxGroup { title: ss(tr!("Ton équipe", "Your team")), cards: team(true), ..Default::default() }, JeuxGroup { title: ss(tr!("En face", "Enemy team")), cards: team(false), ..Default::default() }]);
             }
             table(&[("Mode", 130.0), (tr!("-Équipe 1", "-Team 1"), 0.0), (tr!("Âmes 1", "Souls 1"), 90.0), (tr!("-Équipe 2", "-Team 2"), 0.0), (tr!("Âmes 2", "Souls 2"), 90.0), (tr!("Depuis", "For"), 90.0), (tr!("Spectateurs", "Spectators"), 120.0)], live_lines(&names, &games, now), &mut out);
+        }
+        "m-classement" => {
+            out.text = ss(tr!("Les meilleurs combattants de Minecraft Java, d'après mctiers.net. HT1 est le meilleur tier, LT5 le premier. Clique sur un joueur pour voir tous ses modes.", "The best Minecraft Java fighters, from mctiers.net. HT1 is the best tier, LT5 the first one. Click a player to see all their modes."));
+            let on = crate::minecraft::MODES.iter().find(|m| m.0 == st.slug).map_or("", |m| m.0);
+            out.cats = ms(std::iter::once(("", tr!("Tous les modes", "All modes"))).chain(crate::minecraft::MODES).map(|(k, l)| opt(format!("go:m-classement{}{k}", if k.is_empty() { "" } else { "/" }), l, k == on)).collect());
+            if on.is_empty() {
+                table(&[(tr!("Joueur", "Player"), 0.0), (tr!("-Région", "-Region"), 90.0), (tr!("-Meilleurs modes", "-Best modes"), 300.0), ("-Points", 100.0)], crate::minecraft::ranking(&[&get("un"), &get("deux")]), &mut out);
+            } else {
+                table(&[(tr!("Joueur", "Player"), 0.0), (tr!("-Région", "-Region"), 90.0), ("-Tier", 110.0), ("-Points", 100.0)], crate::minecraft::mode_ranking(&get("mode")), &mut out);
+            }
         }
         "d-classement" => {
             out.text = ss(tr!("Les 200 meilleurs joueurs d'Europe et leurs héros favoris.", "The top 200 players in Europe and their favorite heroes."));

@@ -1,5 +1,13 @@
 ## 0.10.3, January 2, 2027
 
+### Minecraft becomes a real page
+<!-- m-stats -->
+Your profile shows your play time, deaths, mob kills and mined blocks, read from your single-player worlds. Kairo also finds CurseForge, Modrinth and Prism Launcher worlds. Nothing leaves your PC.
+
+### The Minecraft PvP leaderboard
+<!-- m-classement -->
+The best players on mctiers.net, overall or in each of the nine modes. Click a player to see all their tiers. Yours are on your profile.
+
 ### Every game speaks the same language
 <!-- u-stats -->
 osu! shows "Your best scores" and World of Tanks "Your tanks" instead of "Recent games". TETR.IO uses the same words everywhere, and World of Warcraft no longer shows an empty guild.

@@ -1,5 +1,13 @@
 ## 0.10.3, 2 janvier 2027
 
+### Minecraft devient une vraie page
+<!-- m-stats -->
+Ton profil montre ton temps de jeu, tes morts, tes monstres tués et tes blocs minés, lus dans tes mondes solo. Kairo trouve aussi les mondes de CurseForge, Modrinth et Prism Launcher. Rien ne quitte ton PC.
+
+### Le classement PvP de Minecraft
+<!-- m-classement -->
+Les meilleurs joueurs de mctiers.net, au total ou dans chacun des neuf modes. Clique sur un joueur pour voir tous ses tiers. Les tiens sont sur ton profil.
+
 ### Tous les jeux parlent le même langage
 <!-- u-stats -->
 osu! montre « Tes meilleurs scores » et World of Tanks « Tes chars », au lieu de « Parties récentes ». TETR.IO garde les mêmes mots partout, et World of Warcraft n'affiche plus de guilde vide.

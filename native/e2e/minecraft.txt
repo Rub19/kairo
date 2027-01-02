@@ -1,0 +1,25 @@
+# Vrais joueurs, KAIRO_FAKE vide
+wait 2500
+act game:minecraft
+wait 3000
+snap 1-profil
+go m-classement
+waitfor Meilleurs modes|20000
+wait 2500
+expect Joueur
+expect NethPot
+snap 2-classement
+go m-classement/sword
+waitfor HT1|20000
+wait 2000
+absent Meilleurs modes
+snap 3-sword
+go m-stats/j::coldified
+waitfor Stats du joueur|15000
+waitfor points MCTiers|20000
+wait 1500
+expect HT1
+snap 4-joueur
+go m-stats/j::zzzzqqqq_no1
+waitfor Joueur introuvable|20000
+snap 5-inconnu

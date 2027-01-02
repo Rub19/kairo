@@ -215,8 +215,8 @@ const WOW: Guide = Guide {
 
 const MINECRAFT: Guide = Guide {
     title: Tr("Voir un profil Minecraft", "See a Minecraft profile"),
-    text: Tr("Écris ton pseudo Minecraft (Java). Aucune clé à saisir : Kairo lit les données publiques Mojang et tes mondes locaux.", "Type your Minecraft (Java) username. No key needed: Kairo reads public Mojang data and your local worlds."),
-    steps: [Tr("Écris ton pseudo Minecraft exact.", "Type your exact Minecraft username."), Tr("Kairo affiche ton skin, ton UUID et la dernière version du jeu.", "Kairo shows your skin, UUID and latest game version."), Tr("Tes mondes dans .minecraft/saves apparaissent automatiquement.", "Your worlds in .minecraft/saves show up automatically.")],
+    text: Tr("Écris ton pseudo Minecraft (Java). Aucune clé à saisir : Kairo lit ton profil public, tes tiers PvP et tes mondes sur ce PC.", "Type your Minecraft (Java) username. No key needed: Kairo reads your public profile, your PvP tiers and your worlds on this PC."),
+    steps: [Tr("Écris ton pseudo Minecraft exact.", "Type your exact Minecraft username."), Tr("Kairo montre tes tiers et ta place sur mctiers.net.", "Kairo shows your tiers and your place on mctiers.net."), Tr("Ton temps de jeu, tes blocs et tes morts viennent de tes mondes solo.", "Your play time, blocks and deaths come from your single-player worlds.")],
     link: "",
     name: Tr("Ton pseudo Minecraft", "Your Minecraft username"),
     plats: &[],
@@ -343,6 +343,7 @@ fn sources(st: &StatsState) -> Vec<Source> {
             let name = acc.name.trim();
             if crate::minecraft::valid(name) {
                 json("joueur", format!("stats:mc:{name}"), address(&format!("{}/{}", crate::minecraft::API, enc(name)), &[]), None, false);
+                json("tiers", format!("stats:mctiers:{name}"), address(&format!("{}/profile/by-name/{}", crate::minecraft::TIERS, enc(name)), &[]), None, false);
             }
             out.push(keep("versions", crate::minecraft::VERSIONS.to_string()));
         }
@@ -509,7 +510,10 @@ async fn run(job: Job) -> Result<Value, String> {
         }
         Job::Heroes => crate::jeux_plus::load("rivals").await,
         Job::Json(url, head) => {
-            let v: Value = serde_json::from_str(&ask(url, head).await?).map_err(|_| bad())?;
+            let mut v: Value = serde_json::from_str(&ask(url, head).await?).map_err(|_| bad())?;
+            if let Some(o) = v.as_object_mut().filter(|o| o.contains_key("discord_id")) {
+                o.retain(|k, _| k != "discord_id" && k != "tests");
+            }
             if v["Error"].is_string() { Err("404".into()) } else { Ok(v) }
         }
         Job::Profile(id) => {
